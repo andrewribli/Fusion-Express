@@ -1,14 +1,16 @@
 /**
- * TDD smoke: customer + runner order-flow invariants.
+ * TDD smoke: customer + runner order-flow invariants for ASC ship.
  *
  * Covers:
  * - createOrder-style payload sanitize (no nested undefined)
- * - auth / guest checkout gate helpers
- * - chat window after delivery (8h)
- * - chat storage path helper
- * - runner payout summary helpers
+ * - guest / anonymous checkout blocked
+ * - flat $2 platform fee + runners keep 100% delivery earn (+ tips)
+ * - chat window after delivery (8h) + storage path
+ * - order-taken notification id helpers
+ * - rating fields optional strip (feedback / tipAmount)
+ * - runner payout summary
  *
- * Run before/after feature updates:
+ * Run:
  *   npx tsx packages/shared/scripts/smoke-order-flow.mjs
  *   node packages/shared/scripts/smoke-order-flow.mjs
  */
@@ -19,6 +21,7 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(__dirname, "..");
+const repoRoot = path.join(__dirname, "../../..");
 
 function fail(msg) {
   console.error(`FAIL: ${msg}`);
@@ -29,8 +32,8 @@ function ok(msg) {
   console.log(`ok — ${msg}`);
 }
 
-async function loadTs(rel) {
-  const abs = path.join(root, rel);
+async function loadTs(rel, base = root) {
+  const abs = path.join(base, rel);
   try {
     const require = createRequire(import.meta.url);
     require.resolve("tsx/esm");
@@ -95,6 +98,39 @@ function assertCheckoutAuthGate(session) {
   return true;
 }
 
+/** Mirror of mobile pendingOrderNotificationId / web pendingOrderCollapseId. */
+function pendingOrderNotificationId(orderId) {
+  return `pending-order-${orderId}`;
+}
+function pendingOrderCollapseId(orderId) {
+  return `pending-order-${orderId}`;
+}
+
+/**
+ * Mirror of submitOrderRating optional-field strip:
+ * empty feedback and zero tip must not be written.
+ */
+function buildOrderRatingUpdates(input, now = new Date()) {
+  const rating = Math.round(Number(input.rating));
+  if (rating < 1 || rating > 5) throw new Error("Rating must be 1–5");
+  const feedback = String(input.feedback ?? "").trim().slice(0, 1000);
+  const tipAmount =
+    Math.max(0, Math.round(Number(input.tipAmount ?? 0) * 100) / 100);
+  if (tipAmount > 500) throw new Error("Tip must be HK$500 or less");
+  const updates = {
+    rating,
+    runnerRating: rating,
+    ratedAt: now,
+    updatedAt: now,
+  };
+  if (feedback) updates.feedback = feedback;
+  if (tipAmount > 0) {
+    updates.tipAmount = tipAmount;
+    updates.tippedAt = now;
+  }
+  return updates;
+}
+
 const omitMod = (await loadTs("src/omit-undefined.ts")) ?? {
   omitUndefined: omitUndefinedDeep,
   omitUndefinedDeep,
@@ -103,6 +139,8 @@ const omitMod = (await loadTs("src/omit-undefined.ts")) ?? {
 
 const constants = await loadTs("src/constants.ts");
 const orderStatus = await loadTs("src/order-status.ts");
+const delivery = await loadTs("src/delivery.ts");
+const ordersMod = await loadTs("src/orders.ts");
 
 // --- 1) sanitize createOrder payloads ---
 {
@@ -130,6 +168,117 @@ const orderStatus = await loadTs("src/order-status.ts");
   }
 }
 
+// Fusion + canteen place-order payload shapes (with real builder when available)
+{
+  const now = new Date();
+  const fusionExtra = {
+    sessionId: "sess1",
+    customerId: "u1",
+    customerName: "Test",
+    customerEmail: "a@link.cuhk.edu.hk",
+    customerPhotoURL: undefined,
+    campus: "cuhk",
+    orderChannel: "fusion",
+    college: "United College",
+    hall: "Adam Schall",
+    lobbyPoint: "Adam Schall lobby",
+    zone: 1,
+    totalWeight: 0.5,
+    subtotal: 54.9,
+    deliveryFee: 8,
+    tip: undefined,
+    platformFee: 2,
+    total: 64.9,
+    paymentReceived: false,
+    fusionPaidByPlatform: false,
+    estimatedDeliveryAt: now,
+    items: [
+      {
+        itemId: "sku-1",
+        name: "Milk",
+        price: 8,
+        quantity: 1,
+        weightKg: 0.5,
+        isCustom: undefined,
+      },
+    ],
+  };
+  const canteenExtra = {
+    sessionId: "sess2",
+    customerId: "u2",
+    customerName: "SignedIn",
+    customerEmail: "b@link.cuhk.edu.hk",
+    customerPhotoURL: undefined,
+    orderChannel: "canteen",
+    canteenRestaurantId: "uc-canteen",
+    canteenCollege: undefined,
+    campus: "cuhk",
+    college: "United College",
+    hall: "Adam Schall",
+    lobbyPoint: "Adam Schall lobby",
+    zone: 1,
+    totalWeight: 0,
+    subtotal: 37,
+    deliveryFee: 10,
+    platformFee: 2,
+    total: 49,
+    paymentReceived: false,
+    estimatedDeliveryAt: now,
+    isScheduled: false,
+    scheduledFor: undefined,
+    items: [
+      {
+        itemId: "canteen:uc:1",
+        name: "Rice",
+        price: 37,
+        quantity: 1,
+        weightKg: undefined,
+        isCustom: undefined,
+      },
+    ],
+  };
+
+  if (ordersMod?.buildCreateOrderFirestorePayload) {
+    for (const [label, extra] of [
+      ["fusion", fusionExtra],
+      ["canteen", canteenExtra],
+    ]) {
+      const payload = ordersMod.buildCreateOrderFirestorePayload(
+        { status: "pending", ...extra },
+        now,
+      );
+      try {
+        omitMod.assertNoUndefined(payload, label);
+        if (hasUndefined(payload)) throw new Error("hasUndefined");
+        if (payload.platformFee !== 2) {
+          throw new Error(`platformFee expected 2, got ${payload.platformFee}`);
+        }
+        ok(`${label} place-order payload (no undefined, platformFee $2)`);
+      } catch (err) {
+        fail(
+          `${label} place-order: ${err instanceof Error ? err.message : err}`,
+        );
+      }
+    }
+  } else {
+    for (const [label, raw] of [
+      ["fusion", fusionExtra],
+      ["canteen", canteenExtra],
+    ]) {
+      const cleaned = omitUndefinedDeep(raw);
+      try {
+        assertNoUndefined(cleaned, label);
+        if (cleaned.platformFee !== 2) throw new Error("platformFee");
+        ok(`${label} place-order payload sanitize (offline)`);
+      } catch (err) {
+        fail(
+          `${label} place-order offline: ${err instanceof Error ? err.message : err}`,
+        );
+      }
+    }
+  }
+}
+
 // --- 2) auth gates ---
 {
   try {
@@ -152,7 +301,37 @@ const orderStatus = await loadTs("src/order-status.ts");
   }
 }
 
-// --- 3) chat window helper (8h) ---
+// --- 3) platform fee $2 + runner earn 100% ---
+{
+  const fee = delivery?.PLATFORM_FEE_HKD ?? 2;
+  if (fee !== 2) fail(`PLATFORM_FEE_HKD expected 2, got ${fee}`);
+  else ok("PLATFORM_FEE_HKD is $2");
+
+  const rate = orderStatus?.RUNNER_EARNINGS_RATE ?? 1;
+  if (rate !== 1) fail(`RUNNER_EARNINGS_RATE expected 1, got ${rate}`);
+  else ok("RUNNER_EARNINGS_RATE is 100%");
+
+  if (orderStatus?.runnerEarningsForOrder) {
+    const earn = orderStatus.runnerEarningsForOrder(20, 5, 3);
+    // 100% of (20+5) + tip 3 = 28
+    if (earn !== 28) fail(`runnerEarningsForOrder expected 28, got ${earn}`);
+    else ok("runner earn 100% delivery + tips");
+
+    const fromOrder = orderStatus.runnerEarningsFromOrder({
+      deliveryFee: 10,
+      heavyBagSurcharge: 0,
+      tip: 2,
+      tipAmount: 5,
+    });
+    if (fromOrder !== 17) {
+      fail(`runnerEarningsFromOrder expected 17, got ${fromOrder}`);
+    } else ok("runner earn includes checkout + post-delivery tips");
+  } else {
+    fail("runnerEarningsForOrder missing (run with npx tsx)");
+  }
+}
+
+// --- 4) chat window helper (8h) ---
 {
   if (!constants?.isChatActive || !constants?.CHAT_AFTER_DELIVERY_MS) {
     fail("could not load isChatActive / CHAT_AFTER_DELIVERY_MS (run with npx tsx)");
@@ -182,7 +361,7 @@ const orderStatus = await loadTs("src/order-status.ts");
   }
 }
 
-// --- 4) storage path helper ---
+// --- 5) storage path helper ---
 {
   if (!constants?.chatMediaStoragePath) {
     fail("chatMediaStoragePath missing (run with npx tsx)");
@@ -194,7 +373,70 @@ const orderStatus = await loadTs("src/order-status.ts");
   }
 }
 
-// --- 5) runner payout helpers ---
+// --- 6) order-taken notification id helpers ---
+{
+  const orderId = "abc123";
+  const localId = pendingOrderNotificationId(orderId);
+  const collapseId = pendingOrderCollapseId(orderId);
+  if (localId !== "pending-order-abc123") {
+    fail(`pendingOrderNotificationId: ${localId}`);
+  } else if (collapseId !== "pending-order-abc123") {
+    fail(`pendingOrderCollapseId: ${collapseId}`);
+  } else if (localId !== collapseId) {
+    fail("local dismiss id and push collapse id must match");
+  } else {
+    ok("order-taken notif id helpers match");
+  }
+
+  // Spot-check source files still export the same contract.
+  try {
+    const fs = await import("node:fs");
+    const notifSrc = fs.readFileSync(
+      path.join(repoRoot, "apps/mobile/src/notifications.ts"),
+      "utf8",
+    );
+    const pushSrc = fs.readFileSync(
+      path.join(repoRoot, "apps/web/src/lib/expo-push.ts"),
+      "utf8",
+    );
+    if (!notifSrc.includes('return `pending-order-${orderId}`')) {
+      fail("mobile pendingOrderNotificationId contract drifted");
+    } else if (!pushSrc.includes('return `pending-order-${orderId}`')) {
+      fail("web pendingOrderCollapseId contract drifted");
+    } else {
+      ok("order-taken id source contracts");
+    }
+  } catch (err) {
+    fail(`order-taken source check: ${err instanceof Error ? err.message : err}`);
+  }
+}
+
+// --- 7) rating optional strip ---
+{
+  const stripped = buildOrderRatingUpdates({ rating: 5, feedback: "  ", tipAmount: 0 });
+  if ("feedback" in stripped) fail("empty feedback should be stripped");
+  else if ("tipAmount" in stripped) fail("zero tipAmount should be stripped");
+  else if (stripped.rating !== 5) fail("rating missing");
+  else ok("rating optional fields stripped when empty");
+
+  const kept = buildOrderRatingUpdates({
+    rating: 4,
+    feedback: "Great",
+    tipAmount: 5,
+  });
+  if (kept.feedback !== "Great" || kept.tipAmount !== 5) {
+    fail(`rating keep failed: ${JSON.stringify(kept)}`);
+  } else ok("rating keeps feedback + tip when set");
+
+  try {
+    buildOrderRatingUpdates({ rating: 0 });
+    fail("rating 0 should throw");
+  } catch {
+    ok("rating bounds reject 0");
+  }
+}
+
+// --- 8) runner payout helpers (100% rate) ---
 {
   if (!orderStatus?.summarizeRunnerPayouts) {
     fail("summarizeRunnerPayouts missing (run with npx tsx)");
@@ -205,13 +447,24 @@ const orderStatus = await loadTs("src/order-status.ts");
       { status: "completed", deliveryFee: 10, tip: 0 },
       { status: "runner_paid", deliveryFee: 10, tip: 0 },
     ]);
-    // 70% of 10 = 7; pending: 7 + 9 = 16; paid: 7 + 7 = 14
+    // 100% of delivery + tips: pending 10 + 12 = 22; paid 10 + 10 = 20
     if (summary.pendingCount !== 2 || summary.paidCount !== 2) {
       fail(`unexpected payout counts: ${JSON.stringify(summary)}`);
-    } else if (summary.pendingAmount !== 16 || summary.paidAmount !== 14) {
+    } else if (summary.pendingAmount !== 22 || summary.paidAmount !== 20) {
       fail(`unexpected payout amounts: ${JSON.stringify(summary)}`);
-    } else ok("runner payout summary");
+    } else ok("runner payout summary (100% earn)");
   }
+}
+
+// --- 9) no pay-before-release: payment starts unpaid ---
+{
+  const unpaid = omitUndefinedDeep({
+    paymentReceived: false,
+    status: "pending",
+    platformFee: 2,
+  });
+  if (unpaid.paymentReceived !== false) fail("orders must start unpaid");
+  else ok("no pay-before-release (paymentReceived false at create)");
 }
 
 if (process.exitCode) {

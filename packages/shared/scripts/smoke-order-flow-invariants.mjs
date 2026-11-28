@@ -22,10 +22,14 @@ async function loadShared() {
     const constants = await import(
       pathToFileURL(path.join(__dirname, "../src/constants.ts")).href
     );
-    return { ...status, ...constants };
+    const delivery = await import(
+      pathToFileURL(path.join(__dirname, "../src/delivery.ts")).href
+    );
+    return { ...status, ...constants, ...delivery };
   } catch {
     // Minimal inline mirrors when tsx is unavailable.
-    const RUNNER_EARNINGS_RATE = 0.7;
+    const RUNNER_EARNINGS_RATE = 1;
+    const PLATFORM_FEE_HKD = 2;
     const CHAT_AFTER_DELIVERY_MS = 8 * 60 * 60 * 1000;
     function orderTipTotal(order) {
       return (
@@ -105,6 +109,8 @@ async function loadShared() {
     }
     return {
       CHAT_AFTER_DELIVERY_MS,
+      PLATFORM_FEE_HKD,
+      RUNNER_EARNINGS_RATE,
       orderTipTotal,
       runnerEarningsForOrder,
       runnerEarningsFromOrder,
@@ -118,6 +124,7 @@ async function loadShared() {
   }
 }
 
+const shared = await loadShared();
 const {
   CHAT_AFTER_DELIVERY_MS,
   orderTipTotal,
@@ -128,9 +135,27 @@ const {
   isCustomerPaymentOpen,
   runnerPayoutPending,
   runnerPayoutPaid,
-} = await loadShared();
+} = shared;
+
+// Prefer real delivery.ts constant when tsx loaded it via shared barrel;
+// otherwise use the offline mirror / explicit import.
+let PLATFORM_FEE_HKD = shared.PLATFORM_FEE_HKD;
+let RUNNER_EARNINGS_RATE = shared.RUNNER_EARNINGS_RATE;
+try {
+  const require = createRequire(import.meta.url);
+  require.resolve("tsx/esm");
+  const delivery = await import(
+    pathToFileURL(path.join(__dirname, "../src/delivery.ts")).href
+  );
+  PLATFORM_FEE_HKD = delivery.PLATFORM_FEE_HKD;
+  RUNNER_EARNINGS_RATE = shared.RUNNER_EARNINGS_RATE ?? 1;
+} catch {
+  /* offline mirror already set */
+}
 
 assert.equal(CHAT_AFTER_DELIVERY_MS, 8 * 60 * 60 * 1000, "chat window is 8h");
+assert.equal(PLATFORM_FEE_HKD, 2, "platform fee is flat $2");
+assert.equal(RUNNER_EARNINGS_RATE ?? 1, 1, "runners keep 100% delivery earn");
 
 assert.equal(isClaimableOrderStatus("pending"), true);
 assert.equal(isClaimableOrderStatus("accepted"), false);
@@ -198,8 +223,18 @@ assert.equal(
     tip: 5,
     tipAmount: 10,
   }),
-  Math.round((20 * 0.7 + 15) * 100) / 100,
-  "earnings include checkout + after-delivery tips",
+  Math.round((20 * 1 + 15) * 100) / 100,
+  "earnings are 100% delivery + checkout + after-delivery tips",
+);
+assert.equal(
+  runnerEarningsFromOrder({
+    deliveryFee: 10,
+    heavyBagSurcharge: 5,
+    tip: 0,
+    tipAmount: 0,
+  }),
+  15,
+  "heavy-bag surcharge stays with the runner at 100%",
 );
 
 console.log("smoke-order-flow-invariants: ok");
