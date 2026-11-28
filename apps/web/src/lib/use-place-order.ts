@@ -27,6 +27,9 @@ import { cartCampusError } from "@/lib/cart-campus";
 import { requestNotificationPermission } from "@/lib/notifications";
 import { createOrder } from "@/lib/orders";
 import { getUnitPrice, lineTotal } from "@/lib/pricing";
+import { paymentAuthHeaders } from "@/lib/payment-auth";
+import { redirectToAirwallexCheckout } from "@/lib/airwallex-checkout";
+import { fusionEstimatedChargeTotal } from "@fusion-express/shared/price-buffer";
 import type { CampusId } from "@fusion-express/shared/campus";
 
 function loginForCheckout(path: string): string {
@@ -113,7 +116,15 @@ export function usePlaceOrder() {
         }
         const fee = resolveOrderDeliveryFee(items, opts.college, opts.campus);
         const tipAmount = Math.max(0, opts.tip ?? 0);
-        const total = orderSubtotal + fee.deliveryFee + tipAmount;
+        // Fusion/grocery pre-pay: subtotal + delivery + HK$15 buffer (+ tip).
+        // Canteen: unchanged (no buffer, pay later / existing flow).
+        const total = canteen
+          ? orderSubtotal + fee.deliveryFee + tipAmount
+          : fusionEstimatedChargeTotal({
+              subtotal: orderSubtotal,
+              deliveryFee: fee.deliveryFee,
+              tip: tipAmount,
+            });
         const estimatedDeliveryAt = getEstimatedDeliveryTime();
         const lobbyPoint = getLobbyForHall(opts.hall, opts.campus);
         const customerName = customer.fullName.trim();
@@ -175,6 +186,12 @@ export function usePlaceOrder() {
           deliveryFee: fee.deliveryFee,
           tip: tipAmount || undefined,
           total,
+          ...(canteen
+            ? {}
+            : {
+                estimated_total: total,
+                actual_receipt_total: null,
+              }),
           paymentReceived: false,
           fusionPaidByPlatform: false,
           estimatedDeliveryAt,
@@ -195,7 +212,48 @@ export function usePlaceOrder() {
         notifyOrderEvent(orderId, "created");
 
         clearCart();
-        router.push(`/track?orderId=${orderId}`);
+
+        if (canteen) {
+          router.push(`/track?orderId=${orderId}`);
+          return;
+        }
+
+        // Fusion/grocery: open Airwallex for estimated_total immediately.
+        const res = await fetch("/api/payments/create-intent", {
+          method: "POST",
+          headers: await paymentAuthHeaders(),
+          body: JSON.stringify({ orderId, mode: "estimate" }),
+        });
+        const data = (await res.json().catch(() => ({}))) as {
+          error?: string;
+          intentId?: string;
+          clientSecret?: string;
+          currency?: string;
+          env?: "demo" | "prod";
+          alreadyPaid?: boolean;
+          checkoutUrl?: string;
+        };
+        if (data.alreadyPaid) {
+          router.push(`/track?orderId=${orderId}`);
+          return;
+        }
+        if (!res.ok || !data.intentId || !data.clientSecret || !data.env) {
+          // Order exists — send customer to track to resume payment.
+          setError(
+            data.error ||
+              "Order placed but card checkout failed. Open tracking to pay.",
+          );
+          router.push(`/track?orderId=${orderId}`);
+          return;
+        }
+        const successUrl = `${window.location.origin}/checkout/payment-return?orderId=${encodeURIComponent(orderId)}`;
+        await redirectToAirwallexCheckout({
+          intentId: data.intentId,
+          clientSecret: data.clientSecret,
+          currency: data.currency ?? "HKD",
+          env: data.env,
+          successUrl,
+        });
       } catch (err) {
         setError(friendlyPlaceOrderError(err));
       } finally {

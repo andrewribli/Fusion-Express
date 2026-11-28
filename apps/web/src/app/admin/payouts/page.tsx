@@ -6,6 +6,7 @@ import { AppHeader } from "@/components/AppHeader";
 import { AppShell } from "@/components/AppShell";
 import { LakersWallpaper } from "@/components/LakersWallpaper";
 import { OrderChannelBadge } from "@/components/OrderChannelBadge";
+import { PriceAdjustmentBreakdown } from "@/components/PriceAdjustmentBreakdown";
 import { RequireAdmin } from "@/components/RequireAdmin";
 import {
   fetchAdminReviewOrders,
@@ -181,6 +182,7 @@ export default function AdminPayoutsPage() {
                         <p className="mt-2 text-sm text-gray-700">
                           Spent at Fusion: ${spent} · Delivery fee: ${order.deliveryFee}
                         </p>
+                        <PriceAdjustmentBreakdown order={order} />
                         {flagged && (
                           <p className="mt-2 text-xs font-semibold text-amber-800">
                             Flagged: customer name not confirmed on the receipt.

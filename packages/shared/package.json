@@ -25,6 +25,7 @@
     "./canteen-set-options": "./src/canteen-set-options.ts",
     "./canteen-list-order": "./src/canteen-list-order.ts",
     "./types": "./src/types.ts",
+    "./price-buffer": "./src/price-buffer.ts",
     "./roles": "./src/roles.ts",
     "./locations": "./src/locations.ts",
     "./mock-orders": "./src/mock-orders.ts",

@@ -365,6 +365,8 @@ export default function RunnerScreen() {
       patchLocal(setActive, order.id, {
         finalTotal: amount,
         amountPaidByRunner: amount,
+        actual_receipt_total: amount,
+        paymentStatus: "actual_calculated",
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save total");
@@ -715,7 +717,11 @@ export default function RunnerScreen() {
                     />
 
                     <Text className="mt-1 text-xs font-semibold text-gray-500">
-                      2. {orderShopLabel(order)} receipt total (HKD)
+                      2. Enter Exact Receipt Total (HK$)
+                    </Text>
+                    <Text className="text-[11px] text-gray-500">
+                      {orderShopLabel(order)} till total — required for buffer
+                      true-up.
                     </Text>
                     <View className="flex-row gap-2">
                       <TextInput

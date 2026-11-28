@@ -227,10 +227,11 @@ export function RunnerDeliveryFlow({
           {step === 3 && (
             <div className="space-y-3">
               <p className="text-sm text-[#f5f5f5]">
-                Enter the exact {store} receipt total. The customer pays this plus delivery.
+                Enter the exact {store} receipt total from the till. Prepaid
+                buffer true-up is handled manually by admin.
               </p>
               <label className="block text-sm font-semibold text-white" htmlFor="final-total">
-                Final {store} total (HK$)
+                Enter Exact Receipt Total (HK$)
               </label>
               <input
                 id="final-total"

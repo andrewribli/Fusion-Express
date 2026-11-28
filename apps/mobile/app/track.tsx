@@ -21,6 +21,7 @@ import {
   getStepIndex,
   hasConfirmedGroceryTotal,
   isChatActive,
+  isCustomerPaymentOpen,
   ORDER_STATUS_LABELS,
   subscribeOrder,
   TRACKING_STEPS,
@@ -248,13 +249,17 @@ export default function TrackScreen() {
   const step = order ? getStepIndex(order.status) : 0;
   const paid = isOrderPaid(order);
   const fpsPending = Boolean(order?.fpsReceiptUrl) && !paid;
-  const needsPay =
-    order &&
-    !paid &&
-    (order.status === "delivered" || order.status === "runner_paid") &&
-    !order.paymentReceived;
-  const due = order ? customerAmountDue(order) : 0;
-  const receiptReady = order ? hasConfirmedGroceryTotal(order) : false;
+  const needsPay = order ? isCustomerPaymentOpen(order.status, order) : false;
+  const prepayEstimate =
+    order?.estimated_total != null && Number(order.estimated_total) > 0;
+  const due = order
+    ? prepayEstimate
+      ? Number(order.estimated_total)
+      : customerAmountDue(order)
+    : 0;
+  const receiptReady = order
+    ? prepayEstimate || hasConfirmedGroceryTotal(order)
+    : false;
 
   async function onRefresh() {
     setRefreshing(true);
@@ -651,7 +656,9 @@ export default function TrackScreen() {
                   ${due}
                 </Text>
                 <Text className="mt-1 text-xs text-gray-600">
-                  Receipt total plus delivery. Choose card or FPS.
+                  {prepayEstimate
+                    ? "Estimated cart + delivery + HK$15 refundable buffer."
+                    : "Receipt total plus delivery. Choose card or FPS."}
                 </Text>
                 {!receiptReady ? (
                   <Text className="mt-2 text-sm text-amber-800">

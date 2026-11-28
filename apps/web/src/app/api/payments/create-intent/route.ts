@@ -21,6 +21,12 @@ function num(value: unknown): number | undefined {
   return Number.isFinite(n) && value !== "" && value != null ? n : undefined;
 }
 
+/**
+ * Fusion pre-pay experiment: charge `estimated_total` (cart + delivery + HK$15
+ * buffer [+ tip]) while the order is still in flight.
+ * Legacy path: charge receipt total after delivery when no estimated_total.
+ * Never creates refunds or extra charges — true-up is manual.
+ */
 export async function POST(request: NextRequest) {
   let auth;
   try {
@@ -32,9 +38,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  let body: { orderId?: string };
+  let body: { orderId?: string; mode?: string };
   try {
-    body = (await request.json()) as { orderId?: string };
+    body = (await request.json()) as { orderId?: string; mode?: string };
   } catch {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
@@ -54,6 +60,7 @@ export async function POST(request: NextRequest) {
     }
 
     const status = String(order.status ?? "");
+    const channel = String(order.orderChannel ?? "");
     if (
       status === "paid" ||
       status === "customer_paid" ||
@@ -66,36 +73,56 @@ export async function POST(request: NextRequest) {
         { status: 409 },
       );
     }
-    if (status !== "delivered" && status !== "runner_paid") {
+    if (status === "cancelled") {
       return NextResponse.json(
-        { error: "You can pay after the runner marks the order delivered." },
+        { error: "This order was cancelled." },
         { status: 409 },
       );
     }
 
+    const estimated = num(order.estimated_total);
     const grocery = {
       amountPaidByRunner: num(order.amountPaidByRunner),
       finalTotal: num(order.finalTotal),
       actualSubtotal: num(order.actualSubtotal),
+      actual_receipt_total: num(order.actual_receipt_total),
       subtotal: num(order.subtotal) ?? 0,
     };
-    if (!hasConfirmedGroceryTotal(grocery)) {
-      return NextResponse.json(
-        {
-          error:
-            "The receipt total is not in yet. Wait for the runner to upload it.",
-        },
-        { status: 409 },
-      );
+
+    let amount: number;
+    let chargeMode: "estimate" | "receipt";
+
+    // Fusion/grocery pre-pay only — never attach estimated_total to canteen.
+    if (channel !== "canteen" && estimated != null && estimated > 0) {
+      amount = estimated;
+      chargeMode = "estimate";
+    } else {
+      // Legacy / canteen: charge after delivery (receipt or known canteen total).
+      if (status !== "delivered" && status !== "runner_paid") {
+        return NextResponse.json(
+          { error: "You can pay after the runner marks the order delivered." },
+          { status: 409 },
+        );
+      }
+      if (channel !== "canteen" && !hasConfirmedGroceryTotal(grocery)) {
+        return NextResponse.json(
+          {
+            error:
+              "The receipt total is not in yet. Wait for the runner to upload it.",
+          },
+          { status: 409 },
+        );
+      }
+      amount = customerAmountDue({
+        ...grocery,
+        deliveryFee: num(order.deliveryFee) ?? 0,
+        tip: num(order.tip),
+      });
+      chargeMode = "receipt";
     }
 
-    const amount = customerAmountDue({
-      ...grocery,
-      deliveryFee: num(order.deliveryFee) ?? 0,
-      tip: num(order.tip),
-    });
     if (!(amount > 0)) {
-      return NextResponse.json({ error: "Invalid receipt total." }, { status: 400 });
+      return NextResponse.json({ error: "Invalid charge amount." }, { status: 400 });
     }
 
     const origin = new URL(request.url).origin;
@@ -132,6 +159,7 @@ export async function POST(request: NextRequest) {
       status: intent.status,
       env,
       orderId,
+      chargeMode,
       checkoutUrl: hostedCardCheckoutUrl({
         env,
         intentId: intent.id,

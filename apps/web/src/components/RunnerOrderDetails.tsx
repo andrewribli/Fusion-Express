@@ -1,6 +1,7 @@
 import { formatDeliveryAddress } from "@/data/cuhk-locations";
 import { calculateDeliveryFee } from "@/lib/delivery";
 import { DeliveryFeeBreakdown } from "@/components/DeliveryFeeBreakdown";
+import { PriceAdjustmentBreakdown } from "@/components/PriceAdjustmentBreakdown";
 import { resolveSpecialInstructions } from "@/lib/constants";
 import { runnerEarningsForOrder } from "@/lib/order-status";
 import { RunnerOrderItemList } from "@/components/runner/RunnerOrderItemList";
@@ -116,11 +117,13 @@ export function RunnerOrderDetails({
             </>
           )}
         </p>
-        {order.finalTotal != null && (
+        {(order.actual_receipt_total != null || order.finalTotal != null) && (
           <p className="mt-2 text-sm font-semibold text-gray-900">
-            Receipt total entered: ${order.finalTotal}
+            Exact receipt total: $
+            {order.actual_receipt_total ?? order.finalTotal}
           </p>
         )}
+        <PriceAdjustmentBreakdown order={order} />
         {!isCanteen && (
           <div className="mt-3 rounded-xl border-2 border-[#ED1C24] bg-[#FFF3CD] px-3.5 py-3">
             <p className="text-[15px] font-bold leading-snug text-[#7A1F1F]">

@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import DateTimePicker from "@react-native-community/datetimepicker";
+import * as WebBrowser from "expo-web-browser";
 import {
   InputAccessoryView,
   Keyboard,
@@ -31,13 +32,18 @@ import {
 import { customerAvatarStamp } from "@fusion-express/shared/avatars";
 import { createOrder } from "@fusion-express/shared/orders";
 import {
+  fusionEstimatedChargeTotal,
   getEstimatedDeliveryTime,
   getUnitPrice,
   isOverOrderLimit,
   lineTotal,
   MAX_ORDER_VALUE,
   ORDER_LIMIT_MESSAGE,
+  PRICE_ADJUSTMENT_BUFFER_HKD,
+  PRICE_BUFFER_CHECKOUT_LABEL,
+  PRICE_BUFFER_CHECKOUT_SUBTEXT,
 } from "@fusion-express/shared";
+import { webAssetOrigin } from "@fusion-express/shared/products";
 import { useAuth } from "../src/auth";
 import { useCart } from "../src/cart";
 import {
@@ -64,6 +70,67 @@ import {
 } from "../src/ui";
 
 const NOTES_ACCESSORY_ID = "checkout-notes-done";
+
+async function openFusionPrepayCheckout(opts: {
+  orderId: string;
+  idToken: string;
+}): Promise<void> {
+  const res = await fetch(`${webAssetOrigin()}/api/payments/create-intent`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${opts.idToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ orderId: opts.orderId, mode: "estimate" }),
+  });
+  const data = (await res.json().catch(() => ({}))) as {
+    error?: string;
+    alreadyPaid?: boolean;
+    checkoutUrl?: string;
+    url?: string;
+    intentId?: string;
+    clientSecret?: string;
+    currency?: string;
+    env?: string;
+  };
+  if (data.alreadyPaid) return;
+  if (!res.ok) {
+    throw new Error(data.error || `Could not start payment (${res.status}).`);
+  }
+  const checkoutUrl =
+    data.checkoutUrl ||
+    data.url ||
+    (data.intentId && data.clientSecret
+      ? `${
+          data.env === "demo"
+            ? "https://checkout-demo.airwallex.com"
+            : "https://checkout.airwallex.com"
+        }/#/standalone/checkout?${new URLSearchParams({
+          intent_id: data.intentId,
+          client_secret: data.clientSecret,
+          currency: data.currency || "HKD",
+          country_code: "HK",
+          mode: "payment",
+          methods: "card",
+        }).toString()}`
+      : "");
+  if (!checkoutUrl.startsWith("https://checkout")) {
+    throw new Error("No checkout URL returned from server.");
+  }
+  await WebBrowser.openBrowserAsync(checkoutUrl, {
+    presentationStyle: WebBrowser.WebBrowserPresentationStyle.PAGE_SHEET,
+    controlsColor: "#ED1C24",
+  });
+  // Soft confirm — webhook may also mark paid.
+  await fetch(`${webAssetOrigin()}/api/payments/confirm`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${opts.idToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ orderId: opts.orderId }),
+  }).catch(() => undefined);
+}
 
 export default function CheckoutScreen() {
   const navigation =
@@ -98,7 +165,11 @@ export default function CheckoutScreen() {
     () => calculateDeliveryFee({ weightKg, college }),
     [weightKg, college],
   );
-  const total = subtotal + fee.deliveryFee;
+  const estimatedTotal = fusionEstimatedChargeTotal({
+    subtotal,
+    deliveryFee: fee.deliveryFee,
+  });
+  const total = estimatedTotal;
   const overLimit = isOverOrderLimit(subtotal);
   const bounds = scheduleBounds();
 
@@ -148,6 +219,10 @@ export default function CheckoutScreen() {
         (sum, line) => sum + lineTotal(line.item, line.quantity),
         0,
       );
+      const chargeTotal = fusionEstimatedChargeTotal({
+        subtotal: foodSubtotal,
+        deliveryFee: fee.deliveryFee,
+      });
       const orderId = await createOrder({
         sessionId,
         customerId: auth.uid,
@@ -177,7 +252,9 @@ export default function CheckoutScreen() {
         customerNote: note.trim() || "None for now",
         subtotal: foodSubtotal,
         deliveryFee: fee.deliveryFee,
-        total,
+        total: chargeTotal,
+        estimated_total: chargeTotal,
+        actual_receipt_total: null,
         paymentReceived: false,
         estimatedDeliveryAt: when ?? getEstimatedDeliveryTime(),
         isScheduled: timing === "schedule",
@@ -186,6 +263,12 @@ export default function CheckoutScreen() {
       clearCart();
       notifyOrderPlaced(orderId);
       notifyOrderEvent(orderId, "created");
+      const token = await user?.getIdToken?.();
+      if (!token) {
+        throw new Error("Sign in again to complete card payment.");
+      }
+      setLoading(false);
+      await openFusionPrepayCheckout({ orderId, idToken: token });
       navigation.replace("Track", { orderId });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not place order");
@@ -460,8 +543,19 @@ export default function CheckoutScreen() {
                       ? ` (incl. $${WEIGHT_SURCHARGE_PER_KG}/extra kg)`
                       : ""}
                   </Text>
+                  <Text className="mt-2 text-sm font-semibold text-gray-900">
+                    {PRICE_BUFFER_CHECKOUT_LABEL}
+                  </Text>
+                  <Text className="mt-1 text-xs text-gray-500">
+                    {PRICE_BUFFER_CHECKOUT_SUBTEXT}
+                  </Text>
                   <Text className="mt-2 text-base font-extrabold text-fusion">
-                    Total ${total}
+                    Pay now HK${total.toFixed(2)}
+                  </Text>
+                  <Text className="mt-1 text-xs text-gray-500">
+                    Cart ${subtotal.toFixed(2)} + delivery $
+                    {fee.deliveryFee.toFixed(2)} + buffer $
+                    {PRICE_ADJUSTMENT_BUFFER_HKD.toFixed(2)}
                   </Text>
                   {overLimit ? (
                     <Text className="mt-2 text-sm text-red-600">
@@ -492,7 +586,11 @@ export default function CheckoutScreen() {
                   />
                 ) : (
                   <PrimaryButton
-                    label={loading ? "Placing…" : "Place Fusion order"}
+                    label={
+                      loading
+                        ? "Starting payment…"
+                        : `Pay HK$${total.toFixed(2)} & place order`
+                    }
                     busy={loading}
                     className="mt-4"
                     disabled={loading || items.length === 0 || overLimit}

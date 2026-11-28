@@ -33,6 +33,11 @@ import { resolveOrderDeliveryFee } from "@/lib/order-delivery";
 import { DeliveryFeeBreakdown } from "@/components/DeliveryFeeBreakdown";
 import { isCanteenCart } from "@/lib/canteen/cart";
 import { campusConfig, type CampusId } from "@fusion-express/shared/campus";
+import {
+  fusionEstimatedChargeTotal,
+  PRICE_BUFFER_CHECKOUT_LABEL,
+  PRICE_BUFFER_CHECKOUT_SUBTEXT,
+} from "@fusion-express/shared/price-buffer";
 import { cartCampus, cartCampusError } from "@/lib/cart-campus";
 
 export default function CheckoutPage() {
@@ -77,7 +82,14 @@ export default function CheckoutPage() {
     () => resolveOrderDeliveryFee(items, college, campus ?? "cuhk"),
     [items, college, campus],
   );
-  const total = subtotal + fee.deliveryFee + tipAmount;
+  const groceryCheckout = !isCanteenCart(items);
+  const total = groceryCheckout
+    ? fusionEstimatedChargeTotal({
+        subtotal,
+        deliveryFee: fee.deliveryFee,
+        tip: tipAmount,
+      })
+    : subtotal + fee.deliveryFee + tipAmount;
   const overLimit = isOverOrderLimit(subtotal);
   const canSubmit = Boolean(
     signedIn && campus && college && hall && !overLimit && !campusError,
@@ -250,13 +262,23 @@ export default function CheckoutPage() {
                   <span>${tipAmount}</span>
                 </div>
               )}
+              {groceryCheckout ? (
+                <div className="rounded-xl bg-amber-50 px-3 py-2">
+                  <div className="flex justify-between font-semibold text-gray-900">
+                    <span>{PRICE_BUFFER_CHECKOUT_LABEL}</span>
+                  </div>
+                  <p className="mt-1 text-xs text-gray-600">
+                    {PRICE_BUFFER_CHECKOUT_SUBTEXT}
+                  </p>
+                </div>
+              ) : null}
               <div
                 className={`flex justify-between pt-1 text-base font-bold ${
                   overLimit ? "text-[#ED1C24]" : ""
                 }`}
               >
-                <span>Total</span>
-                <span>${total}</span>
+                <span>{groceryCheckout ? "Pay now" : "Total"}</span>
+                <span>HK${total.toFixed(2)}</span>
               </div>
             </div>
           </section>
@@ -383,9 +405,17 @@ export default function CheckoutPage() {
                   className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-fusion-red py-4 text-base font-semibold text-white disabled:opacity-60"
                 >
                   <span>
-                    {loading ? "Placing…" : "Complete Order"}
+                    {loading
+                      ? groceryCheckout
+                        ? "Starting payment…"
+                        : "Placing…"
+                      : groceryCheckout
+                        ? "Pay & place order"
+                        : "Complete Order"}
                   </span>
-                  <span className="text-sm font-normal">· ${total}</span>
+                  <span className="text-sm font-normal">
+                    · HK${total.toFixed(2)}
+                  </span>
                 </button>
                 {campusError ? (
                   <p className="mt-1.5 text-center text-xs font-semibold text-[#ED1C24]">

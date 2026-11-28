@@ -194,6 +194,17 @@ function parseOrder(id: string, data: Record<string, unknown>): Order {
     runnerCollege: data.runnerCollege ? String(data.runnerCollege) : undefined,
     canteenCollege: data.canteenCollege ? String(data.canteenCollege) : undefined,
     paymentReceived: Boolean(data.paymentReceived),
+    estimated_total:
+      data.estimated_total != null ? Number(data.estimated_total) : undefined,
+    actual_receipt_total:
+      data.actual_receipt_total === null
+        ? null
+        : data.actual_receipt_total != null
+          ? Number(data.actual_receipt_total)
+          : undefined,
+    paymentStatus: data.paymentStatus
+      ? (String(data.paymentStatus) as Order["paymentStatus"])
+      : undefined,
     paymentMethod: data.paymentMethod as Order["paymentMethod"],
     paymentProvider: data.paymentProvider
       ? String(data.paymentProvider)
@@ -939,6 +950,8 @@ export async function updateOrderStatus(
       | "bankStatementUrl"
       | "finalTotal"
       | "amountPaidByRunner"
+      | "actual_receipt_total"
+      | "paymentStatus"
       | "runnerVerified"
       | "runnerPaymentMethod"
       | "runnerPaymentId"
@@ -1009,6 +1022,10 @@ export async function updateOrderStatus(
       if (extras?.amountPaidByRunner != null) {
         updates.amountPaidByRunner = extras.amountPaidByRunner;
       }
+      if (extras?.actual_receipt_total != null) {
+        updates.actual_receipt_total = extras.actual_receipt_total;
+      }
+      if (extras?.paymentStatus) updates.paymentStatus = extras.paymentStatus;
       if (extras?.runnerVerified != null) updates.runnerVerified = extras.runnerVerified;
       if (extras?.runnerEmail) updates.runnerEmail = extras.runnerEmail;
       if (extras?.runnerPaymentMethod) {
@@ -1070,6 +1087,10 @@ export async function updateOrderStatus(
     if (extras?.amountPaidByRunner != null) {
       order.amountPaidByRunner = extras.amountPaidByRunner;
     }
+    if (extras?.actual_receipt_total != null) {
+      order.actual_receipt_total = extras.actual_receipt_total;
+    }
+    if (extras?.paymentStatus) order.paymentStatus = extras.paymentStatus;
     if (extras?.runnerVerified != null) order.runnerVerified = extras.runnerVerified;
     if (extras?.runnerEmail) order.runnerEmail = extras.runnerEmail;
     if (extras?.runnerPaymentMethod) {
@@ -1495,7 +1516,12 @@ export async function saveRunnerDeliveryProgress(
     if (!(progress.finalTotal > 0)) {
       throw new Error("Enter the Fusion receipt total.");
     }
-    updates.finalTotal = round2(progress.finalTotal);
+    const amount = round2(progress.finalTotal);
+    updates.finalTotal = amount;
+    updates.amountPaidByRunner = amount;
+    // Fusion pre-pay experiment fields (snake_case as specified).
+    updates.actual_receipt_total = amount;
+    updates.paymentStatus = "actual_calculated";
   }
   if (progress.runnerVerified != null) {
     updates.runnerVerified = progress.runnerVerified;
@@ -1533,7 +1559,13 @@ export async function saveRunnerDeliveryProgress(
   if (progress.deliveryPhotoUrl) {
     order.deliveryPhotoUrl = progress.deliveryPhotoUrl;
   }
-  if (progress.finalTotal != null) order.finalTotal = round2(progress.finalTotal);
+  if (progress.finalTotal != null) {
+    const amount = round2(progress.finalTotal);
+    order.finalTotal = amount;
+    order.amountPaidByRunner = amount;
+    order.actual_receipt_total = amount;
+    order.paymentStatus = "actual_calculated";
+  }
   if (progress.runnerVerified != null) {
     order.runnerVerified = progress.runnerVerified;
   }
@@ -1566,6 +1598,8 @@ export async function markDeliveredWithTotal(
   await updateOrderStatus(orderId, "delivered", {
     finalTotal: amount,
     amountPaidByRunner: amount,
+    actual_receipt_total: amount,
+    paymentStatus: "actual_calculated",
     deliveryPhotoUrl: opts.deliveryPhotoUrl,
     receiptUrl: opts.receiptUrl,
     bankStatementUrl: opts.bankStatementUrl,

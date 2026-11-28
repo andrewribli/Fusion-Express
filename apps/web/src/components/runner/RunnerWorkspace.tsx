@@ -730,7 +730,12 @@ export function RunnerWorkspace({ view }: { view: RunnerView }) {
             15000,
             "Save final total",
           );
-          patchActiveOrder(orderId, { finalTotal: amount });
+          patchActiveOrder(orderId, {
+            finalTotal: amount,
+            amountPaidByRunner: amount,
+            actual_receipt_total: amount,
+            paymentStatus: "actual_calculated",
+          });
         } catch (err) {
           console.error("Final total save failed", err);
           setDeliverError(

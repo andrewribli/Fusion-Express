@@ -69,10 +69,10 @@ export const PRICES_DISCLAIMER =
 export const CUSTOM_ITEM_DEFAULT_WEIGHT_KG = 1;
 
 export const PAYMENT_FLOW_STEPS = [
-  "You pay nothing now. Order first — app prices are estimates.",
-  "A runner accepts, buys the groceries, and enters the receipt total.",
+  "Pay estimated cart + delivery + a HK$15 refundable price buffer at checkout.",
+  "A runner accepts, buys the groceries, and enters the exact receipt total.",
   "They deliver to your lobby.",
-  "You then pay the exact receipt total plus delivery via card, FPS, or PayMe.",
+  "Any unused buffer is refunded manually after purchase (no auto-charge).",
 ] as const;
 
 /** Fusion pickup hours. Other shops are not gated by this window yet. */

@@ -50,6 +50,10 @@ export function CustomerPayPanel({
   if (order.status !== "delivered" && order.status !== "runner_paid") {
     return null;
   }
+  // Fusion pre-pay: already charged estimated_total — hide post-delivery FPS panel.
+  if (order.paymentReceived || (order.estimated_total != null && Number(order.estimated_total) > 0)) {
+    return null;
+  }
 
   const due = customerAmountDue(order);
   const start = order.deliveredAt?.getTime() ?? now;

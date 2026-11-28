@@ -337,12 +337,24 @@ function TrackContent() {
                 <span>App estimate</span>
                 <span>${order.total}</span>
               </div>
-              {(hasConfirmedGroceryTotal(order) ||
-                order.orderChannel === "canteen") && (
+              {order.estimated_total != null &&
+              Number(order.estimated_total) > 0 ? (
                 <div className="flex justify-between font-bold text-[#ED1C24]">
-                  <span>Total to pay</span>
-                  <span>${customerAmountDue(order)}</span>
+                  <span>
+                    {order.paymentReceived
+                      ? "Estimated paid (incl. buffer)"
+                      : "Pay now (incl. HK$15 buffer)"}
+                  </span>
+                  <span>HK${Number(order.estimated_total).toFixed(2)}</span>
                 </div>
+              ) : (
+                (hasConfirmedGroceryTotal(order) ||
+                  order.orderChannel === "canteen") && (
+                  <div className="flex justify-between font-bold text-[#ED1C24]">
+                    <span>Total to pay</span>
+                    <span>${customerAmountDue(order)}</span>
+                  </div>
+                )
               )}
             </div>
 
@@ -420,16 +432,31 @@ function TrackContent() {
               >
                 {paying
                   ? "Opening Airwallex…"
-                  : `Pay card · $${customerAmountDue(order)}`}
+                  : `Pay card · HK$${(
+                      order.estimated_total != null &&
+                      Number(order.estimated_total) > 0
+                        ? Number(order.estimated_total)
+                        : customerAmountDue(order)
+                    ).toFixed(2)}`}
               </button>
             )}
 
             {order.status === "delivered" &&
               order.orderChannel !== "canteen" &&
+              !order.estimated_total &&
               !hasConfirmedGroceryTotal(order) && (
               <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900">
                 Waiting for the runner to enter the {supermarketForCampus(order.campus)} receipt total. You pay
                 that exact amount after it is in.
+              </p>
+            )}
+            {order.estimated_total != null &&
+              Number(order.estimated_total) > 0 &&
+              order.paymentReceived &&
+              order.actual_receipt_total == null && (
+              <p className="mt-3 rounded-xl bg-emerald-50 px-3 py-2 text-xs text-emerald-900">
+                Prepaid with HK$15 buffer. Runner will enter the exact receipt
+                total; unused buffer is refunded manually after purchase.
               </p>
             )}
 

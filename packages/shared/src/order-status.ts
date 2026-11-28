@@ -287,10 +287,14 @@ export function runnerWarningTotal(
 }
 
 /**
- * Pay button / unpaid chase: after delivery (or runner_paid), until
- * paymentReceived. Canteen totals are known at checkout; grocery waits for
- * the runner receipt fields. Status-only callers treat delivered/runner_paid
- * as open (deadline sweeps).
+ * Pay button / unpaid chase.
+ *
+ * Fusion pre-pay experiment: when `estimated_total` is set, charge upfront
+ * while the order is still in flight (pending/accepted/purchased). Once
+ * `paymentReceived`, never reopen post-delivery card pay for that ticket.
+ *
+ * Legacy / canteen: after delivery (or runner_paid), until paymentReceived.
+ * Grocery without estimated_total still waits for the runner receipt fields.
  */
 export function isCustomerPaymentOpen(
   status: OrderStatus,
@@ -299,13 +303,28 @@ export function isCustomerPaymentOpen(
     amountPaidByRunner?: number;
     finalTotal?: number;
     actualSubtotal?: number;
+    actual_receipt_total?: number | null;
+    estimated_total?: number;
     orderChannel?: string;
   },
 ): boolean {
-  if (status !== "delivered" && status !== "runner_paid") return false;
   if (order?.paymentReceived) return false;
+  if (order?.orderChannel === "canteen") {
+    return status === "delivered" || status === "runner_paid";
+  }
+  const estimated =
+    order?.estimated_total != null ? Number(order.estimated_total) : 0;
+  if (estimated > 0) {
+    return (
+      status === "pending" ||
+      status === "accepted" ||
+      status === "purchased" ||
+      status === "delivered" ||
+      status === "runner_paid"
+    );
+  }
+  if (status !== "delivered" && status !== "runner_paid") return false;
   if (!order) return true;
-  if (order.orderChannel === "canteen") return true;
   return hasConfirmedGroceryTotal(order);
 }
 

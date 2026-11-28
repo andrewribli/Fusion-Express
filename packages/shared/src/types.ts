@@ -244,6 +244,21 @@ export interface Order {
   canteenCollege?: string;
   paymentReceived: boolean;
   /**
+   * Fusion pre-pay experiment: total charged upfront via Airwallex
+   * (subtotal + delivery + HK$15 buffer [+ tip if any]).
+   */
+  estimated_total?: number;
+  /**
+   * Fusion pre-pay experiment: exact supermarket receipt total entered by the
+   * runner. Null until receipt step.
+   */
+  actual_receipt_total?: number | null;
+  /**
+   * Fusion pre-pay experiment settlement state:
+   * estimated_paid → actual_calculated → settled (manual true-up).
+   */
+  paymentStatus?: "estimated_paid" | "actual_calculated" | "settled";
+  /**
    * Extra HKD when runner marks a bag over 5 kg as heavy.
    * Added on top of deliveryFee for customer + runner earnings.
    */
