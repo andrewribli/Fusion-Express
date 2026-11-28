@@ -1911,11 +1911,7 @@ export function isLobbyArrivalActive(
   order: Pick<Order, "status" | "lobbyArrivedAt"> | null | undefined,
 ): boolean {
   if (!order?.lobbyArrivedAt) return false;
-  return (
-    order.status === "accepted" ||
-    order.status === "assigned" ||
-    order.status === "purchased"
-  );
+  return order.status === "accepted" || order.status === "purchased";
 }
 
 /**
@@ -1925,11 +1921,7 @@ export function isLobbyArrivalActive(
 export async function pingLobbyArrival(orderId: string): Promise<void> {
   const order = await fetchOrder(orderId);
   if (!order) throw new Error("Order not found");
-  if (
-    order.status !== "accepted" &&
-    order.status !== "assigned" &&
-    order.status !== "purchased"
-  ) {
+  if (order.status !== "accepted" && order.status !== "purchased") {
     throw new Error("Lobby ping is only available before delivery.");
   }
   const now = new Date();

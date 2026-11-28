@@ -96,7 +96,7 @@ export async function dispatchOrderPush(opts: {
     if (opts.auth.uid !== order.runnerUid) {
       throw new Error("Not allowed for this order.");
     }
-    if (order.status !== "accepted" && order.status !== "assigned") return 0;
+    if (order.status !== "accepted") return 0;
     const customerTokens = await tokensForUid(order.customerId);
     const customerMessages: ExpoMessage[] = customerTokens.slice(0, 40).map((to) => ({
       to,
@@ -140,11 +140,7 @@ export async function dispatchOrderPush(opts: {
     if (opts.auth.uid !== order.runnerUid) {
       throw new Error("Not allowed for this order.");
     }
-    if (
-      order.status !== "accepted" &&
-      order.status !== "assigned" &&
-      order.status !== "purchased"
-    ) {
+    if (order.status !== "accepted" && order.status !== "purchased") {
       return 0;
     }
     tokens = await tokensForUid(order.customerId);

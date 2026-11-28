@@ -16,9 +16,7 @@ export function LobbyPingButton({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const canPing =
-    order.status === "accepted" ||
-    order.status === "assigned" ||
-    order.status === "purchased";
+    order.status === "accepted" || order.status === "purchased";
   if (!canPing) return null;
 
   const already = isLobbyArrivalActive(order);
