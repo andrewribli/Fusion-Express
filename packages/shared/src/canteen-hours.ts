@@ -110,12 +110,12 @@ export const canteenConfig: Record<string, CanteenHoursConfig> = {
     nextOpenFallback: "8:00 AM Monday",
   },
   "paper-and-coffee": {
-    openMin: 10 * 60 + 30,
-    closeMin: 17 * 60 + 30,
+    openMin: 10 * 60,
+    closeMin: 20 * 60,
     weekdays: "mon-fri",
-    hoursLabel: "10:30 AM – 5:30 PM (Mon–Fri)",
+    hoursLabel: "10:00 AM – 8:00 PM (Mon–Fri)",
     mealPeriods: false,
-    nextOpenFallback: "10:30 AM Monday",
+    nextOpenFallback: "10:00 AM Monday",
   },
   sorazen: {
     openMin: 7 * 60 + 30,
