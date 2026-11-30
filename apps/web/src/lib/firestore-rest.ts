@@ -564,22 +564,13 @@ export function filterBroadcastRecipients(
   );
 }
 
-export type UserAlertRecipient = {
-  email: string;
-  uid: string;
-  isRunner: boolean;
-  campus: CampusId;
-  /** True when the user has an Expo / app push token saved. */
-  hasAppPush: boolean;
-};
-
 export async function listUserAlertRecipientsRest(): Promise<
-  UserAlertRecipient[]
+  { email: string; isRunner: boolean; campus: CampusId }[]
 > {
   const ctx = await adminAccessToken();
   if (!ctx) return [];
   const col = collectionName("users");
-  const out: UserAlertRecipient[] = [];
+  const out: { email: string; isRunner: boolean; campus: CampusId }[] = [];
   const seen = new Set<string>();
   let pageToken = "";
 
@@ -599,10 +590,7 @@ export async function listUserAlertRecipientsRest(): Promise<
       break;
     }
     const data = (await res.json()) as {
-      documents?: {
-        name?: string;
-        fields?: Record<string, FirestoreValue>;
-      }[];
+      documents?: { fields?: Record<string, FirestoreValue> }[];
       nextPageToken?: string;
     };
     for (const doc of data.documents ?? []) {
@@ -612,14 +600,10 @@ export async function listUserAlertRecipientsRest(): Promise<
         .toLowerCase();
       if (!email.includes("@") || seen.has(email)) continue;
       seen.add(email);
-      const uid =
-        String(fields.uid ?? "").trim() || doc.name?.split("/").pop() || "";
       out.push({
         email,
-        uid,
         isRunner: Boolean(fields.isRunner) || Boolean(fields.runnerId),
         campus: resolveCampus(fields.campus),
-        hasAppPush: pushTokensFromUser(fields).length > 0,
       });
     }
     if (!data.nextPageToken) break;
@@ -627,21 +611,6 @@ export async function listUserAlertRecipientsRest(): Promise<
   }
 
   return out;
-}
-
-/** True when this uid has at least one Expo push token (app installed signal). */
-export async function uidHasAppPushRest(uid: string): Promise<boolean> {
-  if (!uid) return false;
-  const tokens = await tokensForUserDoc(uid);
-  return tokens.length > 0;
-}
-
-/** True when any user doc with this email has an Expo push token. */
-export async function emailHasAppPushRest(email: string): Promise<boolean> {
-  const normalized = email.trim().toLowerCase();
-  if (!normalized.includes("@")) return false;
-  const recipients = await listUserAlertRecipientsRest();
-  return recipients.some((r) => r.email === normalized && r.hasAppPush);
 }
 
 function isExpoPushToken(value: unknown): value is string {

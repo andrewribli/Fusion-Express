@@ -1,14 +1,29 @@
 import type { CampusId } from "./campus";
 
 /**
- * Runner delivery earn = customer delivery fee (100%).
- * Distance bands: Zone 1 HK$15 · Zone 2 HK$18 · Zone 3 HK$20.
- * Weight no longer changes the fee (kept for display / heavy-bag eligibility).
+ * Runner delivery earn = customer delivery fee (100% of this amount).
+ *
+ * Distance bands (CUHK → Fusion at Benjamin Franklin):
+ * | Zone | Band              | Fee / earn |
+ * | 1    | Nearby ≤0.5 km    | HK$15      |
+ * | 2    | Medium 0.5–1.5 km | HK$18      |
+ * | 3    | Far 1.5–3 km      | HK$20      |
+ *
+ * CityU compounds use the same absolute fees. Weight no longer changes the
+ * fee (kept for display / heavy-bag eligibility). Platform fee, when present
+ * on an order, stays separate from this delivery/earn amount.
  */
 export const BASE_DELIVERY_FEE = 15;
 export const WEIGHT_INCLUDED_KG = 2;
 /** Deprecated — distance-only pricing; always 0 contribution to deliveryFee. */
 export const WEIGHT_SURCHARGE_PER_KG = 0;
+
+/**
+ * Flat GraceRun platform fee (HK$). Runner does not receive this.
+ * ASC-shipped builds may store it on new orders; this pre-pay experiment
+ * only applies it when `order.platformFee` is already set.
+ */
+export const PLATFORM_FEE_HKD = 2;
 
 /** Runner may add this when the bag is over 5 kg. */
 export const HEAVY_BAG_THRESHOLD_KG = 5;
@@ -88,6 +103,9 @@ export function zoneDeliveryFeeForCollege(
   return ZONE_DELIVERY_FEE[getDeliveryZone(college, campus)];
 }
 
+/** Alias used by checkout address UIs. */
+export const zoneDeliveryFee = zoneDeliveryFeeForCollege;
+
 export function zoneLabelsForCampus(
   campus: CampusId,
 ): Record<DeliveryZone, string> {
@@ -158,4 +176,15 @@ export function orderDeliveryCharge(order: {
   return roundInt(
     Number(order.deliveryFee ?? 0) + Number(order.heavyBagSurcharge ?? 0),
   );
+}
+
+/**
+ * Platform fee stored on the order. Legacy / pre-pay docs without the field
+ * stay at $0 so we do not retroactively charge completed tickets.
+ */
+export function orderPlatformFee(order: {
+  platformFee?: number;
+} | null | undefined): number {
+  if (order?.platformFee == null) return 0;
+  return Math.max(0, Number(order.platformFee) || 0);
 }
