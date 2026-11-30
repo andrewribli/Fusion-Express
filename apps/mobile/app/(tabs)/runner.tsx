@@ -37,7 +37,6 @@ import {
   formatRunnerNewOrderNotification,
   isChatActive,
   isLobbyArrivalActive,
-  isSandboxTester,
   isServiceOpen,
   orderTipTotal,
   runnerEarningsFromOrder,
@@ -46,6 +45,7 @@ import {
   summarizeRunnerPayouts,
   SERVICE_HOURS,
 } from "@fusion-express/shared";
+import { isSandboxTester } from "@fusion-express/shared/sandbox-testers";
 import {
   cartTotalWeightKg,
   HEAVY_BAG_SURCHARGE,

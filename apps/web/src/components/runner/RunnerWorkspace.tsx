@@ -56,8 +56,9 @@ import {
   runnerExpiredAtOf,
   runnerWarningTotal,
 } from "@/lib/order-status";
-import { isChatActive, isSandboxTester } from "@fusion-express/shared";
+import { isChatActive } from "@fusion-express/shared";
 import { runnerOrderChannelLabel } from "@fusion-express/shared/runner-notify";
+import { isSandboxTester } from "@fusion-express/shared/sandbox-testers";
 import type { Order } from "@/lib/types";
 import type { Runner } from "@/lib/types";
 import {

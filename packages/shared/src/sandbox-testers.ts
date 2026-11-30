@@ -15,7 +15,7 @@ export const SANDBOX_TESTER_UIDS = [
   // Filled when discovered; email match is the primary gate.
 ] as const;
 
-export function normalizeEmail(email?: string | null): string {
+function normalizeSandboxEmail(email?: string | null): string {
   return String(email ?? "")
     .trim()
     .toLowerCase();
@@ -23,7 +23,7 @@ export function normalizeEmail(email?: string | null): string {
 
 /** True for andrew.ribli@…, the CUHK link mail, or any other *andrew*ribli* local-part. */
 export function isSandboxTesterEmail(email?: string | null): boolean {
-  const e = normalizeEmail(email);
+  const e = normalizeSandboxEmail(email);
   if (!e.includes("@")) return false;
   if ((SANDBOX_TESTER_EMAILS as readonly string[]).includes(e)) return true;
   const local = e.split("@")[0] ?? "";

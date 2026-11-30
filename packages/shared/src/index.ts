@@ -1,7 +1,13 @@
 export * from "./app-env";
 export * from "./delivery";
 export * from "./runner-notify";
-export * from "./sandbox-testers";
+export {
+  SANDBOX_TESTER_EMAILS,
+  SANDBOX_TESTER_UIDS,
+  isSandboxTester,
+  isSandboxTesterEmail,
+  isSandboxTesterUid,
+} from "./sandbox-testers";
 export * from "./omit-undefined";
 export * from "./types";
 export * from "./roles";

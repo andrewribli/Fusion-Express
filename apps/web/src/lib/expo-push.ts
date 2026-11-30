@@ -1,8 +1,8 @@
 import {
   formatRunnerNewOrderNotification,
   isChatActive,
-  isSandboxTester,
 } from "@fusion-express/shared";
+import { isSandboxTester } from "@fusion-express/shared/sandbox-testers";
 import { collectionName } from "@/lib/constants";
 import {
   deliverablePushTokensFromUser,
