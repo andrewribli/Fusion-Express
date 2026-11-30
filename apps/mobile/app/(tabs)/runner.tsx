@@ -37,6 +37,7 @@ import {
   formatRunnerNewOrderNotification,
   isChatActive,
   isLobbyArrivalActive,
+  isSandboxTester,
   isServiceOpen,
   orderTipTotal,
   runnerEarningsFromOrder,
@@ -151,6 +152,10 @@ export default function RunnerScreen() {
 
   const runnerUid = user?.uid ?? "";
   const runnerId = profile?.runnerId || runnerUid;
+  const includeTestOrders = isSandboxTester({
+    email: user?.email ?? profile?.email,
+    uid: runnerUid,
+  });
 
   const refresh = useCallback(async () => {
     if (!runnerUid) {
@@ -163,7 +168,7 @@ export default function RunnerScreen() {
     setError("");
     try {
       const [nextPending, nextActive, nextDelivered] = await Promise.all([
-        fetchPendingOrders(),
+        fetchPendingOrders(undefined, undefined, includeTestOrders),
         fetchRunnerOrders(runnerUid),
         fetchDeliveredOrdersByRunner(runnerUid),
       ]);
@@ -184,7 +189,7 @@ export default function RunnerScreen() {
     } finally {
       setLoadingList(false);
     }
-  }, [runnerUid]);
+  }, [runnerUid, includeTestOrders]);
 
   useEffect(() => {
     if (!runnerUid || !profile?.isRunner) {
@@ -204,6 +209,7 @@ export default function RunnerScreen() {
       },
       {
         excludeCustomerId: runnerUid,
+        includeTestOrders,
         onError: (err) => {
           setLoadingList(false);
           setError(err.message || "Could not load orders");
@@ -230,7 +236,7 @@ export default function RunnerScreen() {
       unsubPending();
       unsubActive();
     };
-  }, [runnerUid, profile?.isRunner]);
+  }, [runnerUid, profile?.isRunner, includeTestOrders]);
 
   function onBecomeRunner() {
     if (!profile) return;

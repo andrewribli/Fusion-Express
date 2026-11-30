@@ -525,6 +525,7 @@ export type OrderEmailFields = {
   deliveryLocation: string;
   campus: string;
   orderChannel: string;
+  isTest: boolean;
   items: { name: string; quantity: number; price: number }[];
 };
 
@@ -577,6 +578,7 @@ function orderFieldsFromAdminData(
     deliveryLocation: [college, hall, lobby].filter(Boolean).join(" · "),
     campus: String(data.campus ?? ""),
     orderChannel: String(data.orderChannel ?? ""),
+    isTest: data.isTest === true,
     items,
   };
 }
@@ -672,6 +674,7 @@ export async function fetchOrderForEmail(
     amountPaidByRunner: restNumber(fields, "amountPaidByRunner"),
     campus: restString(fields, "campus"),
     orderChannel: restString(fields, "orderChannel"),
+    isTest: restBool(fields, "isTest"),
     deliveryLocation: [college, hall, lobby].filter(Boolean).join(" · "),
     items,
   };

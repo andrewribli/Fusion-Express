@@ -72,7 +72,8 @@ export function openFromPushData(data: {
     if (
       type === "pending_order" ||
       type === "order_created" ||
-      type === "order_taken"
+      type === "order_taken" ||
+      type === "order_cancelled"
     ) {
       navigationRef.navigate("Tabs", { screen: "Runner" });
       return true;

@@ -29,7 +29,8 @@ export async function POST(request: Request) {
     (event !== "created" &&
       event !== "accepted" &&
       event !== "chat" &&
-      event !== "lobby")
+      event !== "lobby" &&
+      event !== "cancelled")
   ) {
     return NextResponse.json({ error: "Missing order event." }, { status: 400 });
   }

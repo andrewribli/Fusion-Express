@@ -542,8 +542,15 @@ function filterCampusOrders(orders: Order[], campus?: CampusId): Order[] {
   return orders.filter((o) => orderCampus(o) === campus);
 }
 
-/** Test orders stay out of the public runner job board and pending-count API. */
-function filterRunnerBoardOrders(orders: Order[]): Order[] {
+/**
+ * Test / TF sandbox orders stay off the public runner job board.
+ * Sandbox testers (Andrew) pass `includeTestOrders` so they can claim TF tickets.
+ */
+function filterRunnerBoardOrders(
+  orders: Order[],
+  includeTestOrders = false,
+): Order[] {
+  if (includeTestOrders) return orders;
   return orders.filter((o) => o.isTest !== true);
 }
 
@@ -570,12 +577,14 @@ function byNewestFirst(a: Order, b: Order): number {
 export async function fetchPendingOrders(
   excludeCustomerId?: string,
   campus?: CampusId,
+  includeTestOrders = false,
 ): Promise<Order[]> {
   return filterRunnerBoardOrders(
     filterCampusOrders(
       await fetchUnscopedPendingOrders(excludeCustomerId),
       campus,
     ),
+    includeTestOrders,
   );
 }
 
@@ -624,6 +633,8 @@ export function subscribePendingOrders(
     excludeCustomerId?: string;
     /** Only show jobs on the runner's own campus. */
     campus?: CampusId;
+    /** Andrew / TF sandbox testers — include isTest orders on the board. */
+    includeTestOrders?: boolean;
     onError?: (err: Error) => void;
   },
 ): () => void {
@@ -637,6 +648,7 @@ export function subscribePendingOrders(
           ),
           options?.campus,
         ),
+        options?.includeTestOrders === true,
       ),
     );
   };

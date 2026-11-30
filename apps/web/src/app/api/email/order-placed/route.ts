@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { supermarketPickupLocation } from "@fusion-express/shared/campus";
+import { isSandboxTester } from "@fusion-express/shared/sandbox-testers";
 import {
   sendNonRunnerOrderNudge,
   sendOrderConfirmation,
@@ -12,6 +13,7 @@ import {
   requireAuthRest,
   RestAuthError,
   uidHasAppPushRest,
+  uidNotificationsEnabledRest,
 } from "@/lib/firestore-rest";
 import { notifyOwnerWhatsAppNewOrder } from "@/lib/whatsapp";
 
@@ -89,26 +91,47 @@ export async function POST(request: Request) {
     // Owner still gets WhatsApp (below) + in-app / Expo admin push.
     // Re-enable only with ENABLE_ADMIN_ORDER_EMAIL=1 if needed for ops.
 
-    try {
-      const wa = await notifyOwnerWhatsAppNewOrder({
-        customerName: order.customerName,
-        items,
-        deliveryLocation: order.deliveryLocation,
-        total,
-        orderId: order.id,
-      });
-      if (!wa.sent && wa.skipped) {
-        console.info("owner WhatsApp skipped:", wa.skipped);
+    // TF sandbox: WhatsApp owner only when the order is from an Andrew account.
+    const sandboxOk =
+      !order.isTest ||
+      isSandboxTester({ email: order.customerEmail, uid: order.customerId });
+    if (sandboxOk) {
+      try {
+        const wa = await notifyOwnerWhatsAppNewOrder({
+          customerName: order.customerName,
+          items,
+          deliveryLocation: order.deliveryLocation,
+          total,
+          orderId: order.id,
+        });
+        if (!wa.sent && wa.skipped) {
+          console.info("owner WhatsApp skipped:", wa.skipped);
+        }
+      } catch (err) {
+        console.error("owner WhatsApp new-order failed", err);
       }
-    } catch (err) {
-      console.error("owner WhatsApp new-order failed", err);
     }
 
     // App users get push — skip order confirmation email when they have a token.
-    const customerHasApp = order.customerId
-      ? await uidHasAppPushRest(order.customerId)
-      : false;
-    if (customerEmail && !customerHasApp) {
+    // Also skip when the customer disabled notifications in profile.
+    // TF sandbox: only email Andrew accounts (and still skip if they have the app).
+    const [customerHasApp, customerNotifsOn] = await Promise.all([
+      order.customerId
+        ? uidHasAppPushRest(order.customerId)
+        : Promise.resolve(false),
+      order.customerId
+        ? uidNotificationsEnabledRest(order.customerId)
+        : Promise.resolve(true),
+    ]);
+    const customerEmailAllowed =
+      !order.isTest ||
+      isSandboxTester({ email: customerEmail, uid: order.customerId });
+    if (
+      customerEmail &&
+      customerEmailAllowed &&
+      customerNotifsOn &&
+      !customerHasApp
+    ) {
       await sendOrderConfirmation(customerEmail, order.id, items, total);
     }
 
@@ -122,17 +145,25 @@ export async function POST(request: Request) {
 
       const byEmail = new Map<
         string,
-        { email: string; isRunner: boolean; hasAppPush?: boolean }
+        { email: string; isRunner: boolean; hasAppPush?: boolean; uid?: string }
       >();
       for (const r of recipients) {
         if (customerEmail && r.email === customerEmail) continue;
         if (r.campus !== order.campus) continue;
         // Skip GraceRun notification emails for users who already have the app.
         if (r.hasAppPush) continue;
+        // TF sandbox: Andrew accounts only.
+        if (
+          order.isTest &&
+          !isSandboxTester({ email: r.email, uid: r.uid })
+        ) {
+          continue;
+        }
         byEmail.set(r.email, r);
       }
       for (const email of envRunners) {
         if (customerEmail && email === customerEmail) continue;
+        if (order.isTest && !isSandboxTester({ email })) continue;
         const existing = byEmail.get(email);
         // Prefer skip when we already know this env address has an app token.
         if (existing?.hasAppPush) continue;
@@ -143,6 +174,7 @@ export async function POST(request: Request) {
           email,
           isRunner: existing?.isRunner ?? fromRoster?.isRunner ?? true,
           hasAppPush: existing?.hasAppPush ?? fromRoster?.hasAppPush,
+          uid: existing?.uid ?? fromRoster?.uid,
         });
       }
 
@@ -152,6 +184,12 @@ export async function POST(request: Request) {
           : supermarketPickupLocation(order.campus);
       await mapPool([...byEmail.values()], 5, async (person) => {
         if (person.hasAppPush) return;
+        if (
+          order.isTest &&
+          !isSandboxTester({ email: person.email, uid: person.uid })
+        ) {
+          return;
+        }
         if (person.isRunner) {
           await sendRunnerNotification(person.email, order.id, pickupLocation);
         } else {
@@ -170,7 +208,10 @@ export async function POST(request: Request) {
       ok: true,
       alerted,
       adminOrderEmail: false,
-      customerEmailSkipped: Boolean(customerEmail && customerHasApp),
+      customerEmailSkipped: Boolean(
+        customerEmail && (!customerEmailAllowed || customerHasApp),
+      ),
+      sandbox: order.isTest === true,
     });
   } catch (err) {
     if (err instanceof RestAuthError) {

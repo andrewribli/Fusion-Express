@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { resolveCampus, type CampusId } from "@fusion-express/shared/campus";
+import { isSandboxTester } from "@fusion-express/shared/sandbox-testers";
 import { getUserAccountId, useUser } from "@/context/UserContext";
 import { useCampus } from "@/context/CampusContext";
 import { formatDeliveryAddress } from "@/data/cuhk-locations";
@@ -68,6 +69,10 @@ export function usePendingRunnerOrders(): {
         {
           excludeCustomerId,
           campus,
+          includeTestOrders: isSandboxTester({
+            email: user.email,
+            uid: excludeCustomerId,
+          }),
           onError: () => {
             void fetchPendingQueue(campus).then(setOrders);
           },

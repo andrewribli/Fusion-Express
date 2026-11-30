@@ -56,7 +56,7 @@ import {
   runnerExpiredAtOf,
   runnerWarningTotal,
 } from "@/lib/order-status";
-import { isChatActive } from "@fusion-express/shared";
+import { isChatActive, isSandboxTester } from "@fusion-express/shared";
 import { runnerOrderChannelLabel } from "@fusion-express/shared/runner-notify";
 import type { Order } from "@/lib/types";
 import type { Runner } from "@/lib/types";
@@ -500,6 +500,10 @@ export function RunnerWorkspace({ view }: { view: RunnerView }) {
       {
         excludeCustomerId: getUserAccountId(user),
         campus: runnerCampusOf(user),
+        includeTestOrders: isSandboxTester({
+          email: user.email,
+          uid: getUserAccountId(user),
+        }),
         onError: (err) => {
           setLoadError(err.message || "Could not load available orders.");
           setPending([]);

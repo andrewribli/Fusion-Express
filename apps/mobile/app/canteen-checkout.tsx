@@ -47,6 +47,7 @@ import {
 import { getRestaurant } from "../src/canteen/restaurants";
 import { notifyOrderPlaced } from "../src/notify-email";
 import { notifyOrderEvent } from "../src/notify-push";
+import { shouldStampSandboxOrder } from "../src/order-sandbox";
 import type { RootStackParamList } from "../src/navigation";
 import {
   clampSchedule,
@@ -203,6 +204,7 @@ export default function CanteenCheckoutScreen() {
         estimatedDeliveryAt: when ?? getEstimatedDeliveryTime(),
         isScheduled: timing === "schedule",
         scheduledFor: when,
+        ...(shouldStampSandboxOrder() ? { isTest: true as const } : {}),
       });
       clearCart();
       notifyOrderPlaced(orderId);

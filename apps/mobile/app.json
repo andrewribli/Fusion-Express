@@ -56,7 +56,7 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.gracerun.fusionexpress",
-      "buildNumber": "152",
+      "buildNumber": "154",
       "usesAppleSignIn": true,
       "entitlements": {
         "aps-environment": "production",

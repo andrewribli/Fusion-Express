@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isSandboxTester } from "@fusion-express/shared/sandbox-testers";
 import { sendDeadlineNotice } from "@/lib/email";
 import {
   AdminAuthError,
@@ -68,16 +69,29 @@ export async function POST(request: Request) {
       order.runnerUid ? uidHasAppPushRest(order.runnerUid) : Promise.resolve(false),
     ]);
 
+    const customerEmailAllowed =
+      !order.isTest ||
+      isSandboxTester({
+        email: order.customerEmail,
+        uid: order.customerId,
+      });
+    const runnerEmailAllowed =
+      !order.isTest ||
+      isSandboxTester({ email: order.runnerEmail, uid: order.runnerUid });
+
     const recipients = new Set<string>();
     if (kind === "runner_reminder" || kind === "escalate_runner") {
-      if (order.runnerEmail && !runnerHasApp) recipients.add(order.runnerEmail);
+      if (order.runnerEmail && runnerEmailAllowed && !runnerHasApp) {
+        recipients.add(order.runnerEmail);
+      }
     }
     if (kind === "customer_reminder" || kind === "escalate_customer") {
-      if (order.customerEmail && !customerHasApp) {
+      if (order.customerEmail && customerEmailAllowed && !customerHasApp) {
         recipients.add(order.customerEmail);
       }
     }
-    if (kind.startsWith("admin_")) {
+    // Admin deadline pings stay off for TF sandbox (tests only).
+    if (kind.startsWith("admin_") && !order.isTest) {
       for (const email of ownerAlertEmails()) recipients.add(email);
     }
 

@@ -17,6 +17,7 @@ import {
   getDb,
   isFirebaseConfigured,
 } from "@fusion-express/shared/firebase";
+import { isSandboxTester } from "@fusion-express/shared/sandbox-testers";
 import { formatRunnerNewOrderNotification } from "@fusion-express/shared/runner-notify";
 
 Notifications.setNotificationHandler({
@@ -141,7 +142,8 @@ export async function dismissPendingOrderNotification(
       if (
         type !== "pending_order" &&
         type !== "order_created" &&
-        type !== "order_taken"
+        type !== "order_taken" &&
+        type !== "order_cancelled"
       ) {
         continue;
       }
@@ -164,10 +166,15 @@ export async function dismissPendingOrderNotification(
 export function subscribeRunnerOrderAlerts(
   enabled: boolean,
   currentUid?: string | null,
+  currentEmail?: string | null,
 ): () => void {
   if (!enabled || !isFirebaseConfigured() || !currentUid) {
     return () => undefined;
   }
+  const viewerIsSandboxTester = isSandboxTester({
+    email: currentEmail,
+    uid: currentUid,
+  });
 
   const known = new Set<string>();
   let primed = false;
@@ -208,8 +215,11 @@ export function subscribeRunnerOrderAlerts(
           tipAmount?: number;
           orderChannel?: string;
           canteenRestaurantId?: string;
+          isTest?: boolean;
         };
         if (data.customerId && data.customerId === currentUid) continue;
+        // TF sandbox tickets only buzz Andrew accounts.
+        if (data.isTest === true && !viewerIsSandboxTester) continue;
         const copy = formatRunnerNewOrderNotification(data);
         void Notifications.scheduleNotificationAsync({
           identifier: pendingOrderNotificationId(id),

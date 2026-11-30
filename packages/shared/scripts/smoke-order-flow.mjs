@@ -403,11 +403,40 @@ const ordersMod = await loadTs("src/orders.ts");
       fail("mobile pendingOrderNotificationId contract drifted");
     } else if (!pushSrc.includes('return `pending-order-${orderId}`')) {
       fail("web pendingOrderCollapseId contract drifted");
+    } else if (!pushSrc.includes('order_cancelled') || !pushSrc.includes('"cancelled"')) {
+      fail("web cancel push must quiet-collapse pending-order buzz");
+    } else if (!notifSrc.includes("order_cancelled")) {
+      fail("mobile must dismiss order_cancelled pending buzz");
     } else {
       ok("order-taken id source contracts");
     }
   } catch (err) {
     fail(`order-taken source check: ${err instanceof Error ? err.message : err}`);
+  }
+}
+
+// --- 6b) sandbox tester allowlist + no pre-pay on this train ---
+{
+  try {
+    const fs = await import("node:fs");
+    const sandboxSrc = fs.readFileSync(
+      path.join(repoRoot, "packages/shared/src/sandbox-testers.ts"),
+      "utf8",
+    );
+    const priceBufferExists = fs.existsSync(
+      path.join(repoRoot, "packages/shared/src/price-buffer.ts"),
+    );
+    if (!sandboxSrc.includes("andrew.ribli@gmail.com")) {
+      fail("sandbox testers missing andrew.ribli@gmail.com");
+    } else if (!sandboxSrc.includes("1155233599@link.cuhk.edu.hk")) {
+      fail("sandbox testers missing CUHK link mail");
+    } else if (priceBufferExists) {
+      fail("price-buffer.ts must stay on experiment/fusion-pre-pay only");
+    } else {
+      ok("sandbox allowlist + no pre-pay buffer on this train");
+    }
+  } catch (err) {
+    fail(`sandbox/pre-pay check: ${err instanceof Error ? err.message : err}`);
   }
 }
 

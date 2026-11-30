@@ -252,6 +252,8 @@ export type OrderEmailFields = {
   heavyBagSurcharge: number;
   tip: number;
   tipAmount: number;
+  /** TF / sandbox stamp — restrict email+push to Andrew accounts. */
+  isTest: boolean;
   items: { name: string; quantity: number; price: number }[];
 };
 
@@ -301,6 +303,7 @@ export function orderEmailFieldsFromData(
     heavyBagSurcharge: Number(data.heavyBagSurcharge ?? 0) || 0,
     tip: Number(data.tip ?? 0) || 0,
     tipAmount: Number(data.tipAmount ?? 0) || 0,
+    isTest: data.isTest === true,
     items,
   };
 }
@@ -571,6 +574,8 @@ export type UserAlertRecipient = {
   campus: CampusId;
   /** True when the user has an Expo / app push token saved. */
   hasAppPush: boolean;
+  /** False when the user opted out via profile (`notificationsEnabled`). */
+  notificationsEnabled: boolean;
 };
 
 export async function listUserAlertRecipientsRest(): Promise<
@@ -620,6 +625,7 @@ export async function listUserAlertRecipientsRest(): Promise<
         isRunner: Boolean(fields.isRunner) || Boolean(fields.runnerId),
         campus: resolveCampus(fields.campus),
         hasAppPush: pushTokensFromUser(fields).length > 0,
+        notificationsEnabled: userNotificationsEnabled(fields),
       });
     }
     if (!data.nextPageToken) break;
@@ -657,6 +663,34 @@ export function pushTokensFromUser(
     }
   }
   return [...found];
+}
+
+/**
+ * Profile opt-out (`notificationsEnabled` on `/users/{uid}`).
+ * Missing / unset defaults to true.
+ */
+export function userNotificationsEnabled(
+  fields: Record<string, unknown> | null,
+): boolean {
+  if (!fields) return true;
+  return fields.notificationsEnabled !== false;
+}
+
+/** Tokens only when the user has not disabled notifications. */
+export function deliverablePushTokensFromUser(
+  fields: Record<string, unknown> | null,
+): string[] {
+  if (!userNotificationsEnabled(fields)) return [];
+  return pushTokensFromUser(fields);
+}
+
+/** True when `/users/{uid}.notificationsEnabled !== false` (default on). */
+export async function uidNotificationsEnabledRest(
+  uid: string,
+): Promise<boolean> {
+  if (!uid) return true;
+  const doc = await getAdminDocumentRest(collectionName("users"), uid);
+  return userNotificationsEnabled(doc);
 }
 
 /** Admin auth uids from `/admins` (Admin REST — clients cannot list this). */
@@ -703,7 +737,7 @@ export async function listAdminPushTokensRest(
   await Promise.all(
     adminUids.map(async (uid) => {
       if (!uid || uid === skipUid) return;
-      const tokens = await tokensForUserDoc(uid);
+      const tokens = await deliverableTokensForUserDoc(uid);
       for (const token of tokens) found.add(token);
     }),
   );
@@ -711,17 +745,27 @@ export async function listAdminPushTokensRest(
 }
 
 async function tokensForUserDoc(uid: string): Promise<string[]> {
-  return pushTokensFromUser(await getAdminDocumentRest(collectionName("users"), uid));
+  // hasAppPush / token presence — ignore notificationsEnabled so email-skip
+  // still works when the user opted out of alerts.
+  return pushTokensFromUser(
+    await getAdminDocumentRest(collectionName("users"), uid),
+  );
 }
 
-/** Runners who can receive a new-order buzz. */
+async function deliverableTokensForUserDoc(uid: string): Promise<string[]> {
+  return deliverablePushTokensFromUser(
+    await getAdminDocumentRest(collectionName("users"), uid),
+  );
+}
+
+/** Runners who can receive a new-order buzz (respects notificationsEnabled). */
 export async function listRunnerPushTokensRest(): Promise<
-  { uid: string; tokens: string[] }[]
+  { uid: string; email: string; tokens: string[] }[]
 > {
   const ctx = await adminAccessToken();
   if (!ctx) return [];
   const col = collectionName("users");
-  const out: { uid: string; tokens: string[] }[] = [];
+  const out: { uid: string; email: string; tokens: string[] }[] = [];
   let pageToken = "";
 
   for (let i = 0; i < 40; i++) {
@@ -750,12 +794,16 @@ export async function listRunnerPushTokensRest(): Promise<
       const fields = decodeFields(doc.fields);
       const isRunner = Boolean(fields.isRunner) || Boolean(fields.runnerId);
       if (!isRunner) continue;
-      const tokens = pushTokensFromUser(fields);
+      // Skip runners who disabled notifications (no new-order buzz).
+      const tokens = deliverablePushTokensFromUser(fields);
       if (tokens.length === 0) continue;
       const uid =
         String(fields.uid ?? "").trim() || doc.name?.split("/").pop() || "";
       if (!uid) continue;
-      out.push({ uid, tokens });
+      const email = String(fields.email ?? "")
+        .trim()
+        .toLowerCase();
+      out.push({ uid, email, tokens });
     }
     if (!data.nextPageToken) break;
     pageToken = data.nextPageToken;

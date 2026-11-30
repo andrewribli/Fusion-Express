@@ -1,5 +1,4 @@
-• Rate your delivery with 1–5 stars, optional feedback, and an optional tip for your runner after completion
-• Tips are recorded for the runner’s weekly payout
-• Full-screen chat with photo library or camera — message for 8 hours after delivery
-• Runners can track pending vs paid payouts and view admin payment proof
-• Admin FPS / PayMe details and bank-transfer proof uploads for runner reimbursement
+• Runner earn HK$15 / $18 / $20 by college distance — push shows earn, Fusion/canteen, and address
+• App users no longer get order spam email (push covers it); auth emails unchanged
+• TestFlight builds stamp sandbox orders — only Andrew Ribli accounts get TF email/push
+• Cancelling an order quietly clears the pending “new order” buzz for other runners

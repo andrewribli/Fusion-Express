@@ -1,21 +1,23 @@
 import {
   formatRunnerNewOrderNotification,
   isChatActive,
+  isSandboxTester,
 } from "@fusion-express/shared";
 import { collectionName } from "@/lib/constants";
 import {
+  deliverablePushTokensFromUser,
   fetchOrderForEmailRest,
   getAdminDocumentRest,
   isAdminUidRest,
   listAdminPushTokensRest,
   listRunnerPushTokensRest,
-  pushTokensFromUser,
+  type OrderEmailFields,
   type RestAuthed,
 } from "@/lib/firestore-rest";
 
-type PushEvent = "created" | "accepted" | "chat";
+type PushEvent = "created" | "accepted" | "chat" | "lobby" | "cancelled";
 
-/** Shared collapse id so "order taken" replaces the pending-order buzz. */
+/** Shared collapse id so "order taken" / cancel replaces the pending-order buzz. */
 export function pendingOrderCollapseId(orderId: string): string {
   return `pending-order-${orderId}`;
 }
@@ -30,20 +32,29 @@ type ExpoMessage = {
   data: Record<string, string>;
 };
 
+/** Deliverable Expo tokens for a uid (empty when notificationsEnabled is false). */
 async function tokensForUid(uid: string): Promise<string[]> {
   if (!uid) return [];
   const doc = await getAdminDocumentRest(collectionName("users"), uid);
-  return pushTokensFromUser(doc);
+  return deliverablePushTokensFromUser(doc);
 }
 
-async function runnerTokensExcept(skipUid: string): Promise<string[]> {
+async function runnerTokenRowsExcept(
+  skipUid: string,
+): Promise<{ uid: string; email: string; tokens: string[] }[]> {
   const rows = await listRunnerPushTokensRest();
-  const found = new Set<string>();
-  for (const row of rows) {
-    if (row.uid === skipUid) continue;
-    for (const token of row.tokens) found.add(token);
-  }
-  return [...found];
+  return rows.filter((row) => row.uid !== skipUid);
+}
+
+/** TF sandbox orders only notify Andrew Ribli accounts. */
+function filterSandboxRecipients<T extends { uid?: string; email?: string }>(
+  order: Pick<OrderEmailFields, "isTest">,
+  rows: T[],
+): T[] {
+  if (!order.isTest) return rows;
+  return rows.filter((row) =>
+    isSandboxTester({ email: row.email, uid: row.uid }),
+  );
 }
 
 async function sendExpo(messages: ExpoMessage[]): Promise<number> {
@@ -86,12 +97,15 @@ export async function dispatchOrderPush(opts: {
       return 0;
     }
     // Never notify the customer who just placed the order (incl. runner-customers).
-    const [runnerTokens, customerTokens] = await Promise.all([
-      runnerTokensExcept(order.customerId),
+    const [runnerRows, customerTokens] = await Promise.all([
+      runnerTokenRowsExcept(order.customerId),
       tokensForUid(order.customerId),
     ]);
     const customerTokenSet = new Set(customerTokens);
-    tokens = runnerTokens.filter((t) => !customerTokenSet.has(t));
+    const filteredRows = filterSandboxRecipients(order, runnerRows);
+    tokens = filteredRows
+      .flatMap((row) => row.tokens)
+      .filter((t) => !customerTokenSet.has(t));
     const copy = formatRunnerNewOrderNotification(order);
     title = copy.title;
     body = copy.body;
@@ -103,22 +117,34 @@ export async function dispatchOrderPush(opts: {
     if (order.status !== "accepted" && order.status !== "assigned") return 0;
 
     const customerTokens = await tokensForUid(order.customerId);
-    const customerMessages: ExpoMessage[] = customerTokens.slice(0, 40).map((to) => ({
-      to,
-      title: "Runner accepted your order",
-      body: order.runnerName
-        ? `${order.runnerName} is picking up your GraceRun order.`
-        : "A runner is picking up your GraceRun order.",
-      sound: "default" as const,
-      channelId: "orders" as const,
-      data: { orderId: order.id, type: "order_accepted" },
-    }));
+    // Sandbox: only buzz Andrew devices for the customer accept ping too.
+    const customerMessages: ExpoMessage[] = (
+      order.isTest
+        ? isSandboxTester({
+            email: order.customerEmail,
+            uid: order.customerId,
+          })
+          ? customerTokens
+          : []
+        : customerTokens
+    )
+      .slice(0, 40)
+      .map((to) => ({
+        to,
+        title: "Runner accepted your order",
+        body: order.runnerName
+          ? `${order.runnerName} is picking up your GraceRun order.`
+          : "A runner is picking up your GraceRun order.",
+        sound: "default" as const,
+        channelId: "orders" as const,
+        data: { orderId: order.id, type: "order_accepted" },
+      }));
 
     const skipUids = new Set(
       [order.runnerUid, order.customerId].filter(Boolean) as string[],
     );
+    const rows = filterSandboxRecipients(order, await listRunnerPushTokensRest());
     const otherRunnerTokens: string[] = [];
-    const rows = await listRunnerPushTokensRest();
     const seen = new Set<string>();
     for (const row of rows) {
       if (skipUids.has(row.uid)) continue;
@@ -140,11 +166,78 @@ export async function dispatchOrderPush(opts: {
     }));
 
     return sendExpo([...customerMessages, ...takenMessages]);
+  } else if (opts.event === "lobby") {
+    if (opts.auth.uid !== order.runnerUid) {
+      throw new Error("Not allowed for this order.");
+    }
+    if (
+      order.status !== "accepted" &&
+      order.status !== "assigned" &&
+      order.status !== "purchased"
+    ) {
+      return 0;
+    }
+    if (
+      order.isTest &&
+      !isSandboxTester({
+        email: order.customerEmail,
+        uid: order.customerId,
+      })
+    ) {
+      return 0;
+    }
+    tokens = await tokensForUid(order.customerId);
+    const lobby =
+      (order.lobbyPoint || "the lobby").trim() || "the lobby";
+    title = "Runner is at the lobby";
+    body = order.runnerName
+      ? `${order.runnerName} is at ${lobby} with your order.`
+      : `Your runner is at ${lobby} with your order.`;
+    type = "order_lobby";
+  } else if (opts.event === "cancelled") {
+    // Customer (or admin) cancel — quiet-collapse the pending-order buzz for runners.
+    const isCustomer = opts.auth.uid === order.customerId;
+    const isAdminUser = !isCustomer ? await isAdminUidRest(opts.auth.uid) : false;
+    if (!isCustomer && !isAdminUser) {
+      throw new Error("Not allowed for this order.");
+    }
+
+    const skipUids = new Set(
+      [order.customerId, order.runnerUid].filter(Boolean) as string[],
+    );
+    const rows = filterSandboxRecipients(order, await listRunnerPushTokensRest());
+    const runnerTokens: string[] = [];
+    const seen = new Set<string>();
+    for (const row of rows) {
+      if (skipUids.has(row.uid)) continue;
+      for (const token of row.tokens) {
+        if (seen.has(token)) continue;
+        seen.add(token);
+        runnerTokens.push(token);
+      }
+    }
+    const collapseId = pendingOrderCollapseId(order.id);
+    const cancelMessages: ExpoMessage[] = runnerTokens.slice(0, 40).map((to) => ({
+      to,
+      title: "Order cancelled",
+      body: "This GraceRun order was cancelled.",
+      sound: null,
+      channelId: "orders" as const,
+      collapseId,
+      data: { orderId: order.id, type: "order_cancelled" },
+    }));
+    return sendExpo(cancelMessages);
   } else {
     const isCustomer = opts.auth.uid === order.customerId;
     const isRunner = opts.auth.uid === order.runnerUid;
     if (!isCustomer && !isRunner) throw new Error("Not allowed for this order.");
     if (!isChatActive(order.status)) return 0;
+    if (order.isTest) {
+      const allowed =
+        isSandboxTester({ email: order.customerEmail, uid: order.customerId }) ||
+        isSandboxTester({ email: order.runnerEmail, uid: order.runnerUid });
+      if (!allowed) return 0;
+    }
     const target = isCustomer ? order.runnerUid : order.customerId;
     tokens = await tokensForUid(target);
     title = "New GraceRun message";

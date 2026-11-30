@@ -29,10 +29,28 @@
       "env": {
         "EXPO_PUBLIC_WEB_ORIGIN": "https://www.gracerun.fit"
       }
+    },
+    "testflight": {
+      "extends": "production",
+      "distribution": "store",
+      "autoIncrement": true,
+      "environment": "production",
+      "ios": {
+        "image": "macos-sequoia-15.6-xcode-26.2"
+      },
+      "env": {
+        "EXPO_PUBLIC_WEB_ORIGIN": "https://www.gracerun.fit",
+        "EXPO_PUBLIC_ORDER_SANDBOX": "1"
+      }
     }
   },
   "submit": {
     "production": {
+      "ios": {
+        "ascAppId": "6819612841"
+      }
+    },
+    "testflight": {
       "ios": {
         "ascAppId": "6819612841"
       }

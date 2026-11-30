@@ -27,8 +27,12 @@ export function NotificationBootstrap() {
 
   useEffect(() => {
     const isRunner = Boolean(user && profile?.isRunner);
-    return subscribeRunnerOrderAlerts(isRunner, user?.uid);
-  }, [user, user?.uid, profile?.isRunner]);
+    return subscribeRunnerOrderAlerts(
+      isRunner,
+      user?.uid,
+      user?.email ?? profile?.email,
+    );
+  }, [user, user?.uid, user?.email, profile?.isRunner, profile?.email]);
 
   useEffect(() => {
     const sub = Notifications.addNotificationReceivedListener((notification) => {
@@ -36,7 +40,10 @@ export function NotificationBootstrap() {
         type?: string;
         orderId?: string;
       };
-      if (data.type === "order_taken" && data.orderId) {
+      if (
+        (data.type === "order_taken" || data.type === "order_cancelled") &&
+        data.orderId
+      ) {
         void dismissPendingOrderNotification(data.orderId);
       }
     });
@@ -56,7 +63,10 @@ export function NotificationBootstrap() {
         orderId?: string;
         userId?: string;
       };
-      if (data.type === "order_taken" && data.orderId) {
+      if (
+        (data.type === "order_taken" || data.type === "order_cancelled") &&
+        data.orderId
+      ) {
         void dismissPendingOrderNotification(data.orderId);
         return;
       }

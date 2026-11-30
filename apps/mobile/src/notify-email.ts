@@ -61,3 +61,9 @@ export function notifyNewUser(opts: {
 export function notifyOrderPlaced(orderId: string): void {
   void postJson("/api/email/order-placed", { orderId });
 }
+
+/** Customer cancel — status email (app users skipped) + quiet clear of runner pending buzz. */
+export function notifyOrderCancelled(orderId: string): void {
+  void postJson("/api/email/status", { orderId, status: "cancelled" });
+  void postJson("/api/push/order-event", { orderId, event: "cancelled" });
+}

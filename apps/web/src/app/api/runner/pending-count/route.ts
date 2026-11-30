@@ -68,7 +68,7 @@ export async function GET(request: Request) {
         name?: string;
         fields?: Record<
           string,
-          { stringValue?: string }
+          { stringValue?: string; booleanValue?: boolean }
         >;
       };
     }[];
@@ -80,6 +80,8 @@ export async function GET(request: Request) {
       const runnerId = fieldString(fields, "runnerId");
       const runnerUid = fieldString(fields, "runnerUid");
       if (runnerId || runnerUid) continue;
+      // Hide TF sandbox tickets from the public pending bell.
+      if (fields.isTest?.booleanValue === true) continue;
       if (resolveCampus(fieldString(fields, "campus")) !== campus) continue;
       const name = row.document?.name ?? "";
       const id = name.split("/").pop()?.trim() || fieldString(fields, "id");

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { supermarketForCampus } from "@fusion-express/shared/campus";
+import { isSandboxTester } from "@fusion-express/shared/sandbox-testers";
 import {
   sendCustomerPaymentReminder,
   sendOrderStatusUpdate,
@@ -74,14 +75,26 @@ export async function POST(request: Request) {
 
     // Skip status emails for app users (push covers them).
     // No owner/hello@ status buzz on delivered — WhatsApp/push cover ops.
+    // TF sandbox: Andrew accounts only.
     const [customerHasApp, runnerHasApp] = await Promise.all([
       order.customerId ? uidHasAppPushRest(order.customerId) : Promise.resolve(false),
       order.runnerUid ? uidHasAppPushRest(order.runnerUid) : Promise.resolve(false),
     ]);
+    const customerEmailAllowed =
+      !order.isTest ||
+      isSandboxTester({ email: customerEmail, uid: order.customerId });
+    const runnerEmailAllowed =
+      !order.isTest ||
+      isSandboxTester({ email: runnerEmail, uid: order.runnerUid });
 
     const jobs: Promise<void>[] = [];
 
-    if (status === "accepted" && runnerEmail && !runnerHasApp) {
+    if (
+      status === "accepted" &&
+      runnerEmail &&
+      runnerEmailAllowed &&
+      !runnerHasApp
+    ) {
       jobs.push(
         sendRunnerPickupReminder({
           to: runnerEmail,
@@ -94,7 +107,12 @@ export async function POST(request: Request) {
       );
     }
 
-    if (isDeliveredStatus(status) && customerEmail && !customerHasApp) {
+    if (
+      isDeliveredStatus(status) &&
+      customerEmail &&
+      customerEmailAllowed &&
+      !customerHasApp
+    ) {
       jobs.push(
         sendCustomerPaymentReminder({
           to: customerEmail,
@@ -106,12 +124,19 @@ export async function POST(request: Request) {
     }
 
     const statusRecipients = new Set<string>();
-    if (customerEmail && !isDeliveredStatus(status) && !customerHasApp) {
+    if (
+      customerEmail &&
+      customerEmailAllowed &&
+      !isDeliveredStatus(status) &&
+      !customerHasApp
+    ) {
       statusRecipients.add(customerEmail);
     }
     // Owner delivered-status emails disabled (ENABLE_OWNER_STATUS_EMAIL=1 to restore).
+    // Never fan out owner emails for TF sandbox tickets.
     if (
       isDeliveredStatus(status) &&
+      !order.isTest &&
       process.env.ENABLE_OWNER_STATUS_EMAIL === "1"
     ) {
       for (const email of ownerAlertEmails()) statusRecipients.add(email);
@@ -119,6 +144,7 @@ export async function POST(request: Request) {
     // Runner payout / status pings when the runner email is on the order.
     if (
       runnerEmail &&
+      runnerEmailAllowed &&
       !runnerHasApp &&
       (status === "runner_paid" || status === "paid" || status === "customer_paid")
     ) {
