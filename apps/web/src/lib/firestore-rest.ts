@@ -242,10 +242,16 @@ export type OrderEmailFields = {
   finalTotal: number;
   amountPaidByRunner: number;
   deliveryLocation: string;
-  lobbyPoint: string;
   hall: string;
+  college: string;
+  lobbyPoint: string;
   campus: CampusId;
   orderChannel: string;
+  canteenRestaurantId: string;
+  deliveryFee: number;
+  heavyBagSurcharge: number;
+  tip: number;
+  tipAmount: number;
   items: { name: string; quantity: number; price: number }[];
 };
 
@@ -285,10 +291,16 @@ export function orderEmailFieldsFromData(
     finalTotal: Number(data.finalTotal ?? 0) || 0,
     amountPaidByRunner: Number(data.amountPaidByRunner ?? 0) || 0,
     deliveryLocation: [college, hall, lobby].filter(Boolean).join(" · "),
-    lobbyPoint: lobby,
     hall,
+    college,
+    lobbyPoint: lobby,
     campus: resolveCampus(data.campus),
     orderChannel: String(data.orderChannel ?? ""),
+    canteenRestaurantId: String(data.canteenRestaurantId ?? ""),
+    deliveryFee: Number(data.deliveryFee ?? 0) || 0,
+    heavyBagSurcharge: Number(data.heavyBagSurcharge ?? 0) || 0,
+    tip: Number(data.tip ?? 0) || 0,
+    tipAmount: Number(data.tipAmount ?? 0) || 0,
     items,
   };
 }
@@ -552,13 +564,22 @@ export function filterBroadcastRecipients(
   );
 }
 
+export type UserAlertRecipient = {
+  email: string;
+  uid: string;
+  isRunner: boolean;
+  campus: CampusId;
+  /** True when the user has an Expo / app push token saved. */
+  hasAppPush: boolean;
+};
+
 export async function listUserAlertRecipientsRest(): Promise<
-  { email: string; isRunner: boolean; campus: CampusId }[]
+  UserAlertRecipient[]
 > {
   const ctx = await adminAccessToken();
   if (!ctx) return [];
   const col = collectionName("users");
-  const out: { email: string; isRunner: boolean; campus: CampusId }[] = [];
+  const out: UserAlertRecipient[] = [];
   const seen = new Set<string>();
   let pageToken = "";
 
@@ -578,7 +599,10 @@ export async function listUserAlertRecipientsRest(): Promise<
       break;
     }
     const data = (await res.json()) as {
-      documents?: { fields?: Record<string, FirestoreValue> }[];
+      documents?: {
+        name?: string;
+        fields?: Record<string, FirestoreValue>;
+      }[];
       nextPageToken?: string;
     };
     for (const doc of data.documents ?? []) {
@@ -588,10 +612,14 @@ export async function listUserAlertRecipientsRest(): Promise<
         .toLowerCase();
       if (!email.includes("@") || seen.has(email)) continue;
       seen.add(email);
+      const uid =
+        String(fields.uid ?? "").trim() || doc.name?.split("/").pop() || "";
       out.push({
         email,
+        uid,
         isRunner: Boolean(fields.isRunner) || Boolean(fields.runnerId),
         campus: resolveCampus(fields.campus),
+        hasAppPush: pushTokensFromUser(fields).length > 0,
       });
     }
     if (!data.nextPageToken) break;
@@ -599,6 +627,13 @@ export async function listUserAlertRecipientsRest(): Promise<
   }
 
   return out;
+}
+
+/** True when this uid has at least one Expo push token (app installed signal). */
+export async function uidHasAppPushRest(uid: string): Promise<boolean> {
+  if (!uid) return false;
+  const tokens = await tokensForUserDoc(uid);
+  return tokens.length > 0;
 }
 
 function isExpoPushToken(value: unknown): value is string {

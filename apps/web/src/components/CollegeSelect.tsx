@@ -3,7 +3,7 @@
 import { CUHK_COLLEGES } from "@/data/cuhk-locations";
 import {
   getDeliveryZone,
-  ZONE_DISTANCE_SURCHARGE,
+  ZONE_DELIVERY_FEE,
   ZONE_LABELS,
 } from "@/lib/delivery";
 
@@ -40,24 +40,18 @@ export function CollegeSelect({
         <option value="">Select college</option>
         {CUHK_COLLEGES.map((name) => {
           const z = getDeliveryZone(name);
-          const extra = ZONE_DISTANCE_SURCHARGE[z];
+          const fee = ZONE_DELIVERY_FEE[z];
           return (
             <option key={name} value={name}>
-              {showPricing
-                ? `${name} — Zone ${z}${
-                    extra > 0 ? ` (+$${extra})` : " (+$0 nearby)"
-                  }`
-                : name}
+              {showPricing ? `${name} — Zone ${z} · HK$${fee}` : name}
             </option>
           );
         })}
       </select>
       {showPricing && zone && (
         <p className="mt-1 text-xs text-gray-500">
-          Zone {zone}: {ZONE_LABELS[zone]}
-          {ZONE_DISTANCE_SURCHARGE[zone] > 0
-            ? ` · +$${ZONE_DISTANCE_SURCHARGE[zone]} distance`
-            : " · no distance surcharge"}
+          Zone {zone}: {ZONE_LABELS[zone]} · delivery HK$
+          {ZONE_DELIVERY_FEE[zone]} (runner earn)
         </p>
       )}
     </div>

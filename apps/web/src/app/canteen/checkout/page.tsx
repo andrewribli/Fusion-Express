@@ -29,13 +29,12 @@ import {
   type CustomerPaymentMethod,
 } from "@/lib/payment-method";
 import { usePlaceOrder } from "@/lib/use-place-order";
-import { cartTotalWeightKg } from "@/lib/delivery";
+import { calculateDeliveryFee, cartTotalWeightKg } from "@/lib/delivery";
 import { validatePhone } from "@/lib/auth";
 import {
   CANTEEN_DELIVERY_FEE,
   getRestaurant,
 } from "@fusion-express/shared/canteen";
-import { PLATFORM_FEE_HKD } from "@fusion-express/shared/delivery";
 import { parseCanteenItemId } from "@fusion-express/shared/shop-kind";
 import {
   closedBannerText,
@@ -87,8 +86,14 @@ export default function CanteenCheckoutPage() {
   const estimatedDeliveryAt = useMemo(() => getEstimatedDeliveryTime(), []);
   const tipAmount = customTip ? Number(customTip) || 0 : tip;
   const weightKg = useMemo(() => cartTotalWeightKg(items), [items]);
-  const deliveryFee = CANTEEN_DELIVERY_FEE;
-  const total = subtotal + deliveryFee + tipAmount + PLATFORM_FEE_HKD;
+  const deliveryFee = useMemo(
+    () =>
+      college
+        ? calculateDeliveryFee({ weightKg, college, campus: "cuhk" }).deliveryFee
+        : CANTEEN_DELIVERY_FEE,
+    [college, weightKg],
+  );
+  const total = subtotal + deliveryFee + tipAmount;
   const overLimit = isOverOrderLimit(subtotal);
   const phoneOk = !validatePhone(phone);
   const singleCanteen = Boolean(canteenId);
@@ -210,7 +215,8 @@ export default function CanteenCheckoutPage() {
           )}
           <div className="mb-4 rounded-xl bg-lakers-gold/20 px-4 py-3 text-sm font-medium text-lakers-gold">
             Est. delivery by {formatEta(estimatedDeliveryAt)} (~
-            {ESTIMATED_DELIVERY_MINUTES} min) · flat HK${deliveryFee} delivery
+            {ESTIMATED_DELIVERY_MINUTES} min) · HK${deliveryFee} delivery by
+            zone
           </div>
 
           <section className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
@@ -239,10 +245,6 @@ export default function CanteenCheckoutPage() {
               <div className="flex justify-between text-gray-600">
                 <span>Delivery (canteen flat)</span>
                 <span>${deliveryFee}</span>
-              </div>
-              <div className="flex justify-between text-gray-600">
-                <span>GraceRun fee</span>
-                <span>${PLATFORM_FEE_HKD}</span>
               </div>
               {tipAmount > 0 && (
                 <div className="flex justify-between text-gray-600">

@@ -9,6 +9,7 @@
     ".": "./src/index.ts",
     "./app-env": "./src/app-env.ts",
     "./delivery": "./src/delivery.ts",
+    "./runner-notify": "./src/runner-notify.ts",
     "./orders": "./src/orders.ts",
     "./products": "./src/products.ts",
     "./product-images": "./src/product-images.ts",

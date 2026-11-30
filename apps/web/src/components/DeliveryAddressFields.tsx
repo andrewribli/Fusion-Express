@@ -6,7 +6,7 @@ import {
   residenceGroupLabel,
   type CampusId,
 } from "@fusion-express/shared";
-import { zoneSurchargeForCollege } from "@fusion-express/shared/delivery";
+import { zoneDeliveryFee } from "@fusion-express/shared/delivery";
 
 const selectClassName =
   "mt-1 w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-900 focus:border-fusion-red focus:outline-none focus:ring-2 focus:ring-fusion-red/20 disabled:bg-gray-50 disabled:text-gray-400";
@@ -52,14 +52,10 @@ export function DeliveryAddressFields({
         >
           <option value="">Select {groupLabel.toLowerCase()}</option>
           {groups.map((name) => {
-            const surcharge = showPricing
-              ? zoneSurchargeForCollege(name, campus)
-              : 0;
+            const fee = showPricing ? zoneDeliveryFee(name, campus) : 0;
             return (
               <option key={name} value={name}>
-                {showPricing && surcharge > 0
-                  ? `${name} (+HK$${surcharge})`
-                  : name}
+                {showPricing ? `${name} · HK$${fee}` : name}
               </option>
             );
           })}

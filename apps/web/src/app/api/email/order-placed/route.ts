@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { supermarketPickupLocation } from "@fusion-express/shared/campus";
 import {
-  sendAdminNewOrderNotice,
   sendNonRunnerOrderNudge,
   sendOrderConfirmation,
   sendRunnerNotification,
@@ -12,6 +11,7 @@ import {
   listUserAlertRecipientsRest,
   requireAuthRest,
   RestAuthError,
+  uidHasAppPushRest,
 } from "@/lib/firestore-rest";
 import { notifyOwnerWhatsAppNewOrder } from "@/lib/whatsapp";
 
@@ -85,20 +85,9 @@ export async function POST(request: Request) {
     const total = order.total || order.finalTotal || 0;
     const customerEmail = order.customerEmail;
 
-    try {
-      await sendAdminNewOrderNotice({
-        customerName: order.customerName,
-        customerEmail: order.customerEmail,
-        items,
-        deliveryLocation: order.deliveryLocation,
-        hall: order.hall,
-        channel: order.orderChannel || "fusion",
-        total,
-        orderId: order.id,
-      });
-    } catch (err) {
-      console.error("admin new-order notice failed after retry", err);
-    }
+    // Hard stop: no hello@ / admin ops buzz email on every order.
+    // Owner still gets WhatsApp (below) + in-app / Expo admin push.
+    // Re-enable only with ENABLE_ADMIN_ORDER_EMAIL=1 if needed for ops.
 
     try {
       const wa = await notifyOwnerWhatsAppNewOrder({
@@ -115,7 +104,11 @@ export async function POST(request: Request) {
       console.error("owner WhatsApp new-order failed", err);
     }
 
-    if (customerEmail) {
+    // App users get push — skip order confirmation email when they have a token.
+    const customerHasApp = order.customerId
+      ? await uidHasAppPushRest(order.customerId)
+      : false;
+    if (customerEmail && !customerHasApp) {
       await sendOrderConfirmation(customerEmail, order.id, items, total);
     }
 
@@ -129,19 +122,27 @@ export async function POST(request: Request) {
 
       const byEmail = new Map<
         string,
-        { email: string; isRunner: boolean }
+        { email: string; isRunner: boolean; hasAppPush?: boolean }
       >();
       for (const r of recipients) {
         if (customerEmail && r.email === customerEmail) continue;
         if (r.campus !== order.campus) continue;
+        // Skip GraceRun notification emails for users who already have the app.
+        if (r.hasAppPush) continue;
         byEmail.set(r.email, r);
       }
       for (const email of envRunners) {
         if (customerEmail && email === customerEmail) continue;
         const existing = byEmail.get(email);
+        // Prefer skip when we already know this env address has an app token.
+        if (existing?.hasAppPush) continue;
+        // If they were filtered out of recipients solely for hasAppPush, skip too.
+        const fromRoster = recipients.find((r) => r.email === email);
+        if (fromRoster?.hasAppPush) continue;
         byEmail.set(email, {
           email,
-          isRunner: existing?.isRunner ?? true,
+          isRunner: existing?.isRunner ?? fromRoster?.isRunner ?? true,
+          hasAppPush: existing?.hasAppPush ?? fromRoster?.hasAppPush,
         });
       }
 
@@ -150,6 +151,7 @@ export async function POST(request: Request) {
           ? "Campus canteen (see the app for which one)"
           : supermarketPickupLocation(order.campus);
       await mapPool([...byEmail.values()], 5, async (person) => {
+        if (person.hasAppPush) return;
         if (person.isRunner) {
           await sendRunnerNotification(person.email, order.id, pickupLocation);
         } else {
@@ -164,7 +166,12 @@ export async function POST(request: Request) {
       alerted = byEmail.size;
     }
 
-    return NextResponse.json({ ok: true, alerted });
+    return NextResponse.json({
+      ok: true,
+      alerted,
+      adminOrderEmail: false,
+      customerEmailSkipped: Boolean(customerEmail && customerHasApp),
+    });
   } catch (err) {
     if (err instanceof RestAuthError) {
       return NextResponse.json({ error: err.message }, { status: err.status });

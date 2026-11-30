@@ -212,7 +212,7 @@ export default function CanteenIndexPage() {
         </h1>
         <p className="mt-2 max-w-xl text-sm leading-relaxed text-gray-600">
           Your canteen favorites, delivered to your dorm lobby. Flat delivery
-          HK$10 · 10% college canteen discount when your runner matches. Search
+          HK$15–$20 by zone · 10% college canteen discount when your runner matches. Search
           dishes above.
         </p>
         <div className="mt-4 flex flex-wrap gap-2">

@@ -273,7 +273,7 @@ export default function CanteenMenuScreen() {
         <View style={styles.discountBanner}>
           <Text style={styles.discountTitle}>Campus canteen delivery</Text>
           <Text style={styles.discountBody}>
-            Flat HK$10 delivery to your hall lobby. College canteens unlock a
+            HK$15–$20 delivery by college zone. College canteens unlock a
             runner college discount at accept.
           </Text>
         </View>

@@ -411,7 +411,7 @@ function BfMenu({ search }: { search: string }) {
         Benjamin Franklin Canteen
       </h1>
       <p className="mt-1 text-sm text-gray-600">
-        Campus favorites · HK$10 flat delivery to your lobby
+        Campus favorites · HK$15–$20 delivery by distance zone
       </p>
       <div
         className={`mt-4 rounded-xl border px-4 py-3 text-sm ${
@@ -500,7 +500,7 @@ function UcMenu({ search }: { search: string }) {
         </p>
         <h1 className="mt-1 text-2xl font-extrabold text-gray-900">UC Canteen</h1>
         <p className="mt-2 text-sm text-gray-600">
-          Menu changes by time of day. Flat HK$10 delivery to your lobby.
+          Menu changes by time of day. Delivery HK$15–$20 by college zone.
         </p>
       </div>
 

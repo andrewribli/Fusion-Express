@@ -147,7 +147,7 @@ export function MarketingHome() {
               },
               {
                 title: "No minimum order",
-                body: "One snack or a full shop — same flat canteen fee, zone-based grocery delivery.",
+                body: "One snack or a full shop — HK$15–$20 delivery by distance zone for canteen and Fusion.",
               },
               {
                 title: "Pay only after you receive your food",

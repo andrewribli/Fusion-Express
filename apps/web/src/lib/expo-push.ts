@@ -1,4 +1,7 @@
-import { isChatActive } from "@fusion-express/shared";
+import {
+  formatRunnerNewOrderNotification,
+  isChatActive,
+} from "@fusion-express/shared";
 import { collectionName } from "@/lib/constants";
 import {
   fetchOrderForEmailRest,
@@ -10,7 +13,7 @@ import {
   type RestAuthed,
 } from "@/lib/firestore-rest";
 
-type PushEvent = "created" | "accepted" | "chat" | "lobby";
+type PushEvent = "created" | "accepted" | "chat";
 
 /** Shared collapse id so "order taken" replaces the pending-order buzz. */
 export function pendingOrderCollapseId(orderId: string): string {
@@ -89,14 +92,16 @@ export async function dispatchOrderPush(opts: {
     ]);
     const customerTokenSet = new Set(customerTokens);
     tokens = runnerTokens.filter((t) => !customerTokenSet.has(t));
-    title = "New GraceRun order";
-    body = `${order.deliveryLocation || "Campus"} · $${order.total || "?"}`;
+    const copy = formatRunnerNewOrderNotification(order);
+    title = copy.title;
+    body = copy.body;
     type = "order_created";
   } else if (opts.event === "accepted") {
     if (opts.auth.uid !== order.runnerUid) {
       throw new Error("Not allowed for this order.");
     }
-    if (order.status !== "accepted") return 0;
+    if (order.status !== "accepted" && order.status !== "assigned") return 0;
+
     const customerTokens = await tokensForUid(order.customerId);
     const customerMessages: ExpoMessage[] = customerTokens.slice(0, 40).map((to) => ({
       to,
@@ -135,22 +140,6 @@ export async function dispatchOrderPush(opts: {
     }));
 
     return sendExpo([...customerMessages, ...takenMessages]);
-
-  } else if (opts.event === "lobby") {
-    if (opts.auth.uid !== order.runnerUid) {
-      throw new Error("Not allowed for this order.");
-    }
-    if (order.status !== "accepted" && order.status !== "purchased") {
-      return 0;
-    }
-    tokens = await tokensForUid(order.customerId);
-    const lobby = ((order as { lobbyPoint?: string }).lobbyPoint || "the lobby").trim() || "the lobby";
-    title = "Runner is at the lobby";
-    body = order.runnerName
-      ? `${order.runnerName} is at ${lobby} with your order.`
-      : `Your runner is at ${lobby} with your order.`;
-    type = "order_lobby";
-
   } else {
     const isCustomer = opts.auth.uid === order.customerId;
     const isRunner = opts.auth.uid === order.runnerUid;

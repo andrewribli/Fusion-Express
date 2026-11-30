@@ -34,6 +34,7 @@ import {
 } from "@fusion-express/shared/orders";
 import {
   ORDER_STATUS_LABELS,
+  formatRunnerNewOrderNotification,
   isChatActive,
   isLobbyArrivalActive,
   isServiceOpen,
@@ -673,7 +674,9 @@ async function onDeliver(order: Order) {
               }
             />
           ) : (
-            pending.map((order) => (
+            pending.map((order) => {
+              const buzz = formatRunnerNewOrderNotification(order);
+              return (
               <Card key={order.id} className="mb-3">
                 <Text className="font-bold text-gray-900">{order.id}</Text>
                 {order.isScheduled && order.scheduledFor ? (
@@ -681,11 +684,14 @@ async function onDeliver(order: Order) {
                     Deliver by {formatScheduled(order.scheduledFor)}
                   </Text>
                 ) : null}
+                <Text className="mt-1 text-sm font-semibold text-emerald-700">
+                  {buzz.title}
+                </Text>
                 <Text className="mt-1 text-sm font-semibold text-gray-800">
-                  {orderShopLabel(order)}
+                  {buzz.address}
                 </Text>
                 <Text className="mt-1 text-sm text-gray-600">
-                  {order.hall} · ${order.total} · {order.customerName}
+                  {buzz.channel} · ${order.total} · {order.customerName}
                 </Text>
                 <Text className="mt-1 text-xs text-gray-500">
                   {order.items.length} item
@@ -705,7 +711,8 @@ async function onDeliver(order: Order) {
                   onPress={() => void onAccept(order.id)}
                 />
               </Card>
-            ))
+              );
+            })
           )}
             </>
           ) : null}

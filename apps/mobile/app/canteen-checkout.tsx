@@ -1,4 +1,3 @@
-import { customerPhoneStamp } from "@fusion-express/shared/contact";
 import { useMemo, useState } from "react";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -31,17 +30,16 @@ import {
   type CuhkCollege,
 } from "@fusion-express/shared/locations";
 import { customerAvatarStamp } from "@fusion-express/shared/avatars";
-import { PLATFORM_FEE_HKD } from "@fusion-express/shared/delivery";
 import { createOrder } from "@fusion-express/shared/orders";
 import {
   getEstimatedDeliveryTime,
   getUnitPrice,
   lineTotal,
 } from "@fusion-express/shared";
+import { calculateDeliveryFee } from "@fusion-express/shared/delivery";
 import { useAuth } from "../src/auth";
 import { useCart } from "../src/cart";
 import {
-  CANTEEN_DELIVERY_FEE,
   cartRestaurantId,
   isMixedCart,
   isPureCanteenCart,
@@ -104,13 +102,21 @@ export default function CanteenCheckoutScreen() {
   const [showPicker, setShowPicker] = useState(false);
   const bounds = scheduleBounds();
 
-  const deliveryFee = CANTEEN_DELIVERY_FEE;
+  const deliveryFee = useMemo(
+    () =>
+      calculateDeliveryFee({
+        weightKg: 0,
+        college,
+        campus: "cuhk",
+      }).deliveryFee,
+    [college],
+  );
   // College discount is applied when a matching runner accepts — not at place time.
   const discountPreview = useMemo(
     () => computeCollegeDiscount(subtotal, college, canteenCollege),
     [subtotal, college, canteenCollege],
   );
-  const total = subtotal + deliveryFee + PLATFORM_FEE_HKD;
+  const total = subtotal + deliveryFee;
 
   function pickCollege(name: CuhkCollege) {
     setCollege(name);
@@ -166,10 +172,6 @@ export default function CanteenCheckoutScreen() {
         customerId: auth.uid,
         customerName: customerName.trim(),
         customerEmail: auth.email || user?.email || undefined,
-        ...customerPhoneStamp({
-          sharePhoneWithRunner: profile?.sharePhoneWithRunner,
-          phone: profile?.phone,
-        }),
         ...avatarStamp,
         campus: "cuhk",
         orderChannel: "canteen",
@@ -196,8 +198,7 @@ export default function CanteenCheckoutScreen() {
         customerNote: note.trim() || "None for now",
         subtotal: foodSubtotal,
         deliveryFee,
-        platformFee: PLATFORM_FEE_HKD,
-        total: foodSubtotal + deliveryFee + PLATFORM_FEE_HKD,
+        total: foodSubtotal + deliveryFee,
         paymentReceived: false,
         estimatedDeliveryAt: when ?? getEstimatedDeliveryTime(),
         isScheduled: timing === "schedule",
@@ -276,8 +277,8 @@ export default function CanteenCheckoutScreen() {
               {restaurant?.name ?? "Canteen"} order
             </Text>
             <Text className="mt-1 text-xs text-emerald-900">
-              Flat lobby delivery HK${CANTEEN_DELIVERY_FEE}. Fusion groceries use
-              a separate checkout.
+              Lobby delivery HK$15–$20 by college zone (this order HK$
+              {deliveryFee}). Fusion groceries use a separate checkout.
             </Text>
           </Card>
 
@@ -431,12 +432,10 @@ export default function CanteenCheckoutScreen() {
               {formatDeliveryAddress(college, hall)}
             </Text>
             <Text className="mt-1 text-sm text-gray-600">
-              Flat canteen delivery HK${deliveryFee} · GraceRun HK$
-              {PLATFORM_FEE_HKD}
+              Zone delivery HK${deliveryFee}
             </Text>
             <Text className="mt-1 text-sm text-gray-600">
-              Food ${subtotal} · delivery ${deliveryFee} · GraceRun $
-              {PLATFORM_FEE_HKD}
+              Food ${subtotal} · delivery ${deliveryFee}
             </Text>
             {canteenCollege ? (
               <Text className="mt-2 text-xs text-gray-600">
