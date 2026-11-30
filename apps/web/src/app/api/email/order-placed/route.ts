@@ -145,13 +145,21 @@ export async function POST(request: Request) {
 
       const byEmail = new Map<
         string,
-        { email: string; isRunner: boolean; hasAppPush?: boolean; uid?: string }
+        {
+          email: string;
+          isRunner: boolean;
+          hasAppPush?: boolean;
+          notificationsEnabled?: boolean;
+          uid?: string;
+        }
       >();
       for (const r of recipients) {
         if (customerEmail && r.email === customerEmail) continue;
         if (r.campus !== order.campus) continue;
         // Skip GraceRun notification emails for users who already have the app.
         if (r.hasAppPush) continue;
+        // Profile opt-out.
+        if (r.notificationsEnabled === false) continue;
         // TF sandbox: Andrew accounts only.
         if (
           order.isTest &&
@@ -170,10 +178,13 @@ export async function POST(request: Request) {
         // If they were filtered out of recipients solely for hasAppPush, skip too.
         const fromRoster = recipients.find((r) => r.email === email);
         if (fromRoster?.hasAppPush) continue;
+        if (fromRoster?.notificationsEnabled === false) continue;
         byEmail.set(email, {
           email,
           isRunner: existing?.isRunner ?? fromRoster?.isRunner ?? true,
           hasAppPush: existing?.hasAppPush ?? fromRoster?.hasAppPush,
+          notificationsEnabled:
+            existing?.notificationsEnabled ?? fromRoster?.notificationsEnabled,
           uid: existing?.uid ?? fromRoster?.uid,
         });
       }
@@ -184,6 +195,7 @@ export async function POST(request: Request) {
           : supermarketPickupLocation(order.campus);
       await mapPool([...byEmail.values()], 5, async (person) => {
         if (person.hasAppPush) return;
+        if (person.notificationsEnabled === false) return;
         if (
           order.isTest &&
           !isSandboxTester({ email: person.email, uid: person.uid })
@@ -209,7 +221,8 @@ export async function POST(request: Request) {
       alerted,
       adminOrderEmail: false,
       customerEmailSkipped: Boolean(
-        customerEmail && (!customerEmailAllowed || customerHasApp),
+        customerEmail &&
+          (!customerEmailAllowed || !customerNotifsOn || customerHasApp),
       ),
       sandbox: order.isTest === true,
     });

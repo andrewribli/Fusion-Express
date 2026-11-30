@@ -26,13 +26,21 @@ export function NotificationBootstrap() {
   }, [user?.uid, loading]);
 
   useEffect(() => {
-    const isRunner = Boolean(user && profile?.isRunner);
+    const notifsOn = profile?.notificationsEnabled !== false;
+    const isRunner = Boolean(user && profile?.isRunner && notifsOn);
     return subscribeRunnerOrderAlerts(
       isRunner,
       user?.uid,
       user?.email ?? profile?.email,
     );
-  }, [user, user?.uid, user?.email, profile?.isRunner, profile?.email]);
+  }, [
+    user,
+    user?.uid,
+    user?.email,
+    profile?.isRunner,
+    profile?.email,
+    profile?.notificationsEnabled,
+  ]);
 
   useEffect(() => {
     const sub = Notifications.addNotificationReceivedListener((notification) => {

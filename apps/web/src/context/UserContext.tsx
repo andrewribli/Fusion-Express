@@ -65,6 +65,11 @@ export interface UserProfile {
    * Default false — no number shared.
    */
   sharePhoneWithRunner?: boolean;
+  /**
+   * Opt-out for Expo push + order/status emails (default true when unset).
+   * When false, skip runner new-order buzzes for this account too.
+   */
+  notificationsEnabled?: boolean;
   displayName?: string | null;
   isAnonymous?: boolean;
   pseudonym?: string | null;

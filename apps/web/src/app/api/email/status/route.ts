@@ -13,7 +13,10 @@ import {
   paymentInfoFromOrder,
   requireAuthFromRequest,
 } from "@/lib/firebase-admin";
-import { uidHasAppPushRest } from "@/lib/firestore-rest";
+import {
+  uidHasAppPushRest,
+  uidNotificationsEnabledRest,
+} from "@/lib/firestore-rest";
 
 function ownerAlertEmails(): string[] {
   const raw =
@@ -74,12 +77,24 @@ export async function POST(request: Request) {
       0;
 
     // Skip status emails for app users (push covers them).
+    // Also skip when the recipient disabled notifications in profile.
     // No owner/hello@ status buzz on delivered — WhatsApp/push cover ops.
     // TF sandbox: Andrew accounts only.
-    const [customerHasApp, runnerHasApp] = await Promise.all([
-      order.customerId ? uidHasAppPushRest(order.customerId) : Promise.resolve(false),
-      order.runnerUid ? uidHasAppPushRest(order.runnerUid) : Promise.resolve(false),
-    ]);
+    const [customerHasApp, runnerHasApp, customerNotifsOn, runnerNotifsOn] =
+      await Promise.all([
+        order.customerId
+          ? uidHasAppPushRest(order.customerId)
+          : Promise.resolve(false),
+        order.runnerUid
+          ? uidHasAppPushRest(order.runnerUid)
+          : Promise.resolve(false),
+        order.customerId
+          ? uidNotificationsEnabledRest(order.customerId)
+          : Promise.resolve(true),
+        order.runnerUid
+          ? uidNotificationsEnabledRest(order.runnerUid)
+          : Promise.resolve(true),
+      ]);
     const customerEmailAllowed =
       !order.isTest ||
       isSandboxTester({ email: customerEmail, uid: order.customerId });
@@ -93,6 +108,7 @@ export async function POST(request: Request) {
       status === "accepted" &&
       runnerEmail &&
       runnerEmailAllowed &&
+      runnerNotifsOn &&
       !runnerHasApp
     ) {
       jobs.push(
@@ -111,6 +127,7 @@ export async function POST(request: Request) {
       isDeliveredStatus(status) &&
       customerEmail &&
       customerEmailAllowed &&
+      customerNotifsOn &&
       !customerHasApp
     ) {
       jobs.push(
@@ -127,6 +144,7 @@ export async function POST(request: Request) {
     if (
       customerEmail &&
       customerEmailAllowed &&
+      customerNotifsOn &&
       !isDeliveredStatus(status) &&
       !customerHasApp
     ) {
@@ -145,6 +163,7 @@ export async function POST(request: Request) {
     if (
       runnerEmail &&
       runnerEmailAllowed &&
+      runnerNotifsOn &&
       !runnerHasApp &&
       (status === "runner_paid" || status === "paid" || status === "customer_paid")
     ) {

@@ -11,6 +11,7 @@ import { LakersWallpaper } from "@/components/LakersWallpaper";
 import { LegalLink } from "@/components/LegalLink";
 import { GuestAccountPrompt } from "@/components/GuestAccountPrompt";
 import { ModeSwitchButton } from "@/components/ModeSwitchButton";
+import { ProfileNotificationsToggle } from "@/components/ProfileNotificationsToggle";
 import { ProfilePhoneShare } from "@/components/ProfilePhoneShare";
 import { ShareGraceRunButton } from "@/components/ShareGraceRunButton";
 import { useUser } from "@/context/UserContext";
@@ -132,6 +133,7 @@ export function ProfileView() {
               <h2 className="text-sm font-semibold text-gray-500">Account</h2>
 <div className="mt-3">
                 <ProfilePhoneShare />
+                <ProfileNotificationsToggle />
               </div>
               <label className="mt-4 block text-xs font-medium text-gray-600">
                 Full name

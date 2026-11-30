@@ -41,6 +41,11 @@ export interface MobileUserProfile {
   phone?: string;
   /** Customer opt-in: stamp phone on new orders for runner Call / WhatsApp. */
   sharePhoneWithRunner?: boolean;
+  /**
+   * Opt-out for Expo push + order/status emails (default true when unset).
+   * When false, skip runner new-order buzzes for this account too.
+   */
+  notificationsEnabled?: boolean;
   college?: string;
   avatarId?: string;
   photoURL?: string;
@@ -207,6 +212,8 @@ async function loadProfile(uid: string, email: string | null): Promise<MobileUse
       fullName: data.fullName ? String(data.fullName) : undefined,
       phone: data.phone ? String(data.phone) : undefined,
       sharePhoneWithRunner: data.sharePhoneWithRunner === true,
+      // Unset / missing means enabled (default true).
+      notificationsEnabled: data.notificationsEnabled !== false,
       avatarId: data.avatarId ? String(data.avatarId) : undefined,
       photoURL: data.photoURL
         ? String(data.photoURL)
