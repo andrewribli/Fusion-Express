@@ -12,6 +12,7 @@ import {
   paymentInfoFromOrder,
   requireAuthFromRequest,
 } from "@/lib/firebase-admin";
+import { uidHasAppPushRest } from "@/lib/firestore-rest";
 
 function ownerAlertEmails(): string[] {
   const raw =
@@ -71,9 +72,15 @@ export async function POST(request: Request) {
       order.total ||
       0;
 
+    // Skip status emails for app users (push covers them); owner alerts stay.
+    const [customerHasApp, runnerHasApp] = await Promise.all([
+      order.customerId ? uidHasAppPushRest(order.customerId) : Promise.resolve(false),
+      order.runnerUid ? uidHasAppPushRest(order.runnerUid) : Promise.resolve(false),
+    ]);
+
     const jobs: Promise<void>[] = [];
 
-    if (status === "accepted" && runnerEmail) {
+    if (status === "accepted" && runnerEmail && !runnerHasApp) {
       jobs.push(
         sendRunnerPickupReminder({
           to: runnerEmail,
@@ -86,7 +93,7 @@ export async function POST(request: Request) {
       );
     }
 
-    if (isDeliveredStatus(status) && customerEmail) {
+    if (isDeliveredStatus(status) && customerEmail && !customerHasApp) {
       jobs.push(
         sendCustomerPaymentReminder({
           to: customerEmail,
@@ -98,7 +105,7 @@ export async function POST(request: Request) {
     }
 
     const statusRecipients = new Set<string>();
-    if (customerEmail && !isDeliveredStatus(status)) {
+    if (customerEmail && !isDeliveredStatus(status) && !customerHasApp) {
       statusRecipients.add(customerEmail);
     }
     if (isDeliveredStatus(status)) {
@@ -107,6 +114,7 @@ export async function POST(request: Request) {
     // Runner payout / status pings when the runner email is on the order.
     if (
       runnerEmail &&
+      !runnerHasApp &&
       (status === "runner_paid" || status === "paid" || status === "customer_paid")
     ) {
       statusRecipients.add(runnerEmail);

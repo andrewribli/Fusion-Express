@@ -6,6 +6,7 @@ import {
   fetchOrderForEmail,
   requireAuthFromRequest,
 } from "@/lib/firebase-admin";
+import { uidHasAppPushRest } from "@/lib/firestore-rest";
 
 function ownerAlertEmails(): string[] {
   const raw =
@@ -61,12 +62,20 @@ export async function POST(request: Request) {
     await assertOrderPartyOrAdmin(auth, order);
 
     // Recipients are derived from the order / owner env list — never from the body.
+    // App users get push — skip deadline emails when they have a token; admin stays.
+    const [customerHasApp, runnerHasApp] = await Promise.all([
+      order.customerId ? uidHasAppPushRest(order.customerId) : Promise.resolve(false),
+      order.runnerUid ? uidHasAppPushRest(order.runnerUid) : Promise.resolve(false),
+    ]);
+
     const recipients = new Set<string>();
     if (kind === "runner_reminder" || kind === "escalate_runner") {
-      if (order.runnerEmail) recipients.add(order.runnerEmail);
+      if (order.runnerEmail && !runnerHasApp) recipients.add(order.runnerEmail);
     }
     if (kind === "customer_reminder" || kind === "escalate_customer") {
-      if (order.customerEmail) recipients.add(order.customerEmail);
+      if (order.customerEmail && !customerHasApp) {
+        recipients.add(order.customerEmail);
+      }
     }
     if (kind.startsWith("admin_")) {
       for (const email of ownerAlertEmails()) recipients.add(email);

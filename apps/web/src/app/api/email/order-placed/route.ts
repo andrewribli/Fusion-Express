@@ -12,6 +12,7 @@ import {
   listUserAlertRecipientsRest,
   requireAuthRest,
   RestAuthError,
+  uidHasAppPushRest,
 } from "@/lib/firestore-rest";
 import { notifyOwnerWhatsAppNewOrder } from "@/lib/whatsapp";
 
@@ -115,7 +116,11 @@ export async function POST(request: Request) {
       console.error("owner WhatsApp new-order failed", err);
     }
 
-    if (customerEmail) {
+    // App users get push — skip order confirmation email when they have a token.
+    const customerHasApp = order.customerId
+      ? await uidHasAppPushRest(order.customerId)
+      : false;
+    if (customerEmail && !customerHasApp) {
       await sendOrderConfirmation(customerEmail, order.id, items, total);
     }
 
@@ -129,11 +134,13 @@ export async function POST(request: Request) {
 
       const byEmail = new Map<
         string,
-        { email: string; isRunner: boolean }
+        { email: string; isRunner: boolean; hasAppPush?: boolean }
       >();
       for (const r of recipients) {
         if (customerEmail && r.email === customerEmail) continue;
         if (r.campus !== order.campus) continue;
+        // Skip GraceRun notification emails for users who already have the app.
+        if (r.hasAppPush) continue;
         byEmail.set(r.email, r);
       }
       for (const email of envRunners) {
@@ -142,6 +149,7 @@ export async function POST(request: Request) {
         byEmail.set(email, {
           email,
           isRunner: existing?.isRunner ?? true,
+          hasAppPush: existing?.hasAppPush,
         });
       }
 
