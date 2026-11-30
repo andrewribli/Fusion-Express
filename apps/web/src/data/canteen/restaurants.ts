@@ -98,7 +98,7 @@ export const RESTAURANTS: Restaurant[] = [
       "Premium coffee and Japanese-style teishoku, donburi, and noodles near University Station.",
     location:
       "LG/F, William M.W. Mong Building (near the University Station / \"foot of the hill\")",
-    hoursLabel: "10:30 AM – 5:30 PM (Mon–Fri)",
+    hoursLabel: "10:00 AM – 8:00 PM (Mon–Fri)",
     deliveryFee: CANTEEN_DELIVERY_FEE,
     collegeId: null,
     menuReady: true,
