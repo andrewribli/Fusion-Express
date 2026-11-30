@@ -37,7 +37,8 @@ export type Restaurant = {
   campusWalkOrder: number;
 };
 
-export const CANTEEN_DELIVERY_FEE = 10;
+/** Fallback when college/zone is unknown — matches Zone 1 (Nearby) band. */
+export const CANTEEN_DELIVERY_FEE = 15;
 
 function hours(id: RestaurantId): string {
   return hoursFromConfig(id);

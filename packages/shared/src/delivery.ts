@@ -1,9 +1,14 @@
 import type { CampusId } from "./campus";
 
-/** Halved vs original $10 / $3/kg / zone $0–$5–$8 — rounded to whole HKD. */
-export const BASE_DELIVERY_FEE = 5;
+/**
+ * Runner delivery earn = customer delivery fee (100%).
+ * Distance bands: Zone 1 HK$15 · Zone 2 HK$18 · Zone 3 HK$20.
+ * Weight no longer changes the fee (kept for display / heavy-bag eligibility).
+ */
+export const BASE_DELIVERY_FEE = 15;
 export const WEIGHT_INCLUDED_KG = 2;
-export const WEIGHT_SURCHARGE_PER_KG = 2;
+/** Deprecated — distance-only pricing; always 0 contribution to deliveryFee. */
+export const WEIGHT_SURCHARGE_PER_KG = 0;
 
 /** Runner may add this when the bag is over 5 kg. */
 export const HEAVY_BAG_THRESHOLD_KG = 5;
@@ -11,10 +16,18 @@ export const HEAVY_BAG_SURCHARGE = 5;
 
 export type DeliveryZone = 1 | 2 | 3;
 
+/** Added on top of BASE_DELIVERY_FEE → $15 / $18 / $20. */
 export const ZONE_DISTANCE_SURCHARGE: Record<DeliveryZone, number> = {
   1: 0,
   2: 3,
-  3: 4,
+  3: 5,
+};
+
+/** Absolute delivery fee (and runner earn) by zone. */
+export const ZONE_DELIVERY_FEE: Record<DeliveryZone, number> = {
+  1: BASE_DELIVERY_FEE + ZONE_DISTANCE_SURCHARGE[1],
+  2: BASE_DELIVERY_FEE + ZONE_DISTANCE_SURCHARGE[2],
+  3: BASE_DELIVERY_FEE + ZONE_DISTANCE_SURCHARGE[3],
 };
 
 export const ZONE_LABELS: Record<DeliveryZone, string> = {
@@ -68,6 +81,13 @@ export function zoneSurchargeForCollege(
   return ZONE_DISTANCE_SURCHARGE[getDeliveryZone(college, campus)];
 }
 
+export function zoneDeliveryFeeForCollege(
+  college: string,
+  campus: CampusId = "cuhk",
+): number {
+  return ZONE_DELIVERY_FEE[getDeliveryZone(college, campus)];
+}
+
 export function zoneLabelsForCampus(
   campus: CampusId,
 ): Record<DeliveryZone, string> {
@@ -111,13 +131,12 @@ export function calculateDeliveryFee(input: {
 }): DeliveryFeeBreakdown {
   const weightKg = Math.max(0, round2(input.weightKg));
   const extraKg = Math.max(0, Math.ceil(weightKg - WEIGHT_INCLUDED_KG));
-  const weightSurcharge = roundInt(extraKg * WEIGHT_SURCHARGE_PER_KG);
+  // Distance-only pricing — weight no longer changes the fee.
+  const weightSurcharge = 0;
   const campus = input.campus ?? "cuhk";
   const zone = getDeliveryZone(input.college, campus);
   const distanceSurcharge = ZONE_DISTANCE_SURCHARGE[zone];
-  const deliveryFee = roundInt(
-    BASE_DELIVERY_FEE + weightSurcharge + distanceSurcharge,
-  );
+  const deliveryFee = roundInt(ZONE_DELIVERY_FEE[zone]);
 
   return {
     baseFee: BASE_DELIVERY_FEE,
@@ -131,7 +150,7 @@ export function calculateDeliveryFee(input: {
   };
 }
 
-/** Delivery fee the customer pays (zone/weight + optional heavy bag). */
+/** Delivery fee the customer pays (zone + optional heavy bag). */
 export function orderDeliveryCharge(order: {
   deliveryFee: number;
   heavyBagSurcharge?: number;

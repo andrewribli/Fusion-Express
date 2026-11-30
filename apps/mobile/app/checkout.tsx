@@ -18,8 +18,6 @@ import {
   calculateDeliveryFee,
   cartTotalWeightKg,
   HEAVY_BAG_THRESHOLD_KG,
-  WEIGHT_INCLUDED_KG,
-  WEIGHT_SURCHARGE_PER_KG,
   ZONE_LABELS,
 } from "@fusion-express/shared/delivery";
 import {
@@ -294,7 +292,7 @@ export default function CheckoutScreen() {
             <Text className="mt-2 text-sm text-gray-600">
               {mixed
                 ? "Clear canteen items or check out canteen separately. One order = one channel."
-                : "Campus food uses Canteen checkout with a flat delivery fee."}
+                : "Campus food uses Canteen checkout with zone delivery (HK$15–$20)."}
             </Text>
             <PrimaryButton
               label="Open Canteen checkout"
@@ -352,8 +350,8 @@ export default function CheckoutScreen() {
                     Fusion grocery order
                   </Text>
                   <Text className="mt-1 text-xs text-red-900">
-                    Delivery fee by weight and college zone. Canteen food uses a
-                    separate checkout.
+                    Delivery fee by college distance zone (HK$15 / $18 / $20).
+                    Canteen food uses the same zone bands.
                   </Text>
                 </Card>
 
@@ -525,23 +523,17 @@ export default function CheckoutScreen() {
                     {formatDeliveryAddress(college, hall)}
                   </Text>
                   <Text className="mt-1 text-sm text-gray-600">
-                    {ZONE_LABELS[fee.zone]} · Zone {fee.zone} (+$
-                    {fee.distanceSurcharge})
+                    {ZONE_LABELS[fee.zone]} · Zone {fee.zone} · delivery HK$
+                    {fee.deliveryFee}
                   </Text>
                   <Text className="mt-1 text-sm text-gray-600">
-                    Base ${fee.baseFee}
-                    {fee.extraKg > 0
-                      ? ` · weight over ${WEIGHT_INCLUDED_KG} kg (+$${fee.weightSurcharge})`
-                      : ` · up to ${WEIGHT_INCLUDED_KG} kg`}
+                    Runner earns 100% of delivery
                     {fee.heavyBagEligible
                       ? ` · over ${HEAVY_BAG_THRESHOLD_KG} kg (runner may add heavy-bag fee)`
                       : ""}
                   </Text>
                   <Text className="mt-1 text-sm text-gray-600">
                     Items ${subtotal} · delivery ${fee.deliveryFee}
-                    {fee.extraKg > 0
-                      ? ` (incl. $${WEIGHT_SURCHARGE_PER_KG}/extra kg)`
-                      : ""}
                   </Text>
                   <Text className="mt-2 text-sm font-semibold text-gray-900">
                     {PRICE_BUFFER_CHECKOUT_LABEL}

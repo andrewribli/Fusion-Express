@@ -49,11 +49,12 @@ import {
   formatExpiredAgo,
   isRunnerDeliveryExpired,
   customerAmountDue,
-  runnerEarningsForOrder,
+  runnerEarningsFromOrder,
   runnerExpiredAtOf,
   runnerWarningTotal,
   RUNNER_EARNINGS_RATE,
 } from "@/lib/order-status";
+import { runnerOrderChannelLabel } from "@fusion-express/shared/runner-notify";
 import type { Order } from "@/lib/types";
 import type { Runner } from "@/lib/types";
 import {
@@ -197,10 +198,8 @@ function AvailableOrderCard({
 }) {
   const preview = order.items.slice(0, 2);
   const extra = order.items.length - preview.length;
-  const earn = runnerEarningsForOrder(
-    order.deliveryFee,
-    order.heavyBagSurcharge,
-  );
+  const earn = runnerEarningsFromOrder(order);
+  const channel = runnerOrderChannelLabel(order);
 
   return (
     <li className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
@@ -211,7 +210,8 @@ function AvailableOrderCard({
         </p>
         <p className="shrink-0 text-xs text-gray-500">{formatTime(order.createdAt)}</p>
       </div>
-      <p className="mt-2 text-sm font-medium text-gray-800">
+      <p className="mt-2 text-sm font-semibold text-gray-900">{channel}</p>
+      <p className="mt-1 text-sm font-medium text-gray-800">
         {formatDeliveryAddress(order.college, order.hall)}
       </p>
       <p className="text-xs text-gray-500">Lobby: {order.lobbyPoint}</p>
@@ -229,7 +229,8 @@ function AvailableOrderCard({
         )}
       </ul>
       <p className="mt-2 text-sm font-semibold text-[#ED1C24]">
-        You earn ${earn} · {itemCount(order)} item{itemCount(order) === 1 ? "" : "s"}
+        You earn HK${earn} · {itemCount(order)} item
+        {itemCount(order) === 1 ? "" : "s"}
       </p>
       <div className="mt-3 flex flex-col gap-2 sm:flex-row">
         <button
@@ -993,8 +994,7 @@ export function RunnerWorkspace({ view }: { view: RunnerView }) {
     openDeliveries.find((order) => order.id === flowOrderId) ?? null;
 
   const totalFromDeliveries = delivered.reduce(
-    (sum, order) =>
-      sum + runnerEarningsForOrder(order.deliveryFee, order.heavyBagSurcharge),
+    (sum, order) => sum + runnerEarningsFromOrder(order),
     0,
   );
 
@@ -1156,7 +1156,11 @@ export function RunnerWorkspace({ view }: { view: RunnerView }) {
                     ${runnerProfile?.totalEarned ?? totalFromDeliveries}
                   </p>
                   <p className="mt-2 text-xs text-white/80">
-                    You keep {RUNNER_EARNINGS_RATE * 100}% of each order&apos;s delivery fee.
+                    You keep 100% of delivery earn (HK$15–$20 by zone)
+                    {RUNNER_EARNINGS_RATE < 1
+                      ? ` · legacy ${RUNNER_EARNINGS_RATE * 100}% rate`
+                      : ""}
+                    .
                   </p>
                 </div>
 
@@ -1191,10 +1195,7 @@ export function RunnerWorkspace({ view }: { view: RunnerView }) {
                           </p>
                         </div>
                         <p className="mt-1 text-sm font-semibold text-green-700">
-                          +${runnerEarningsForOrder(
-                            order.deliveryFee,
-                            order.heavyBagSurcharge,
-                          )}
+                          +${runnerEarningsFromOrder(order)}
                         </p>
                         <div className="mt-3">
                           <RunnerOrderDetails order={order} />

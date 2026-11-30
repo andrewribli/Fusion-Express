@@ -12,7 +12,6 @@ import {
 import {
   calculateDeliveryFee,
   cartTotalWeightKg,
-  WEIGHT_SURCHARGE_PER_KG,
 } from "@fusion-express/shared/delivery";
 import {
   canteenCollegeForRestaurant,
@@ -227,18 +226,16 @@ export default function CartScreen() {
             </Text>
             {canteen ? (
               <Text className="mt-2 text-sm text-gray-600">
-                Flat canteen delivery HK${CANTEEN_DELIVERY_FEE}
+                Canteen delivery from HK${CANTEEN_DELIVERY_FEE} (zone at checkout)
               </Text>
             ) : (
               <>
                 <Text className="mt-2 text-sm text-gray-600">
-                  Base ${fee.baseFee} · weight {fee.weightKg} kg · extra kg{" "}
-                  {fee.extraKg} × ${WEIGHT_SURCHARGE_PER_KG}
+                  Delivery HK$15–$20 by college zone (from HK${fee.baseFee})
                 </Text>
                 <Text className="mt-1 text-xs text-gray-500">
-                  Zone defaults to medium (+${fee.distanceSurcharge}) until
-                  college is set at checkout. Bags over 5 kg may get a runner
-                  heavy-bag surcharge.
+                  Exact fee is set at checkout from your college. Bags over 5 kg
+                  may get a runner heavy-bag surcharge.
                 </Text>
               </>
             )}

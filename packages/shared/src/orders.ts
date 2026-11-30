@@ -180,7 +180,7 @@ function parseOrder(id: string, data: Record<string, unknown>): Order {
     customerNote: data.customerNote ? String(data.customerNote) : undefined,
     runnerNote: data.runnerNote ? String(data.runnerNote) : undefined,
     subtotal: Number(data.subtotal ?? 0),
-    deliveryFee: Number(data.deliveryFee ?? 5),
+    deliveryFee: Number(data.deliveryFee ?? 15),
     heavyBagSurcharge:
       data.heavyBagSurcharge != null
         ? Number(data.heavyBagSurcharge)

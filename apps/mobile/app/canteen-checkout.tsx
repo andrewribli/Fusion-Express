@@ -36,10 +36,10 @@ import {
   getUnitPrice,
   lineTotal,
 } from "@fusion-express/shared";
+import { calculateDeliveryFee } from "@fusion-express/shared/delivery";
 import { useAuth } from "../src/auth";
 import { useCart } from "../src/cart";
 import {
-  CANTEEN_DELIVERY_FEE,
   cartRestaurantId,
   isMixedCart,
   isPureCanteenCart,
@@ -102,7 +102,15 @@ export default function CanteenCheckoutScreen() {
   const [showPicker, setShowPicker] = useState(false);
   const bounds = scheduleBounds();
 
-  const deliveryFee = CANTEEN_DELIVERY_FEE;
+  const deliveryFee = useMemo(
+    () =>
+      calculateDeliveryFee({
+        weightKg: 0,
+        college,
+        campus: "cuhk",
+      }).deliveryFee,
+    [college],
+  );
   // College discount is applied when a matching runner accepts — not at place time.
   const discountPreview = useMemo(
     () => computeCollegeDiscount(subtotal, college, canteenCollege),
@@ -269,8 +277,8 @@ export default function CanteenCheckoutScreen() {
               {restaurant?.name ?? "Canteen"} order
             </Text>
             <Text className="mt-1 text-xs text-emerald-900">
-              Flat lobby delivery HK${CANTEEN_DELIVERY_FEE}. Fusion groceries use
-              a separate checkout.
+              Lobby delivery HK$15–$20 by college zone (this order HK$
+              {deliveryFee}). Fusion groceries use a separate checkout.
             </Text>
           </Card>
 
@@ -424,7 +432,7 @@ export default function CanteenCheckoutScreen() {
               {formatDeliveryAddress(college, hall)}
             </Text>
             <Text className="mt-1 text-sm text-gray-600">
-              Flat canteen delivery HK${deliveryFee}
+              Zone delivery HK${deliveryFee}
             </Text>
             <Text className="mt-1 text-sm text-gray-600">
               Food ${subtotal} · delivery ${deliveryFee}

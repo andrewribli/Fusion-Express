@@ -128,6 +128,8 @@ export {
   ORDER_STATUS_LABELS,
   RUNNER_EARNINGS_RATE,
   runnerEarningsForOrder,
+  runnerEarningsFromOrder,
+  orderTipTotal,
   TRACKING_STEPS,
   getStepIndex,
   normalizeOrderStatus,
@@ -233,6 +235,11 @@ export interface Order {
   subtotal: number;
   deliveryFee: number;
   tip?: number;
+  /**
+   * Flat GraceRun platform fee (HK$), when charged. Separate from deliveryFee /
+   * runner earn — runners do not receive this.
+   */
+  platformFee?: number;
   total: number;
   /** True when a same-college runner unlocked the 10% canteen food discount. */
   discountApplied?: boolean;

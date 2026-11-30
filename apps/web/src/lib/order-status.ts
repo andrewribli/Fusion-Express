@@ -3,6 +3,8 @@ export {
   ORDER_STATUS_LABELS,
   RUNNER_EARNINGS_RATE,
   runnerEarningsForOrder,
+  runnerEarningsFromOrder,
+  orderTipTotal,
   TRACKING_STEPS,
   getStepIndex,
   normalizeOrderStatus,

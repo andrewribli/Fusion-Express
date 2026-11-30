@@ -129,7 +129,7 @@ export function CanteenDeliveryFlow({
               <p className="text-[#c4c4c4]">
                 Food{" "}
                 <span className="font-bold text-white">${order.subtotal}</span>
-                {" · "}You earn $
+                {" · "}Earn HK$
                 {runnerEarningsForOrder(
                   order.deliveryFee,
                   order.heavyBagSurcharge,

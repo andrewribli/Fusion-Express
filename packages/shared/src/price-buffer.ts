@@ -3,9 +3,10 @@
  *
  * Charge formula (Andrew): Cart Subtotal + Delivery Fee + HK$15 buffer.
  * Tip (if the customer adds one on web) is included in the charged total on top
- * of that formula. There is no separate $2 platform fee on main as of this
- * experiment — if one is added later, include it consistently in
- * `fusionEstimatedChargeTotal`.
+ * of that formula. Delivery fee is the distance-band runner earn ($15–$20).
+ * A separate $2 platform fee may exist on ASC-shipped builds; this experiment
+ * does not add it unless `order.platformFee` is already set — if charged, keep
+ * it out of runner earn and include it in `fusionEstimatedChargeTotal`.
  *
  * True-up after the runner enters `actual_receipt_total` is MANUAL only
  * (Airwallex dashboard). Do not automate refunds or extra charges.

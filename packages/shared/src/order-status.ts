@@ -105,14 +105,49 @@ export function formatOrderPlacedAt(date: Date | undefined): string {
   return `Order placed at ${time}`;
 }
 
-export const RUNNER_EARNINGS_RATE = 0.7;
+/**
+ * Runners keep 100% of delivery (+ heavy-bag). GraceRun platform fee (when
+ * present on an order) is separate and is not included here.
+ */
+export const RUNNER_EARNINGS_RATE = 1;
 
+/** Checkout tip + optional post-delivery tip (HK$). */
+export function orderTipTotal(order: {
+  tip?: number;
+  tipAmount?: number;
+}): number {
+  return (
+    Math.max(0, Number(order.tip ?? 0)) +
+    Math.max(0, Number(order.tipAmount ?? 0))
+  );
+}
+
+/**
+ * Runner take-home for one order: 100% of delivery (+ heavy-bag) plus
+ * 100% of customer tips. Platform fee is not included.
+ */
 export function runnerEarningsForOrder(
   deliveryFee: number,
   heavyBagSurcharge = 0,
+  tip = 0,
 ): number {
   const fee = Number(deliveryFee ?? 0) + Number(heavyBagSurcharge ?? 0);
-  return Math.round(fee * RUNNER_EARNINGS_RATE * 100) / 100;
+  const tips = Math.max(0, Number(tip ?? 0));
+  return Math.round((fee * RUNNER_EARNINGS_RATE + tips) * 100) / 100;
+}
+
+/** Convenience: earnings from an order doc including tipAmount. */
+export function runnerEarningsFromOrder(order: {
+  deliveryFee: number;
+  heavyBagSurcharge?: number;
+  tip?: number;
+  tipAmount?: number;
+}): number {
+  return runnerEarningsForOrder(
+    order.deliveryFee,
+    order.heavyBagSurcharge,
+    orderTipTotal(order),
+  );
 }
 
 export function hasConfirmedGroceryTotal(order: {
@@ -149,12 +184,16 @@ export function customerAmountDue(order: {
   deliveryFee: number;
   heavyBagSurcharge?: number;
   tip?: number;
+  platformFee?: number;
 }): number {
   const delivery =
     Number(order.deliveryFee ?? 0) + Number(order.heavyBagSurcharge ?? 0);
+  const platform =
+    order.platformFee != null ? Math.max(0, Number(order.platformFee) || 0) : 0;
   return (
-    Math.round((groceryAmountDue(order) + delivery + (order.tip ?? 0)) * 100) /
-    100
+    Math.round(
+      (groceryAmountDue(order) + delivery + (order.tip ?? 0) + platform) * 100,
+    ) / 100
   );
 }
 

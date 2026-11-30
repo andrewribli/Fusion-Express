@@ -156,8 +156,8 @@ export function RunnerOrderDetails({
         )}
         {showEarnings && (
           <div className="mt-3 rounded-xl bg-[#ED1C24]/10 px-3 py-2">
-            <p className="text-xs text-gray-600">You will receive</p>
-            <p className="text-lg font-bold text-[#ED1C24]">${earn}</p>
+            <p className="text-xs text-gray-600">You earn</p>
+            <p className="text-lg font-bold text-[#ED1C24]">HK${earn}</p>
             {(order.tip ?? 0) > 0 && (
               <p className="text-xs text-gray-600">
                 Customer also added a ${order.tip} tip with the order.

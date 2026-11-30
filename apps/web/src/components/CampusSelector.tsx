@@ -99,7 +99,7 @@ export function CampusSelector() {
             </p>
             <h2 className="mt-2 text-2xl font-bold">Canteen</h2>
             <p className="mt-2 text-sm leading-relaxed text-zinc-400">
-              Benjamin Franklin, UC, and more — flat HK$10 delivery, 10% college
+              Benjamin Franklin, UC, and more — HK$15–$20 by zone, 10% college
               discount when your runner matches.
             </p>
             <span className="mt-6 inline-flex rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-bold text-white group-hover:bg-emerald-400">

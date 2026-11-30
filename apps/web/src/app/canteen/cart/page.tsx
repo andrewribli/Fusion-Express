@@ -120,8 +120,8 @@ export default function CanteenCartPage() {
                   <span>${subtotal}</span>
                 </div>
                 <div className="mt-1 flex justify-between text-gray-600">
-                  <span>Delivery (flat)</span>
-                  <span>${CANTEEN_DELIVERY_FEE}</span>
+                  <span>Delivery (from · zone at checkout)</span>
+                  <span>${CANTEEN_DELIVERY_FEE}+</span>
                 </div>
                 <div className="mt-2 flex justify-between text-base font-bold">
                   <span>Total</span>

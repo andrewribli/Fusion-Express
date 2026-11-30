@@ -8,7 +8,10 @@ import {
 } from "./shop-kind";
 import type { MenuItem } from "./types";
 
-export const CANTEEN_DELIVERY_FEE = 10;
+import { BASE_DELIVERY_FEE, calculateDeliveryFee } from "./delivery";
+
+/** Fallback / “from” fee before college is chosen — same base as Fusion Zone 1. */
+export const CANTEEN_DELIVERY_FEE = BASE_DELIVERY_FEE;
 
 export type CanteenMealZone = "breakfast" | "lunch" | "tea" | "dinner";
 
@@ -71,7 +74,7 @@ export function toCartMenuItemFromCanteen(
   };
 }
 
-/** Flat HK$10 for canteen; Fusion keeps weight/zone fees. */
+/** Canteen and Fusion share distance-band fees (HK$15 / $18 / $20). */
 export function resolveOrderDeliveryFee(
   shopKind: ShopKind,
   opts: {
@@ -92,15 +95,10 @@ export function resolveOrderDeliveryFee(
   },
 ) {
   if (shopKind === "canteen") {
-    return {
-      baseFee: CANTEEN_DELIVERY_FEE,
+    return calculateDeliveryFee({
       weightKg: opts.weightKg,
-      extraKg: 0,
-      weightSurcharge: 0,
-      zone: 1 as const,
-      distanceSurcharge: 0,
-      deliveryFee: CANTEEN_DELIVERY_FEE,
-    };
+      college: opts.college,
+    });
   }
   return opts.calculateFusionFee({
     weightKg: opts.weightKg,

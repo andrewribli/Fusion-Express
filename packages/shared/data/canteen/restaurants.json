@@ -5,7 +5,7 @@
     "shortName": "Benjamin Franklin",
     "blurb": "Campus canteen classics to your dorm lobby.",
     "hoursLabel": "7:30 AM – 9:00 PM daily",
-    "deliveryFee": 10,
+    "deliveryFee": 15,
     "collegeId": null,
     "menuReady": true
   },
@@ -15,7 +15,7 @@
     "shortName": "UC Canteen",
     "blurb": "United College canteen — breakfast to dinner by time zone.",
     "hoursLabel": "7:30 AM – 7:30 PM (by meal period · closed Sun)",
-    "deliveryFee": 10,
+    "deliveryFee": 15,
     "collegeId": "UC",
     "menuReady": true
   },
@@ -25,7 +25,7 @@
     "shortName": "WeBites",
     "blurb": "WeBites at New Asia — breakfast sets, Rice Noodle Institute lunch, and campus drinks.",
     "hoursLabel": "7:30 AM – 8:00 PM (Mon–Sat · closed Sun)",
-    "deliveryFee": 10,
+    "deliveryFee": 15,
     "collegeId": "NA",
     "menuReady": true
   },
@@ -35,7 +35,7 @@
     "shortName": "Chung Chi Tang",
     "blurb": "众志堂 at Chung Chi — BBQ, 煎燒扒餐, noodles, afternoon tea, and drinks.",
     "hoursLabel": "7:30 AM – 8:00 PM (Mon–Sat · closed Sun)",
-    "deliveryFee": 10,
+    "deliveryFee": 15,
     "collegeId": "CC",
     "menuReady": true
   },
@@ -45,7 +45,7 @@
     "shortName": "Shaw Canteen",
     "blurb": "Shaw College canteen — rice with dishes and campus staples.",
     "hoursLabel": "7:30 AM – 8:00 PM (Mon–Sat · closed Sun)",
-    "deliveryFee": 10,
+    "deliveryFee": 15,
     "collegeId": "Shaw",
     "menuReady": true
   },
@@ -55,7 +55,7 @@
     "shortName": "WYS Canteen",
     "blurb": "伍宜孙书院食堂 / 三湘玥 — Hunan-style rice sets and noodles.",
     "hoursLabel": "11:00 AM – 9:00 PM (Mon–Sat · closed Sun)",
-    "deliveryFee": 10,
+    "deliveryFee": 15,
     "collegeId": "WYS",
     "menuReady": true
   },
@@ -65,7 +65,7 @@
     "shortName": "Maxim's",
     "blurb": "Maxim's by CUHK — basic fast-food rice, noodles, and breakfast.",
     "hoursLabel": "7:30 AM – 9:00 PM daily",
-    "deliveryFee": 10,
+    "deliveryFee": 15,
     "collegeId": null,
     "menuReady": true
   },
@@ -75,7 +75,7 @@
     "shortName": "WS Can",
     "blurb": "和声书院食堂 — pork cartilage rice, fish ball noodles. Cafe Tolo is separate.",
     "hoursLabel": "7:30 AM – 8:00 PM (Mon–Sat · closed Sun)",
-    "deliveryFee": 10,
+    "deliveryFee": 15,
     "collegeId": "LWS",
     "menuReady": true
   },
@@ -85,7 +85,7 @@
     "shortName": "LWS Green",
     "blurb": "The Green at Lee Woo Sing — afternoon tea, Chinese BBQ, grill sets, fast food, and campus drinks.",
     "hoursLabel": "10:00 AM – 8:00 PM (Mon–Sat · closed Sun)",
-    "deliveryFee": 10,
+    "deliveryFee": 15,
     "collegeId": "LWS",
     "menuReady": true
   }

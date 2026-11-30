@@ -153,7 +153,7 @@ export function RunnerDeliveryFlow({
               </p>
               <p className="text-[#c4c4c4]">
                 Estimated grocery <span className="font-bold text-white">${order.subtotal}</span>
-                {" · "}You earn $
+                {" · "}Earn HK$
                 {runnerEarningsForOrder(
                   order.deliveryFee,
                   order.heavyBagSurcharge,

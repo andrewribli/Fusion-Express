@@ -35,12 +35,17 @@ import {
   HEAVY_BAG_SURCHARGE,
   HEAVY_BAG_THRESHOLD_KG,
 } from "@fusion-express/shared/delivery";
+import { formatDeliveryAddress } from "@fusion-express/shared/locations";
 import { resolveProductImageUrl } from "@fusion-express/shared/products";
 import { resolveProductImage } from "@fusion-express/shared/resolve-image";
 import {
   canteenNameForRestaurant,
   restaurantIdFromOrderItems,
 } from "@fusion-express/shared/canteen-college";
+import {
+  runnerEarningsFromOrder,
+  runnerOrderAddressLabel,
+} from "@fusion-express/shared";
 import type { Order } from "@fusion-express/shared/types";
 import { useAuth } from "../../src/auth";
 import { becomeRunner } from "../../src/become-runner";
@@ -596,7 +601,10 @@ export default function RunnerScreen() {
               }
             />
           ) : (
-            pending.map((order) => (
+            pending.map((order) => {
+              const earn = runnerEarningsFromOrder(order);
+              const address = runnerOrderAddressLabel(order);
+              return (
               <Card key={order.id} className="mb-3">
                 <Text className="font-bold text-gray-900">{order.id}</Text>
                 {order.isScheduled && order.scheduledFor ? (
@@ -604,11 +612,15 @@ export default function RunnerScreen() {
                     Deliver by {formatScheduled(order.scheduledFor)}
                   </Text>
                 ) : null}
+                <Text className="mt-1 text-base font-extrabold text-fusion">
+                  Earn HK${earn} · {orderShopLabel(order)}
+                </Text>
                 <Text className="mt-1 text-sm font-semibold text-gray-800">
-                  {orderShopLabel(order)}
+                  {address}
                 </Text>
                 <Text className="mt-1 text-sm text-gray-600">
-                  {order.hall} · ${order.total} · {order.customerName}
+                  {order.customerName}
+                  {order.total != null ? ` · order $${order.total}` : ""}
                 </Text>
                 <Text className="mt-1 text-xs text-gray-500">
                   {order.items.length} item
@@ -628,7 +640,8 @@ export default function RunnerScreen() {
                   onPress={() => void onAccept(order.id)}
                 />
               </Card>
-            ))
+              );
+            })
           )}
 
           <Text className="mb-2 mt-4 text-base font-extrabold text-gray-900">
@@ -658,11 +671,16 @@ export default function RunnerScreen() {
                       then.
                     </Text>
                   ) : null}
-                  <Text className="mt-1 text-sm font-semibold text-gray-800">
+                  <Text className="mt-1 text-base font-extrabold text-fusion">
+                    Earn HK${runnerEarningsFromOrder(order)} ·{" "}
                     {orderShopLabel(order)}
                   </Text>
+                  <Text className="mt-1 text-sm font-semibold text-gray-800">
+                    {runnerOrderAddressLabel(order) ||
+                      formatDeliveryAddress(order.college, order.hall)}
+                  </Text>
                   <Text className="mt-1 text-sm text-gray-600">
-                    {order.hall} · {order.customerName}
+                    {order.customerName}
                   </Text>
                   {order.discountApplied && (order.discountAmount ?? 0) > 0 ? (
                     <Text className="mt-1 text-xs font-semibold text-emerald-700">
