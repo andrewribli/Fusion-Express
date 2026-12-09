@@ -111,24 +111,36 @@ export function friendlyAuthError(err: unknown): string {
       : "";
   const message = err instanceof Error ? err.message : "";
   const blob = `${code} ${message}`.toLowerCase();
-  if (blob.includes("user-not-found")) {
-    return "This account does not exist";
+  // Credential mistakes win over network wording — SDK can report a fetch
+  // failure when the underlying problem is bad credentials.
+  if (
+    blob.includes("user-not-found") ||
+    blob.includes("invalid-credential") ||
+    blob.includes("wrong-password") ||
+    blob.includes("invalid-email") ||
+    blob.includes("invalid_login_credentials") ||
+    blob.includes("invalid-login-credentials")
+  ) {
+    if (blob.includes("user-not-found")) {
+      return "This account does not exist";
+    }
+    return "Incorrect email or password. Please try again.";
   }
   if (blob.includes("email-already-in-use") || blob.includes("already exists")) {
     return "Account already exists";
   }
-  if (
-    blob.includes("invalid-credential") ||
-    blob.includes("wrong-password") ||
-    blob.includes("invalid-email")
-  ) {
-    return "Incorrect email or password. Please try again.";
-  }
   if (blob.includes("too-many-requests")) {
     return "Too many failed attempts. Try again later.";
   }
-  if (blob.includes("network-request-failed")) {
-    return "Network error. Check your connection and try again.";
+  if (blob.includes("user-disabled")) {
+    return "This account has been disabled.";
+  }
+  if (
+    blob.includes("network-request-failed") ||
+    blob.includes("failed to fetch") ||
+    blob.includes("networkerror")
+  ) {
+    return "Can't reach login servers. Check your connection, then try again. If you're online, double-check email and password.";
   }
   return message || "Sign in failed";
 }
@@ -355,14 +367,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           ? String((err as { code: unknown }).code)
           : "";
       const blob = `${code} ${err instanceof Error ? err.message : ""}`.toLowerCase();
-      if (
+      const credentialFail =
         blob.includes("user-not-found") ||
         blob.includes("invalid-credential") ||
-        blob.includes("wrong-password")
-      ) {
-        const exists = await emailRegistered(normalized);
-        if (exists === false) {
-          throw new Error("This account does not exist");
+        blob.includes("wrong-password") ||
+        blob.includes("invalid_login_credentials") ||
+        blob.includes("invalid-login-credentials");
+      if (credentialFail) {
+        // Probe is best-effort; never let a probe network blip rewrite the
+        // real "wrong password" failure into a generic network message.
+        try {
+          const exists = await emailRegistered(normalized);
+          if (exists === false) {
+            throw new Error("This account does not exist");
+          }
+        } catch (probeErr) {
+          if (
+            probeErr instanceof Error &&
+            probeErr.message === "This account does not exist"
+          ) {
+            throw probeErr;
+          }
         }
       }
       throw new Error(friendlyAuthError(err));
