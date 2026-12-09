@@ -10,7 +10,7 @@ import crypto from "node:crypto";
 
 const APP_ID = "6819612841";
 const TARGET_VERSION = "1.0.24";
-const BUILD_NUMBER = String(process.argv[2] || "162");
+const BUILD_NUMBER = String(process.argv[2] || "163");
 const WHATS_NEW =
   "Fixes chat, receipt, and lobby photo uploads. Keyboard no longer covers cart and form inputs.";
 const ASC = "https://api.appstoreconnect.apple.com";
