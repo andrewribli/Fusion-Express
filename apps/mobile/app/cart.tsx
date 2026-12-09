@@ -2,13 +2,20 @@ import { useMemo, useState } from "react";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import {
+  Keyboard,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   Text,
   TextInput,
   View,
 } from "react-native";
+import {
+  NUMBER_PAD_ACCESSORY_ID,
+  NumberPadDoneAccessory,
+  SheetKeyboardAvoid,
+} from "../src/keyboard-ui";
 import {
   calculateDeliveryFee,
   cartTotalWeightKg,
@@ -290,55 +297,69 @@ export default function CartScreen() {
       >
         <Pressable
           className="flex-1 justify-end bg-black/40"
-          onPress={() => setCustomOpen(false)}
+          onPress={() => {
+            Keyboard.dismiss();
+            setCustomOpen(false);
+          }}
         >
           <Pressable
-            className="rounded-t-3xl bg-white px-4 pb-8 pt-4"
+            className="rounded-t-3xl bg-white px-4 pt-4"
             onPress={(e) => e.stopPropagation()}
           >
-            <Text className="text-base font-extrabold text-gray-900">
-              Add custom item
-            </Text>
-            <Text className="mt-1 text-xs text-gray-500">
-              Runner buys this for you and confirms the real price.
-            </Text>
-            <Text className="mt-4 text-xs font-medium text-gray-600">
-              Item name
-            </Text>
-            <TextInput
-              className="mt-1 rounded-xl border border-gray-200 bg-white px-3 py-3 text-sm text-gray-900"
-              placeholder='e.g. "Optimum Nutrition whey 2lb"'
-              placeholderTextColor="#9CA3AF"
-              value={customName}
-              onChangeText={setCustomName}
-              autoFocus
-            />
-            <Text className="mt-3 text-xs font-medium text-gray-600">
-              Estimated price (HK$)
-            </Text>
-            <TextInput
-              className="mt-1 rounded-xl border border-gray-200 bg-white px-3 py-3 text-sm text-gray-900"
-              placeholder="e.g. 280"
-              placeholderTextColor="#9CA3AF"
-              keyboardType="decimal-pad"
-              value={customPrice}
-              onChangeText={setCustomPrice}
-            />
-            {customError ? (
-              <Text className="mt-2 text-sm text-fusion">{customError}</Text>
-            ) : null}
-            <PrimaryButton
-              label="Add to cart"
-              className="mt-4"
-              onPress={submitCustomItem}
-            />
-            <SecondaryButton
-              label="Cancel"
-              className="mt-2"
-              onPress={() => setCustomOpen(false)}
-            />
+            <SheetKeyboardAvoid>
+              <Text className="text-base font-extrabold text-gray-900">
+                Add custom item
+              </Text>
+              <Text className="mt-1 text-xs text-gray-500">
+                Runner buys this for you and confirms the real price.
+              </Text>
+              <Text className="mt-4 text-xs font-medium text-gray-600">
+                Item name
+              </Text>
+              <TextInput
+                className="mt-1 rounded-xl border border-gray-200 bg-white px-3 py-3 text-sm text-gray-900"
+                placeholder='e.g. "Optimum Nutrition whey 2lb"'
+                placeholderTextColor="#9CA3AF"
+                value={customName}
+                onChangeText={setCustomName}
+                autoFocus
+                returnKeyType="next"
+                blurOnSubmit={false}
+              />
+              <Text className="mt-3 text-xs font-medium text-gray-600">
+                Estimated price (HK$)
+              </Text>
+              <TextInput
+                className="mt-1 rounded-xl border border-gray-200 bg-white px-3 py-3 text-sm text-gray-900"
+                placeholder="e.g. 280"
+                placeholderTextColor="#9CA3AF"
+                keyboardType="decimal-pad"
+                value={customPrice}
+                onChangeText={setCustomPrice}
+                inputAccessoryViewID={
+                  Platform.OS === "ios" ? NUMBER_PAD_ACCESSORY_ID : undefined
+                }
+              />
+              {customError ? (
+                <Text className="mt-2 text-sm text-fusion">{customError}</Text>
+              ) : null}
+              <PrimaryButton
+                label="Add to cart"
+                className="mt-4"
+                onPress={submitCustomItem}
+              />
+              <SecondaryButton
+                label="Cancel"
+                className="mt-2"
+                onPress={() => {
+                  Keyboard.dismiss();
+                  setCustomOpen(false);
+                }}
+              />
+            </SheetKeyboardAvoid>
           </Pressable>
         </Pressable>
+        <NumberPadDoneAccessory />
       </Modal>
     </Page>
   );

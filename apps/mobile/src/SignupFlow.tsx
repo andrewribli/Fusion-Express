@@ -2,6 +2,7 @@ import { useState } from "react";
 import {
   Image,
   Linking,
+  Platform,
   Pressable,
   Text,
   TextInput,
@@ -16,6 +17,7 @@ import {
 import { validatePassword } from "@fusion-express/shared/auth";
 import { webAssetOrigin } from "@fusion-express/shared/products";
 import { useAuth, type ReferralSource } from "./auth";
+import { NUMBER_PAD_ACCESSORY_ID } from "./keyboard-ui";
 import { notifyNewUser } from "./notify-email";
 import { Card, PrimaryButton, SectionLabel } from "./ui";
 
@@ -473,6 +475,9 @@ export function SignupFlow({ onDone }: { onDone?: () => void }) {
                     value={code}
                     onChangeText={(v) =>
                       setCode(v.replace(/\D/g, "").slice(0, 6))
+                    }
+                    inputAccessoryViewID={
+                      Platform.OS === "ios" ? NUMBER_PAD_ACCESSORY_ID : undefined
                     }
                   />
                   {devCode ? (

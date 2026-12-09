@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import {
+  Keyboard,
   Modal,
   Pressable,
   Text,
@@ -10,6 +11,7 @@ import {
   changePassword,
   validatePassword,
 } from "@fusion-express/shared/auth";
+import { SheetKeyboardAvoid } from "./keyboard-ui";
 
 function changeErrorMessage(err: unknown): string {
   const code =
@@ -83,76 +85,94 @@ export function ChangePasswordModal({
 
   return (
     <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
-      <View className="flex-1 justify-end bg-black/50">
-        <View className="rounded-t-3xl bg-white px-5 pb-10 pt-5">
-          <Text className="text-lg font-bold text-gray-900">Change password</Text>
-          {done ? (
-            <>
-              <Text className="mt-3 text-sm text-gray-700">
-                Your password has been updated.
-              </Text>
-              <Pressable
-                className="mt-5 rounded-xl bg-fusion py-3"
-                onPress={onClose}
-              >
-                <Text className="text-center text-sm font-semibold text-white">
-                  Done
+      <Pressable
+        className="flex-1 justify-end bg-black/50"
+        onPress={() => {
+          Keyboard.dismiss();
+          onClose();
+        }}
+      >
+        <Pressable
+          className="rounded-t-3xl bg-white px-5 pt-5"
+          onPress={(e) => e.stopPropagation()}
+        >
+          <SheetKeyboardAvoid>
+            <Text className="text-lg font-bold text-gray-900">Change password</Text>
+            {done ? (
+              <>
+                <Text className="mt-3 text-sm text-gray-700">
+                  Your password has been updated.
                 </Text>
-              </Pressable>
-            </>
-          ) : (
-            <>
-              <TextInput
-                className="mt-4 rounded-xl border border-gray-200 px-3 py-3 text-sm text-gray-900"
-                placeholder="Current password"
-                placeholderTextColor="#9CA3AF"
-                secureTextEntry
-                value={currentPassword}
-                onChangeText={setCurrentPassword}
-              />
-              <TextInput
-                className="mt-3 rounded-xl border border-gray-200 px-3 py-3 text-sm text-gray-900"
-                placeholder="New password"
-                placeholderTextColor="#9CA3AF"
-                secureTextEntry
-                value={newPassword}
-                onChangeText={setNewPassword}
-              />
-              <TextInput
-                className="mt-3 rounded-xl border border-gray-200 px-3 py-3 text-sm text-gray-900"
-                placeholder="Confirm new password"
-                placeholderTextColor="#9CA3AF"
-                secureTextEntry
-                value={confirmPassword}
-                onChangeText={setConfirmPassword}
-              />
-              {error ? (
-                <Text className="mt-3 text-sm text-red-700">{error}</Text>
-              ) : null}
-              <View className="mt-5 flex-row gap-3">
                 <Pressable
-                  className="flex-1 rounded-xl border border-gray-300 py-3"
-                  disabled={loading}
+                  className="mt-5 rounded-xl bg-fusion py-3"
                   onPress={onClose}
                 >
-                  <Text className="text-center text-sm font-semibold text-gray-700">
-                    Cancel
-                  </Text>
-                </Pressable>
-                <Pressable
-                  className="flex-1 rounded-xl bg-fusion py-3"
-                  disabled={loading}
-                  onPress={() => void onSubmit()}
-                >
                   <Text className="text-center text-sm font-semibold text-white">
-                    {loading ? "Saving…" : "Update"}
+                    Done
                   </Text>
                 </Pressable>
-              </View>
-            </>
-          )}
-        </View>
-      </View>
+              </>
+            ) : (
+              <>
+                <TextInput
+                  className="mt-4 rounded-xl border border-gray-200 px-3 py-3 text-sm text-gray-900"
+                  placeholder="Current password"
+                  placeholderTextColor="#9CA3AF"
+                  secureTextEntry
+                  value={currentPassword}
+                  onChangeText={setCurrentPassword}
+                  returnKeyType="next"
+                />
+                <TextInput
+                  className="mt-3 rounded-xl border border-gray-200 px-3 py-3 text-sm text-gray-900"
+                  placeholder="New password"
+                  placeholderTextColor="#9CA3AF"
+                  secureTextEntry
+                  value={newPassword}
+                  onChangeText={setNewPassword}
+                  returnKeyType="next"
+                />
+                <TextInput
+                  className="mt-3 rounded-xl border border-gray-200 px-3 py-3 text-sm text-gray-900"
+                  placeholder="Confirm new password"
+                  placeholderTextColor="#9CA3AF"
+                  secureTextEntry
+                  value={confirmPassword}
+                  onChangeText={setConfirmPassword}
+                  returnKeyType="done"
+                  onSubmitEditing={() => void onSubmit()}
+                />
+                {error ? (
+                  <Text className="mt-3 text-sm text-red-700">{error}</Text>
+                ) : null}
+                <View className="mt-5 flex-row gap-3">
+                  <Pressable
+                    className="flex-1 rounded-xl border border-gray-300 py-3"
+                    disabled={loading}
+                    onPress={() => {
+                      Keyboard.dismiss();
+                      onClose();
+                    }}
+                  >
+                    <Text className="text-center text-sm font-semibold text-gray-700">
+                      Cancel
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    className="flex-1 rounded-xl bg-fusion py-3"
+                    disabled={loading}
+                    onPress={() => void onSubmit()}
+                  >
+                    <Text className="text-center text-sm font-semibold text-white">
+                      {loading ? "Saving…" : "Update"}
+                    </Text>
+                  </Pressable>
+                </View>
+              </>
+            )}
+          </SheetKeyboardAvoid>
+        </Pressable>
+      </Pressable>
     </Modal>
   );
 }

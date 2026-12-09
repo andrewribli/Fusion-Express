@@ -1,8 +1,12 @@
 import { useEffect, useState, type ReactNode } from "react";
 import {
+  InputAccessoryView,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
+  Pressable,
+  ScrollView,
+  Text,
   View,
   type StyleProp,
   type ViewStyle,
@@ -15,6 +19,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
  * Android relies on `softwareKeyboardLayoutMode: "resize"` in app.json.
  */
 export const CHAT_KEYBOARD_OFFSET = 0;
+
+/** Shared nativeID for decimal/number pads that lack a Return key on iOS. */
+export const NUMBER_PAD_ACCESSORY_ID = "gracerun-number-pad-done";
 
 type ScreenKeyboardAvoidProps = {
   children: ReactNode;
@@ -78,5 +85,70 @@ export function ComposerDock({ children, className = "" }: ComposerDockProps) {
     >
       {children}
     </View>
+  );
+}
+
+type SheetKeyboardAvoidProps = {
+  children: ReactNode;
+  className?: string;
+  /** When true, wraps children in a ScrollView for taller sheets. */
+  scroll?: boolean;
+};
+
+/**
+ * Bottom-sheet / modal keyboard avoider. Keeps Cancel/Submit above the
+ * keyboard on iOS; Android uses window resize from app.json.
+ */
+export function SheetKeyboardAvoid({
+  children,
+  className = "",
+  scroll = true,
+}: SheetKeyboardAvoidProps) {
+  const insets = useSafeAreaInsets();
+  const body = scroll ? (
+    <ScrollView
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
+      bounces={false}
+      contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 12) }}
+    >
+      {children}
+    </ScrollView>
+  ) : (
+    <View style={{ paddingBottom: Math.max(insets.bottom, 12) }}>{children}</View>
+  );
+
+  return (
+    <KeyboardAvoidingView
+      className={className}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      keyboardVerticalOffset={Platform.OS === "ios" ? 12 : 0}
+      style={{ width: "100%" }}
+    >
+      {body}
+    </KeyboardAvoidingView>
+  );
+}
+
+/** iOS Done bar for number/decimal pads (no Return key). Mount once per screen. */
+export function NumberPadDoneAccessory({
+  nativeID = NUMBER_PAD_ACCESSORY_ID,
+}: {
+  nativeID?: string;
+}) {
+  if (Platform.OS !== "ios") return null;
+  return (
+    <InputAccessoryView nativeID={nativeID}>
+      <View className="flex-row items-center justify-end border-t border-gray-200 bg-[#F2F2F7] px-3 py-2">
+        <Pressable
+          onPress={Keyboard.dismiss}
+          hitSlop={12}
+          accessibilityRole="button"
+          accessibilityLabel="Dismiss keyboard"
+        >
+          <Text className="text-base font-semibold text-fusion">Done</Text>
+        </Pressable>
+      </View>
+    </InputAccessoryView>
   );
 }

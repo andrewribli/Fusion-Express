@@ -1,8 +1,6 @@
 import { useEffect, useState } from "react";
 import {
   Alert,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   Text,
@@ -21,6 +19,10 @@ import { useAuth } from "../../src/auth";
 import { isAppleSignInAvailable } from "../../src/apple-auth";
 import { ChangePasswordModal } from "../../src/ChangePasswordModal";
 import { DeleteAccountModal } from "../../src/DeleteAccountModal";
+import {
+  NumberPadDoneAccessory,
+  ScreenKeyboardAvoid,
+} from "../../src/keyboard-ui";
 import { ProfileNotificationsToggle } from "../../src/ProfileNotificationsToggle";
 import { ProfilePhoneShare } from "../../src/ProfilePhoneShare";
 import { SignupFlow } from "../../src/SignupFlow";
@@ -139,14 +141,12 @@ export default function ProfileScreen() {
   return (
     <Page>
       <ScreenHeader title="Profile" />
-      <KeyboardAvoidingView
-        className="flex-1"
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
+      <ScreenKeyboardAvoid className="flex-1">
         <ScrollView
           className="flex-1"
           contentContainerClassName="px-4 py-4 pb-10"
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
         >
           <Text className="mb-3 text-sm text-gray-500">
             Sign in or create an account with your university email. Address is
@@ -433,8 +433,9 @@ export default function ProfileScreen() {
             </Text>
           ) : null}
         </ScrollView>
-      </KeyboardAvoidingView>
+      </ScreenKeyboardAvoid>
 
+      <NumberPadDoneAccessory />
       <DeleteAccountModal
         open={deleteOpen}
         onClose={() => setDeleteOpen(false)}

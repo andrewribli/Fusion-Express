@@ -17,7 +17,11 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { ScreenKeyboardAvoid } from "../../src/keyboard-ui";
+import {
+  NUMBER_PAD_ACCESSORY_ID,
+  NumberPadDoneAccessory,
+  ScreenKeyboardAvoid,
+} from "../../src/keyboard-ui";
 import {
   acceptOrder,
   fetchDeliveredOrdersByRunner,
@@ -640,6 +644,9 @@ async function onDeliver(order: Order) {
                 placeholder="Phone number"
                 placeholderTextColor="#9CA3AF"
                 keyboardType="phone-pad"
+                inputAccessoryViewID={
+                  Platform.OS === "ios" ? NUMBER_PAD_ACCESSORY_ID : undefined
+                }
               />
               <TextInput
                 className="mt-3 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900"
@@ -826,6 +833,11 @@ async function onDeliver(order: Order) {
                         value={totals[order.id] ?? ""}
                         onChangeText={(v) =>
                           setTotals((prev) => ({ ...prev, [order.id]: v }))
+                        }
+                        inputAccessoryViewID={
+                          Platform.OS === "ios"
+                            ? NUMBER_PAD_ACCESSORY_ID
+                            : undefined
                         }
                       />
                       <Pressable
@@ -1160,6 +1172,8 @@ async function onDeliver(order: Order) {
           ) : null}
         </ScrollView>
       </ScreenKeyboardAvoid>
+
+      <NumberPadDoneAccessory />
 
       <Modal visible={Boolean(zoom)} transparent animationType="fade">
         <Pressable

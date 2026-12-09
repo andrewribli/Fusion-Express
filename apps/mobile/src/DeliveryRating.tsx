@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { Platform, Pressable, Text, TextInput, View } from "react-native";
 import { TIP_PRESETS, submitOrderRating } from "@fusion-express/shared";
 import type { Order } from "@fusion-express/shared/types";
+import { NUMBER_PAD_ACCESSORY_ID } from "./keyboard-ui";
 import { Card, PrimaryButton } from "./ui";
 
 export function orderHasRating(order: Order): boolean {
@@ -156,6 +157,9 @@ export function DeliveryRatingForm({
         keyboardType="decimal-pad"
         placeholder="Custom amount"
         className="mt-2 rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-900"
+        inputAccessoryViewID={
+          Platform.OS === "ios" ? NUMBER_PAD_ACCESSORY_ID : undefined
+        }
       />
 
       {error ? <Text className="mt-2 text-sm text-fusion">{error}</Text> : null}

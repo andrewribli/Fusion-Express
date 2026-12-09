@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Switch, Text, TextInput, View } from "react-native";
+import { Platform, Switch, Text, TextInput, View } from "react-native";
+import { NUMBER_PAD_ACCESSORY_ID } from "./keyboard-ui";
 import { doc, serverTimestamp, setDoc } from "firebase/firestore";
 import { normalizePhone, validatePhone } from "@fusion-express/shared/auth";
 import { collectionName } from "@fusion-express/shared/app-env";
@@ -95,6 +96,9 @@ export function ProfilePhoneShare({
         placeholder="Mobile number"
         keyboardType="phone-pad"
         editable={!busy}
+        inputAccessoryViewID={
+          Platform.OS === "ios" ? NUMBER_PAD_ACCESSORY_ID : undefined
+        }
       />
       {error ? <Text className="mt-2 text-sm text-red-700">{error}</Text> : null}
       {saved ? (
