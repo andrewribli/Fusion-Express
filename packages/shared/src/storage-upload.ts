@@ -12,14 +12,19 @@
  * Staging: same paths under test/.
  */
 
-/** Prefer an explicit MIME, then the Blob/File type, then image/jpeg. */
+/** Prefer a valid explicit MIME, then the Blob/File type, then image/jpeg. */
 export function resolveImageContentType(
   file: { type?: string } | null | undefined,
   explicit?: string | null,
 ): string {
-  const raw = (explicit || file?.type || "").trim().toLowerCase();
-  if (raw.startsWith("image/") || raw.startsWith("video/")) return raw;
-  if (raw === "application/pdf") return raw;
+  const candidates = [explicit, file?.type];
+  for (const candidate of candidates) {
+    const raw = String(candidate || "")
+      .trim()
+      .toLowerCase();
+    if (raw.startsWith("image/") || raw.startsWith("video/")) return raw;
+    if (raw === "application/pdf") return raw;
+  }
   return "image/jpeg";
 }
 

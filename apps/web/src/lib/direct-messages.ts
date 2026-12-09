@@ -13,8 +13,20 @@ import {
   writeBatch,
   type Unsubscribe,
 } from "firebase/firestore";
+import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
+import {
+  adminChatMediaStoragePath,
+  describeStorageError,
+  resolveImageContentType,
+} from "@fusion-express/shared";
+import { storagePath } from "@fusion-express/shared/app-env";
 import { collectionName } from "@/lib/constants";
-import { getAuthClient, getDb, isFirebaseConfigured } from "@/lib/firebase";
+import {
+  getAuthClient,
+  getDb,
+  getFirebaseStorage,
+  isFirebaseConfigured,
+} from "@/lib/firebase";
 import { notifySupportMessage } from "@/lib/notify-push";
 
 export type DirectMessage = {
@@ -22,6 +34,7 @@ export type DirectMessage = {
   userId: string;
   senderId: string;
   message: string;
+  imageUrl?: string;
   createdAt: Date;
   read: boolean;
 };
@@ -34,11 +47,16 @@ function col() {
 
 function parse(id: string, data: Record<string, unknown>): DirectMessage {
   const ts = data.createdAt;
+  const imageUrl =
+    typeof data.imageUrl === "string" && /^https?:\/\//i.test(data.imageUrl)
+      ? data.imageUrl
+      : undefined;
   return {
     id,
     userId: String(data.userId ?? ""),
     senderId: String(data.senderId ?? ""),
     message: String(data.message ?? ""),
+    imageUrl,
     read: Boolean(data.read),
     createdAt:
       ts && typeof ts === "object" && "toDate" in ts
@@ -79,6 +97,48 @@ export async function sendDirectMessage(opts: {
   const existing = mockByUser.get(opts.userId) ?? [];
   mockByUser.set(opts.userId, [...existing, row]);
   return row;
+}
+
+export async function sendDirectMedia(opts: {
+  userId: string;
+  senderId: string;
+  file: Blob;
+  fileName: string;
+  contentType?: string;
+}): Promise<DirectMessage> {
+  if (!isFirebaseConfigured()) throw new Error("Firebase is not configured");
+  const contentType = resolveImageContentType(opts.file, opts.contentType);
+  const now = new Date();
+  try {
+    const storageRef = ref(
+      getFirebaseStorage(),
+      storagePath(adminChatMediaStoragePath(opts.userId, opts.fileName)),
+    );
+    await uploadBytes(storageRef, opts.file, { contentType });
+    const imageUrl = await getDownloadURL(storageRef);
+    const docRef = await addDoc(collection(getDb(), col()), {
+      userId: opts.userId,
+      senderId: opts.senderId,
+      message: "Photo",
+      imageUrl,
+      createdAt: Timestamp.fromDate(now),
+      read: false,
+    });
+    notifySupportMessage(opts.userId, "Sent a photo");
+    return {
+      id: docRef.id,
+      userId: opts.userId,
+      senderId: opts.senderId,
+      message: "Photo",
+      imageUrl,
+      createdAt: now,
+      read: false,
+    };
+  } catch (err) {
+    throw new Error(
+      describeStorageError(err, "Could not send that photo. Try again."),
+    );
+  }
 }
 
 export async function emailDirectMessage(opts: {

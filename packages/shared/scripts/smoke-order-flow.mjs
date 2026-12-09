@@ -138,6 +138,7 @@ const omitMod = (await loadTs("src/omit-undefined.ts")) ?? {
 };
 
 const constants = await loadTs("src/constants.ts");
+const storageUpload = await loadTs("src/storage-upload.ts");
 const orderStatus = await loadTs("src/order-status.ts");
 const delivery = await loadTs("src/delivery.ts");
 const ordersMod = await loadTs("src/orders.ts");
@@ -361,7 +362,7 @@ const ordersMod = await loadTs("src/orders.ts");
   }
 }
 
-// --- 5) storage path helper ---
+// --- 5) storage path helpers ---
 {
   if (!constants?.chatMediaStoragePath) {
     fail("chatMediaStoragePath missing (run with npx tsx)");
@@ -370,6 +371,32 @@ const ordersMod = await loadTs("src/orders.ts");
     if (p !== "chats/order123/1700000000000-my_chat_.jpg") {
       fail(`unexpected chat path: ${p}`);
     } else ok("chat storage path helper");
+  }
+
+  if (!storageUpload?.adminChatMediaStoragePath) {
+    fail("adminChatMediaStoragePath missing");
+  } else {
+    const p = storageUpload.adminChatMediaStoragePath(
+      "userABC",
+      "support pic!.jpg",
+      1700000000000,
+    );
+    if (p !== "adminChats/userABC/1700000000000/support_pic_.jpg") {
+      fail(`unexpected admin chat path: ${p}`);
+    } else ok("admin chat storage path helper");
+  }
+
+  if (typeof storageUpload?.resolveImageContentType === "function") {
+    const jpeg = storageUpload.resolveImageContentType({ type: "" }, null);
+    const png = storageUpload.resolveImageContentType(
+      { type: "image/png" },
+      "application/octet-stream",
+    );
+    if (jpeg !== "image/jpeg" || png !== "image/png") {
+      fail(`resolveImageContentType drifted: ${jpeg} / ${png}`);
+    } else ok("resolveImageContentType defaults");
+  } else {
+    fail("resolveImageContentType missing");
   }
 }
 

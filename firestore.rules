@@ -547,7 +547,7 @@ service cloud.firestore {
       function messageCreate() {
         let data = request.resource.data;
         return signedIn()
-          && data.keys().hasOnly(['userId', 'senderId', 'message', 'createdAt', 'read'])
+          && data.keys().hasOnly(['userId', 'senderId', 'message', 'createdAt', 'read', 'imageUrl'])
           && data.senderId == uid()
           && data.userId is string
           && data.userId.size() > 0
@@ -558,7 +558,12 @@ service cloud.firestore {
           && data.message.size() <= 2000
           && data.createdAt is timestamp
           && data.read is bool
-          && data.read == false;
+          && data.read == false
+          && (!('imageUrl' in data)
+            || (data.imageUrl is string
+              && data.imageUrl.size() > 8
+              && data.imageUrl.size() < 2048
+              && data.imageUrl.matches('https://.*')));
       }
 
       allow create: if messageCreate();

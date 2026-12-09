@@ -33,7 +33,8 @@ export function OrderChatPanel({ order, compact }: OrderChatPanelProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [text, setText] = useState("");
   const [sendError, setSendError] = useState("");
-  const [sending, setSending] = useState(false);
+  const [sendingText, setSendingText] = useState(false);
+  const [sendingPhoto, setSendingPhoto] = useState(false);
   const [expanded, setExpanded] = useState(!compact);
   const [lastReadAt, setLastReadAt] = useState(0);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -108,9 +109,9 @@ export function OrderChatPanel({ order, compact }: OrderChatPanelProps) {
 
   async function handleSend(e: React.FormEvent) {
     e.preventDefault();
-    if (!text.trim() || !senderId || !chatActive) return;
+    if (!text.trim() || !senderId || !chatActive || sendingText) return;
     setSendError("");
-    setSending(true);
+    setSendingText(true);
     try {
       await sendChatMessage(order.id, senderId, senderName, text);
       notifyOrderEvent(order.id, "chat", text);
@@ -119,14 +120,14 @@ export function OrderChatPanel({ order, compact }: OrderChatPanelProps) {
     } catch {
       setSendError("Could not send. Try again.");
     } finally {
-      setSending(false);
+      setSendingText(false);
     }
   }
 
   async function handlePhoto(file: File | null) {
-    if (!file || !senderId || !chatActive) return;
+    if (!file || !senderId || !chatActive || sendingPhoto) return;
     setSendError("");
-    setSending(true);
+    setSendingPhoto(true);
     try {
       await sendChatMedia({
         orderId: order.id,
@@ -143,7 +144,7 @@ export function OrderChatPanel({ order, compact }: OrderChatPanelProps) {
       const detail = err instanceof Error ? err.message : "";
       setSendError(detail || "Could not send that photo.");
     } finally {
-      setSending(false);
+      setSendingPhoto(false);
     }
   }
 
@@ -257,24 +258,25 @@ export function OrderChatPanel({ order, compact }: OrderChatPanelProps) {
           />
           <button
             type="button"
-            disabled={sending}
+            disabled={sendingPhoto}
             onClick={() => fileRef.current?.click()}
             className="rounded-xl border border-gray-200 px-2.5 py-2 text-xs font-semibold text-gray-700 disabled:opacity-50"
           >
-            Photo
+            {sendingPhoto ? "…" : "Photo"}
           </button>
           <input
             value={text}
             onChange={(e) => setText(e.target.value)}
             placeholder={`Message ${otherParty}…`}
-            className="flex-1 rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-fusion-red focus:outline-none"
+            disabled={sendingText}
+            className="flex-1 rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-fusion-red focus:outline-none disabled:opacity-60"
           />
           <button
             type="submit"
-            disabled={sending || !text.trim()}
+            disabled={sendingText || !text.trim()}
             className="rounded-xl bg-fusion-red px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
           >
-            Send
+            {sendingText ? "…" : "Send"}
           </button>
         </div>
       </form>

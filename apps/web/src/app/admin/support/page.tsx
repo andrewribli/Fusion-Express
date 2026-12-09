@@ -10,6 +10,7 @@ import { useUser } from "@/context/UserContext";
 import {
   fetchDirectThreads,
   markThreadRead,
+  sendDirectMedia,
   sendDirectMessage,
   subscribeDirectMessages,
   type DirectMessage,
@@ -33,10 +34,12 @@ export default function AdminSupportPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [messages, setMessages] = useState<DirectMessage[]>([]);
   const [text, setText] = useState("");
-  const [sending, setSending] = useState(false);
+  const [sendingText, setSendingText] = useState(false);
+  const [sendingPhoto, setSendingPhoto] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -86,8 +89,8 @@ export default function AdminSupportPage() {
 
   async function reply(event: React.FormEvent) {
     event.preventDefault();
-    if (!user?.uid || !selectedId || !text.trim()) return;
-    setSending(true);
+    if (!user?.uid || !selectedId || !text.trim() || sendingText) return;
+    setSendingText(true);
     setError("");
     try {
       await sendDirectMessage({
@@ -100,7 +103,27 @@ export default function AdminSupportPage() {
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not send.");
     } finally {
-      setSending(false);
+      setSendingText(false);
+    }
+  }
+
+  async function sendPhoto(file: File | null) {
+    if (!file || !user?.uid || !selectedId || sendingPhoto) return;
+    setSendingPhoto(true);
+    setError("");
+    try {
+      await sendDirectMedia({
+        userId: selectedId,
+        senderId: user.uid,
+        file,
+        fileName: file.name || "support.jpg",
+        contentType: file.type || "image/jpeg",
+      });
+      setThreads(await fetchDirectThreads());
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not send photo.");
+    } finally {
+      setSendingPhoto(false);
     }
   }
 
@@ -200,9 +223,19 @@ export default function AdminSupportPage() {
                                   : "bg-white text-gray-900 shadow-sm"
                               }`}
                             >
-                              <p className="whitespace-pre-wrap break-words">
-                                {msg.message}
-                              </p>
+                              {msg.imageUrl ? (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img
+                                  src={msg.imageUrl}
+                                  alt=""
+                                  className="mb-1 max-h-48 rounded-xl object-cover"
+                                />
+                              ) : null}
+                              {msg.message && msg.message !== "Photo" ? (
+                                <p className="whitespace-pre-wrap break-words">
+                                  {msg.message}
+                                </p>
+                              ) : null}
                             </div>
                           </div>
                         );
@@ -214,17 +247,36 @@ export default function AdminSupportPage() {
                       className="flex gap-2 border-t border-gray-100 p-3"
                     >
                       <input
+                        ref={fileRef}
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          void sendPhoto(e.target.files?.[0] ?? null);
+                          e.target.value = "";
+                        }}
+                      />
+                      <button
+                        type="button"
+                        disabled={sendingPhoto}
+                        onClick={() => fileRef.current?.click()}
+                        className="rounded-full border border-gray-200 px-3 py-2 text-sm font-semibold text-gray-700 disabled:opacity-50"
+                      >
+                        {sendingPhoto ? "…" : "Photo"}
+                      </button>
+                      <input
                         value={text}
                         onChange={(e) => setText(e.target.value)}
                         placeholder="Reply as admin…"
-                        className="min-w-0 flex-1 rounded-full border border-gray-200 px-3 py-2 text-sm focus:border-[#ED1C24] focus:outline-none"
+                        disabled={sendingText}
+                        className="min-w-0 flex-1 rounded-full border border-gray-200 px-3 py-2 text-sm focus:border-[#ED1C24] focus:outline-none disabled:opacity-60"
                       />
                       <button
                         type="submit"
-                        disabled={sending || !text.trim()}
+                        disabled={sendingText || !text.trim()}
                         className="rounded-full bg-[#ED1C24] px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
                       >
-                        Send
+                        {sendingText ? "…" : "Send"}
                       </button>
                     </form>
                   </>

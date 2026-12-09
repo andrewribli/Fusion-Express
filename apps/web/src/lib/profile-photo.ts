@@ -1,4 +1,5 @@
 import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
+import { storagePath } from "@fusion-express/shared/app-env";
 import { getFirebaseStorage } from "@/lib/firebase";
 
 export function resolveProfilePhoto(user: {
@@ -40,7 +41,10 @@ export async function compressAvatar(file: Blob): Promise<Blob> {
 
 export async function uploadAvatar(uid: string, file: Blob): Promise<string> {
   const blob = await compressAvatar(file);
-  const storageRef = ref(getFirebaseStorage(), `avatars/${uid}/avatar.jpg`);
+  const storageRef = ref(
+    getFirebaseStorage(),
+    storagePath(`avatars/${uid}/avatar.jpg`),
+  );
   await uploadBytes(storageRef, blob, { contentType: "image/jpeg" });
   return getDownloadURL(storageRef);
 }

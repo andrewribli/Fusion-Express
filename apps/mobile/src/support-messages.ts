@@ -13,8 +13,18 @@ import {
   where,
   type Unsubscribe,
 } from "firebase/firestore";
-import { collectionName } from "@fusion-express/shared/app-env";
-import { getDb, isFirebaseConfigured } from "@fusion-express/shared/firebase";
+import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
+import {
+  adminChatMediaStoragePath,
+  describeStorageError,
+  resolveImageContentType,
+} from "@fusion-express/shared";
+import { collectionName, storagePath } from "@fusion-express/shared/app-env";
+import {
+  getDb,
+  getFirebaseStorage,
+  isFirebaseConfigured,
+} from "@fusion-express/shared/firebase";
 import { notifySupportMessage } from "./notify-push";
 
 export type SupportMessage = {
@@ -22,6 +32,7 @@ export type SupportMessage = {
   userId: string;
   senderId: string;
   message: string;
+  imageUrl?: string;
   createdAt: Date;
   read: boolean;
 };
@@ -40,11 +51,16 @@ function col() {
 
 function parse(id: string, data: Record<string, unknown>): SupportMessage {
   const ts = data.createdAt;
+  const imageUrl =
+    typeof data.imageUrl === "string" && /^https?:\/\//i.test(data.imageUrl)
+      ? data.imageUrl
+      : undefined;
   return {
     id,
     userId: String(data.userId ?? ""),
     senderId: String(data.senderId ?? ""),
     message: String(data.message ?? ""),
+    imageUrl,
     read: Boolean(data.read),
     createdAt:
       ts && typeof ts === "object" && "toDate" in ts
@@ -70,6 +86,38 @@ export async function sendSupportMessage(opts: {
     read: false,
   });
   notifySupportMessage(opts.userId, trimmed);
+}
+
+export async function sendSupportMedia(opts: {
+  userId: string;
+  senderId: string;
+  file: Blob;
+  fileName: string;
+  contentType?: string;
+}): Promise<void> {
+  if (!isFirebaseConfigured()) throw new Error("Firebase is not configured");
+  const contentType = resolveImageContentType(opts.file, opts.contentType);
+  try {
+    const storageRef = ref(
+      getFirebaseStorage(),
+      storagePath(adminChatMediaStoragePath(opts.userId, opts.fileName)),
+    );
+    await uploadBytes(storageRef, opts.file, { contentType });
+    const imageUrl = await getDownloadURL(storageRef);
+    await addDoc(collection(getDb(), col()), {
+      userId: opts.userId,
+      senderId: opts.senderId,
+      message: "Photo",
+      imageUrl,
+      createdAt: Timestamp.now(),
+      read: false,
+    });
+    notifySupportMessage(opts.userId, "Sent a photo");
+  } catch (err) {
+    throw new Error(
+      describeStorageError(err, "Could not send that photo. Try again."),
+    );
+  }
 }
 
 export function subscribeSupportMessages(
