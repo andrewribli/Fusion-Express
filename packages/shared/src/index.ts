@@ -13,6 +13,7 @@ export * from "./types";
 export * from "./roles";
 export * from "./pricing";
 export * from "./constants";
+export * from "./storage-upload";
 export * from "./custom-item";
 export * from "./locations";
 export * from "./firebase";

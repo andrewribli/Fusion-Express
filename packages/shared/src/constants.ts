@@ -30,7 +30,11 @@ export function formatEta(date: Date): string {
 /** Runner↔customer chat stays open this long after delivery. */
 export const CHAT_AFTER_DELIVERY_MS = 8 * 60 * 60 * 1000;
 
-/** Storage object path for an order chat image/video upload. */
+/**
+ * Storage object path for an order chat image/video upload.
+ * Flat 2-segment path: chats/{orderId}/{file} — storage.rules allows this
+ * and the alternate chats/{orderId}/{uploadId}/{file}.
+ */
 export function chatMediaStoragePath(
   orderId: string,
   fileName: string,

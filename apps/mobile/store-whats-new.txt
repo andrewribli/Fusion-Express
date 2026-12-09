@@ -1,5 +1,4 @@
-• Runner earn HK$15 / $18 / $20 by college distance — push shows earn, Fusion/canteen, and address
-• App users no longer get order spam email (push covers it); auth emails unchanged
-• TestFlight builds stamp sandbox orders — only Andrew Ribli accounts get TF email/push
-• Cancelling an order quietly clears the pending “new order” buzz for other runners
-• Profile: Disable notifications toggle — skips push + order emails when off
+• Fixes chat / receipt / lobby photo uploads blocked by Storage permissions
+• Keyboard no longer covers cart, profile, and form inputs
+• Runner earn HK$15 / $18 / $20 by college distance — push shows earn and address
+• Profile: Disable notifications toggle

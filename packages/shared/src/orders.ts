@@ -51,6 +51,10 @@ import {
   type UpdateData,
 } from "firebase/firestore";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
+import {
+  describeStorageError,
+  resolveImageContentType,
+} from "./storage-upload";
 
 const ORDERS_COLLECTION = collectionName("orders");
 
@@ -1144,11 +1148,16 @@ export async function uploadDeliveryPhoto(
       getFirebaseStorage(),
       storagePath(`delivery-proofs/${orderId}/${Date.now()}-${name}`),
     );
-    await uploadBytes(storageRef, file);
+    // RN camera blobs often have an empty type; Storage rules require image/*.
+    await uploadBytes(storageRef, file, {
+      contentType: resolveImageContentType(file),
+    });
     return await getDownloadURL(storageRef);
   } catch (err) {
     console.error("uploadDeliveryPhoto failed", err);
-    throw new Error("Lobby photo upload failed. Please try again.");
+    throw new Error(
+      describeStorageError(err, "Lobby photo upload failed. Please try again."),
+    );
   }
 }
 
@@ -1502,11 +1511,15 @@ export async function uploadReceiptPhoto(
       getFirebaseStorage(),
       storagePath(`receipts/${orderId}/${Date.now()}-${name}`),
     );
-    await uploadBytes(storageRef, file);
+    await uploadBytes(storageRef, file, {
+      contentType: resolveImageContentType(file),
+    });
     return await getDownloadURL(storageRef);
   } catch (err) {
     console.error("uploadReceiptPhoto failed", err);
-    throw new Error("Receipt upload failed. Please try again.");
+    throw new Error(
+      describeStorageError(err, "Receipt upload failed. Please try again."),
+    );
   }
 }
 
@@ -1559,11 +1572,18 @@ export async function uploadBankStatementPhoto(
       getFirebaseStorage(),
       storagePath(`bank-statements/${orderId}/${Date.now()}-${name}`),
     );
-    await uploadBytes(storageRef, file);
+    await uploadBytes(storageRef, file, {
+      contentType: resolveImageContentType(file),
+    });
     return await getDownloadURL(storageRef);
   } catch (err) {
     console.error("uploadBankStatementPhoto failed", err);
-    throw new Error("Bank statement upload failed. Please try again.");
+    throw new Error(
+      describeStorageError(
+        err,
+        "Bank statement upload failed. Please try again.",
+      ),
+    );
   }
 }
 
@@ -1726,12 +1746,14 @@ export async function uploadRunnerPayoutProof(
       storagePath(`runner-payout-proofs/${orderId}/${Date.now()}-${name}`),
     );
     await uploadBytes(storageRef, file, {
-      contentType: file.type || undefined,
+      contentType: resolveImageContentType(file),
     });
     return await getDownloadURL(storageRef);
   } catch (err) {
     console.error("uploadRunnerPayoutProof failed", err);
-    throw new Error("Payout proof upload failed. Please try again.");
+    throw new Error(
+      describeStorageError(err, "Payout proof upload failed. Please try again."),
+    );
   }
 }
 

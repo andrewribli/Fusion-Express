@@ -1,5 +1,9 @@
 import type { ChatMessage } from "@/lib/types";
 import { chatMediaStoragePath, collectionName } from "@/lib/constants";
+import {
+  describeStorageError,
+  resolveImageContentType,
+} from "@fusion-express/shared";
 import { storagePath } from "@fusion-express/shared/app-env";
 import { getDb, getFirebaseStorage, isFirebaseConfigured } from "@/lib/firebase";
 import {
@@ -94,25 +98,32 @@ export async function sendChatMedia(opts: {
   mediaType: "image" | "video";
 }): Promise<void> {
   if (!isFirebaseConfigured()) throw new Error("Chat requires Firebase.");
-  const storageRef = ref(
-    getFirebaseStorage(),
-    storagePath(chatMediaStoragePath(opts.orderId, opts.fileName)),
-  );
-  await uploadBytes(storageRef, opts.file, { contentType: opts.contentType });
-  const imageUrl = await getDownloadURL(storageRef);
-  const now = new Date();
-  await addDoc(
-    collection(getDb(), collectionName("chats"), opts.orderId, "messages"),
-    {
-      orderId: opts.orderId,
-      senderId: opts.senderId,
-      senderName: opts.senderName,
-      message: opts.mediaType === "video" ? "Video" : "Photo",
-      imageUrl,
-      mediaType: opts.mediaType,
-      timestamp: Timestamp.fromDate(now),
-    },
-  );
+  const contentType = resolveImageContentType(opts.file, opts.contentType);
+  try {
+    const storageRef = ref(
+      getFirebaseStorage(),
+      storagePath(chatMediaStoragePath(opts.orderId, opts.fileName)),
+    );
+    await uploadBytes(storageRef, opts.file, { contentType });
+    const imageUrl = await getDownloadURL(storageRef);
+    const now = new Date();
+    await addDoc(
+      collection(getDb(), collectionName("chats"), opts.orderId, "messages"),
+      {
+        orderId: opts.orderId,
+        senderId: opts.senderId,
+        senderName: opts.senderName,
+        message: opts.mediaType === "video" ? "Video" : "Photo",
+        imageUrl,
+        mediaType: opts.mediaType,
+        timestamp: Timestamp.fromDate(now),
+      },
+    );
+  } catch (err) {
+    throw new Error(
+      describeStorageError(err, "Could not send that photo. Try again."),
+    );
+  }
 }
 
 export async function fetchChatMessages(

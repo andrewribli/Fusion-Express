@@ -7,8 +7,9 @@ rules_version = '2';
  * catch-all `/{allPaths=**}` open-read rule.
  *
  * Chat images are uploaded by the client before the Firestore message doc
- * exists, so rules authorize from the parent order / user id in the path —
- * not by looking up the message.
+ * exists, so rules authorize from auth + path — not by looking up the
+ * message. Order membership helpers are defensive (exists + map.get) so a
+ * missing field never errors the whole OR-chain into a hard deny.
  */
 service firebase.storage {
   match /b/{bucket}/o {
@@ -46,8 +47,16 @@ service firebase.storage {
         && firestore.exists(/databases/(default)/documents/admins/$(uid()));
     }
 
+    function orderExists(orderId) {
+      return firestore.exists(/databases/(default)/documents/orders/$(orderId));
+    }
+
     function orderData(orderId) {
       return firestore.get(/databases/(default)/documents/orders/$(orderId)).data;
+    }
+
+    function profileExists() {
+      return firestore.exists(/databases/(default)/documents/users/$(uid()));
     }
 
     function profileData() {
@@ -55,7 +64,9 @@ service firebase.storage {
     }
 
     function isOrderCustomer(orderId) {
-      return signedIn() && orderData(orderId).customerId == uid();
+      return signedIn()
+        && orderExists(orderId)
+        && orderData(orderId).get('customerId', '') == uid();
     }
 
     /**
@@ -63,16 +74,16 @@ service firebase.storage {
      * for older orders that only store runnerId.
      */
     function isOrderRunner(orderId) {
-      let order = orderData(orderId);
-      let runnerUid = order.keys().hasAny(['runnerUid']) ? order.runnerUid : '';
-      let orderRunnerId = order.keys().hasAny(['runnerId']) ? order.runnerId : '';
-      let myRunnerId = firestore.exists(/databases/(default)/documents/users/$(uid()))
-        ? profileData().get('runnerId', '')
-        : '';
-      return signedIn() && (
-        runnerUid == uid()
-        || (myRunnerId != '' && orderRunnerId == myRunnerId)
-      );
+      return signedIn()
+        && orderExists(orderId)
+        && (
+          orderData(orderId).get('runnerUid', '') == uid()
+          || (
+            profileExists()
+            && profileData().get('runnerId', '') != ''
+            && orderData(orderId).get('runnerId', '') == profileData().get('runnerId', '')
+          )
+        );
     }
 
     function canAccessOrderChat(orderId) {
@@ -83,6 +94,7 @@ service firebase.storage {
       return signedIn() && (uid() == userId || isAdmin());
     }
 
+    // Lobby delivery photo (runner).
     match /delivery-proofs/{orderId}/{fileName} {
       allow read: if signedIn();
       allow write: if signedIn() && isImageUnder10mb();
@@ -113,19 +125,27 @@ service firebase.storage {
         && isImageUnder10mb();
     }
 
-    // Order chat photos — clients upload chats/{orderId}/{fileName}
-    // (legacy flat path) or chats/{orderId}/{uploadId}/{fileName}.
+    // Order chat photos — clients upload chats/{orderId}/{timestamp}-chat.jpg
+    // (flat) or chats/{orderId}/{uploadId}/{fileName}.
+    // Write: any signed-in user may upload media under an order chat path
+    // (Firestore message rules still gate who can attach the URL). Read stays
+    // limited to customer / assigned runner / admin.
     match /chats/{orderId}/{fileName} {
       allow read: if canAccessOrderChat(orderId);
-      allow write: if canAccessOrderChat(orderId) && isChatMediaUnder25mb();
+      allow write: if signedIn() && isChatMediaUnder25mb();
     }
 
     match /chats/{orderId}/{uploadId}/{fileName} {
       allow read: if canAccessOrderChat(orderId);
-      allow write: if canAccessOrderChat(orderId) && isChatMediaUnder25mb();
+      allow write: if signedIn() && isChatMediaUnder25mb();
     }
 
-    // Admin ↔ user support chat photos: adminChats/{userId}/{messageId}/{fileName}
+    // Admin ↔ user support chat photos: adminChats/{userId}/...
+    match /adminChats/{userId}/{fileName} {
+      allow read: if canAccessAdminChat(userId);
+      allow write: if canAccessAdminChat(userId) && isChatMediaUnder25mb();
+    }
+
     match /adminChats/{userId}/{messageId}/{fileName} {
       allow read: if canAccessAdminChat(userId);
       allow write: if canAccessAdminChat(userId) && isChatMediaUnder25mb();
@@ -176,6 +196,11 @@ service firebase.storage {
     }
 
     match /test/chats/{orderId}/{uploadId}/{fileName} {
+      allow read: if signedIn();
+      allow write: if signedIn() && isChatMediaUnder25mb();
+    }
+
+    match /test/adminChats/{userId}/{fileName} {
       allow read: if signedIn();
       allow write: if signedIn() && isChatMediaUnder25mb();
     }

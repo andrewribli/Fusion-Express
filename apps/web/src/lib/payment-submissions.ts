@@ -13,6 +13,7 @@ import {
   doc,
 } from "firebase/firestore";
 import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
+import { resolveImageContentType } from "@fusion-express/shared";
 import { collectionName, storagePath } from "@/lib/constants";
 import { getDb, getFirebaseStorage, isFirebaseConfigured } from "@/lib/firebase";
 
@@ -70,7 +71,9 @@ export async function uploadPaymentScreenshot(
     getFirebaseStorage(),
     storagePath(`payment-submissions/${userId}/${orderId}/${Date.now()}-${name}`),
   );
-  await uploadBytes(storageRef, file);
+  await uploadBytes(storageRef, file, {
+    contentType: resolveImageContentType(file),
+  });
   return getDownloadURL(storageRef);
 }
 
