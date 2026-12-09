@@ -49,7 +49,8 @@ export default function OrderChatScreen() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [text, setText] = useState("");
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [sendingText, setSendingText] = useState(false);
+  const [sendingPhoto, setSendingPhoto] = useState(false);
   const [missing, setMissing] = useState(false);
   const [zoom, setZoom] = useState<string | null>(null);
   const scrollRef = useRef<ScrollView>(null);
@@ -104,8 +105,8 @@ export default function OrderChatScreen() {
   const subtitle = order ? orderChatSubtitle(order) : "";
 
   async function onPickMedia() {
-    if (!uid || !orderId) return;
-    setBusy(true);
+    if (!uid || !orderId || sendingPhoto) return;
+    setSendingPhoto(true);
     setError("");
     try {
       const photo = await captureChatPhoto();
@@ -124,19 +125,15 @@ export default function OrderChatScreen() {
     } catch (err) {
       console.warn("[chat] photo upload failed", err);
       const detail = err instanceof Error ? err.message : "";
-      setError(
-        detail
-          ? `Could not send that photo. ${detail}`
-          : "Could not send that photo. Try again.",
-      );
+      setError(detail || "Could not send that photo. Try again.");
     } finally {
-      setBusy(false);
+      setSendingPhoto(false);
     }
   }
 
   async function onSend() {
-    if (!text.trim() || !uid || !orderId) return;
-    setBusy(true);
+    if (!text.trim() || !uid || !orderId || sendingText) return;
+    setSendingText(true);
     setError("");
     try {
       await sendChatMessage(
@@ -150,7 +147,7 @@ export default function OrderChatScreen() {
     } catch {
       setError("Could not send. Try again.");
     } finally {
-      setBusy(false);
+      setSendingText(false);
     }
   }
 
@@ -309,11 +306,15 @@ export default function OrderChatScreen() {
           <View className="flex-row items-end gap-2 px-3 py-2">
             <Pressable
               accessibilityLabel="Send a photo from camera or library"
-              disabled={busy}
+              disabled={sendingPhoto}
               onPress={() => void onPickMedia()}
               className="h-11 w-11 items-center justify-center"
             >
-              <Ionicons name="image-outline" size={24} color="#ED1C24" />
+              <Ionicons
+                name="image-outline"
+                size={24}
+                color={sendingPhoto ? "#9CA3AF" : "#ED1C24"}
+              />
             </Pressable>
             <TextInput
               className="max-h-28 min-h-[44px] flex-1 rounded-2xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900"
@@ -321,18 +322,18 @@ export default function OrderChatScreen() {
               placeholderTextColor="#9CA3AF"
               value={text}
               onChangeText={setText}
-              editable={!busy}
+              editable={!sendingText}
               multiline
             />
             <Pressable
               className={`h-11 items-center justify-center rounded-full px-4 ${
-                busy || !text.trim() ? "bg-gray-300" : "bg-fusion"
+                sendingText || !text.trim() ? "bg-gray-300" : "bg-fusion"
               }`}
-              disabled={busy || !text.trim()}
+              disabled={sendingText || !text.trim()}
               onPress={() => void onSend()}
             >
               <Text className="text-sm font-bold text-white">
-                {busy ? "…" : "Send"}
+                {sendingText ? "…" : "Send"}
               </Text>
             </Pressable>
           </View>
