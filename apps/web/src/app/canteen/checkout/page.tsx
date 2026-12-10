@@ -131,7 +131,7 @@ export default function CanteenCheckoutPage() {
     return (
       <AppShell>
         <LakersWallpaper>
-          <AppHeader showBack backHref="/canteen/cart" title="Canteen checkout" />
+          <AppHeader showBack backHref="/canteen/cart" title="GraceEats checkout" />
           <main className="mx-auto max-w-[480px] px-4 py-8">
             <div className="rounded-2xl border border-emerald-400/40 bg-emerald-950/50 px-5 py-6 text-center">
               <h1 className="text-lg font-bold text-emerald-100">
@@ -139,7 +139,7 @@ export default function CanteenCheckoutPage() {
               </h1>
               <p className="mt-2 text-sm text-emerald-100/80">
                 Guest checkout is closed. Sign in with your university email to
-                finish this canteen order.
+                finish this GraceEats order.
               </p>
               <Link
                 href="/login?next=/canteen/checkout"
@@ -167,18 +167,18 @@ export default function CanteenCheckoutPage() {
     return (
       <AppShell>
         <LakersWallpaper>
-          <AppHeader showBack backHref="/canteen" title="Canteen checkout" />
+          <AppHeader showBack backHref="/canteen" title="GraceEats checkout" />
           <main className="mx-auto max-w-[480px] px-4 py-8 text-center">
             <p className="text-sm text-white/80">
-              Your canteen cart is empty.
+              Your GraceEats cart is empty.
             </p>
             <Link href="/canteen" className="mt-4 inline-block text-emerald-400 underline">
-              Browse canteens
+              Browse GraceEats
             </Link>
             <p className="mt-6 text-xs text-white/50">
-              Fusion grocery checkout is separate —{" "}
+              Graceries checkout is separate —{" "}
               <Link href="/fusion" className="underline">
-                shop Fusion
+                shop Graceries
               </Link>
               .
             </p>
@@ -191,11 +191,11 @@ export default function CanteenCheckoutPage() {
   return (
     <AppShell>
       <LakersWallpaper>
-        <AppHeader showBack backHref="/canteen/cart" title="Canteen checkout" />
+        <AppHeader showBack backHref="/canteen/cart" title="GraceEats checkout" />
         <main className="mx-auto max-w-[480px] px-4 py-4 pb-44 md:pb-8">
           <div className="mb-4 rounded-xl border border-emerald-400/40 bg-emerald-950/40 px-4 py-3 text-sm text-emerald-100">
-            Canteen order
-            {canteenName ? ` · ${canteenName}` : ""}. Fusion groceries use a
+            GraceEats order
+            {canteenName ? ` · ${canteenName}` : ""}. Graceries use a
             different cart and checkout.
           </div>
           {placeError && (

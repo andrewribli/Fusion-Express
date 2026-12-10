@@ -137,8 +137,8 @@ export default function CanteenMenuScreen() {
     if (!restaurant) return;
     if (isGroceryCart(items)) {
       Alert.alert(
-        "Replace grocery cart?",
-        "Your cart has Fusion groceries. Clear it to order from this canteen?",
+        "Replace Graceries cart?",
+        "Your cart has Graceries. Clear it to order from this GraceEats venue?",
         [
           { text: "Cancel", style: "cancel" },
           {
@@ -158,8 +158,8 @@ export default function CanteenMenuScreen() {
       const prefix = `canteen:${restaurant.id}:`;
       if (existing && !existing.startsWith(prefix)) {
         Alert.alert(
-          "One canteen at a time",
-          "Clear your cart to order from a different canteen?",
+          "One GraceEats venue at a time",
+          "Clear your cart to order from a different GraceEats venue?",
           [
             { text: "Cancel", style: "cancel" },
             {
@@ -181,7 +181,7 @@ export default function CanteenMenuScreen() {
   function tryAdd(dish: (typeof dishes)[number]) {
     if (!restaurant) return;
     if (!open) {
-      Alert.alert("Canteen closed", closedMessage);
+      Alert.alert("GraceEats closed", closedMessage);
       return;
     }
     if (dish.optionGroups?.length) {
@@ -200,7 +200,7 @@ export default function CanteenMenuScreen() {
   if (!restaurant) {
     return (
       <View style={styles.page}>
-        <Text style={styles.empty}>Canteen not found.</Text>
+        <Text style={styles.empty}>GraceEats venue not found.</Text>
         <Pressable onPress={() => navigation.goBack()}>
           <Text style={styles.link}>Go back</Text>
         </Pressable>
@@ -397,7 +397,7 @@ export default function CanteenMenuScreen() {
           style={[styles.orderBar, !open && styles.orderBarDisabled]}
           onPress={() => {
             if (!open) {
-              Alert.alert("Canteen closed", closedMessage);
+              Alert.alert("GraceEats closed", closedMessage);
               return;
             }
             navigation.navigate("Cart");
@@ -406,7 +406,7 @@ export default function CanteenMenuScreen() {
           <Text style={styles.orderBarText}>
             {open
               ? `View cart · ${itemCount} item${itemCount === 1 ? "" : "s"}`
-              : "Canteen closed — checkout paused"}
+              : "GraceEats closed — checkout paused"}
           </Text>
         </Pressable>
       ) : null}

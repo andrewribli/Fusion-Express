@@ -82,7 +82,7 @@ export function CanteenDeliveryFlow({
         <div className="px-4 pt-4">
           <div className="flex items-center justify-between gap-3">
             <p className="text-sm font-semibold text-[#f5f5f5]">
-              Canteen · Step {step + 1} of 2
+              GraceEats · Step {step + 1} of 2
             </p>
             <button
               type="button"

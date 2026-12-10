@@ -58,7 +58,7 @@ export function CityUChannelSelector() {
           What do you want delivered?
         </h1>
         <p className="mt-3 max-w-xl text-sm leading-relaxed text-zinc-400 sm:text-base">
-          Groceries from Taste at Festival Walk, or hot food from CityU
+          Graceries from Taste at Festival Walk, or GraceEats from CityU
           canteens — both drop at your hall lobby.
         </p>
 
@@ -76,11 +76,11 @@ export function CityUChannelSelector() {
             </p>
             <h2 className="mt-2 text-2xl font-bold">{supermarket}</h2>
             <p className="mt-2 text-sm leading-relaxed text-zinc-400">
-              Browse Taste groceries at Festival Walk and get them to Halls
+              Browse Taste via Graceries at Festival Walk and get them to Halls
               1–12.
             </p>
             <span className="mt-6 inline-flex rounded-xl bg-[#ED1C24] px-4 py-2.5 text-sm font-bold text-white group-hover:bg-[#c9171e]">
-              Shop {supermarket}
+              Shop Graceries
             </span>
           </Link>
 
@@ -91,7 +91,7 @@ export function CityUChannelSelector() {
             <p className="text-xs font-semibold uppercase tracking-wide text-emerald-400">
               Campus food
             </p>
-            <h2 className="mt-2 text-2xl font-bold">CityU Canteens</h2>
+            <h2 className="mt-2 text-2xl font-bold">GraceEats</h2>
             <p className="mt-2 text-sm leading-relaxed text-zinc-400">
               Hot food from CityU canteens is on the way.
             </p>

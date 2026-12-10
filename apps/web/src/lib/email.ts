@@ -72,7 +72,7 @@ function brandedEmail(opts: {
           <tr>
             <td style="background:${ACCENT};padding:18px 24px;">
               <p style="margin:0;font-size:20px;font-weight:700;color:#ffffff;">GraceRun</p>
-              <p style="margin:4px 0 0;font-size:12px;color:#ffd6d9;">Groceries. Delivered with grace.</p>
+              <p style="margin:4px 0 0;font-size:12px;color:#ffd6d9;">Graceries. Delivered with grace.</p>
             </td>
           </tr>
           <tr>
@@ -550,7 +550,7 @@ export async function sendCanteenPickedUpEmail(opts: {
   orderId: string;
   canteenName: string;
 }): Promise<void> {
-  const canteenName = opts.canteenName.trim() || "the canteen";
+  const canteenName = opts.canteenName.trim() || "GraceEats";
   const message = `Your runner just picked up your order from ${canteenName}.`;
   const subject = "Your order has been picked up!";
   const trackUrl = orderTrackUrl(opts.orderId);
@@ -641,7 +641,7 @@ function brandedBroadcastEmail(opts: {
           <tr>
             <td style="background:${ACCENT};padding:18px 24px;">
               <p style="margin:0;font-size:20px;font-weight:700;color:#ffffff;">GraceRun</p>
-              <p style="margin:4px 0 0;font-size:12px;color:#ffd6d9;">Groceries. Delivered with grace.</p>
+              <p style="margin:4px 0 0;font-size:12px;color:#ffd6d9;">Graceries. Delivered with grace.</p>
             </td>
           </tr>
           <tr>

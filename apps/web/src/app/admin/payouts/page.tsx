@@ -315,7 +315,7 @@ export default function AdminPayoutsPage() {
                                 {fpsId || "Payment ID missing"}
                               </p>
                               <p className="mt-1 text-xs text-gray-500">
-                                Groceries ${spent} + delivery ${order.deliveryFee}
+                                Graceries ${spent} + delivery ${order.deliveryFee}
                                 {tips > 0 ? ` + tips $${tips}` : ""}
                               </p>
 

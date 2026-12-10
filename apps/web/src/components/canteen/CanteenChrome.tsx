@@ -9,7 +9,7 @@ import { useCart } from "@/context/CartContext";
 export function CanteenChrome({
   subtitle,
   backHref = "/canteen",
-  backLabel = "Canteens",
+  backLabel = "GraceEats",
 }: {
   subtitle?: string;
   backHref?: string;

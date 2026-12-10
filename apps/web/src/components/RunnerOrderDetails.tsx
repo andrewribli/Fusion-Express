@@ -113,7 +113,7 @@ export function RunnerOrderDetails({
 
       <section className="rounded-xl bg-amber-50 px-3 py-3">
         <h3 className="text-xs font-semibold uppercase tracking-wide text-amber-800">
-          {isCanteen ? "Canteen food total" : "Estimated grocery cost"}
+          {isCanteen ? "GraceEats food total" : "Estimated grocery cost"}
         </h3>
         <p className="mt-1 text-lg font-bold text-gray-900">${order.subtotal}</p>
         {order.discountApplied && (order.discountAmount ?? 0) > 0 && (

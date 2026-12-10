@@ -43,20 +43,19 @@ export default function CanteenCartPage() {
   return (
     <AppShell>
       <LakersWallpaper>
-        <AppHeader showBack backHref="/canteen" title="Canteen cart" />
+        <AppHeader showBack backHref="/canteen" title="GraceEats cart" />
         <main className="mx-auto max-w-[480px] px-4 py-4 pb-28">
           <p className="mb-3 rounded-xl border border-emerald-400/30 bg-emerald-950/30 px-3 py-2 text-xs text-emerald-100">
-            This cart is for campus canteens only. Fusion groceries stay in a
-            separate cart.
+            This cart is for GraceEats only. Graceries stay in a separate cart.
           </p>
           {items.length === 0 ? (
             <div className="rounded-2xl bg-white px-6 py-12 text-center shadow-sm">
-              <p className="text-sm text-gray-600">Canteen cart is empty.</p>
+              <p className="text-sm text-gray-600">GraceEats cart is empty.</p>
               <Link
                 href="/canteen"
                 className="mt-4 inline-block rounded-xl bg-emerald-500 px-6 py-3 text-sm font-semibold text-white"
               >
-                Browse canteens
+                Browse GraceEats
               </Link>
             </div>
           ) : (
@@ -141,8 +140,8 @@ export default function CanteenCartPage() {
                 className="mt-4 block w-full rounded-xl bg-emerald-500 py-4 text-center text-base font-semibold text-white disabled:opacity-60"
               >
                 {canteenOpen
-                  ? "Continue to canteen checkout"
-                  : "Canteen closed — checkout paused"}
+                  ? "Continue to GraceEats checkout"
+                  : "GraceEats closed — checkout paused"}
               </button>
               <button
                 type="button"
@@ -152,7 +151,7 @@ export default function CanteenCartPage() {
                 }}
                 className="mt-3 w-full rounded-xl border border-gray-300 py-3 text-sm font-semibold text-gray-700"
               >
-                Clear canteen cart
+                Clear GraceEats cart
               </button>
             </>
           )}

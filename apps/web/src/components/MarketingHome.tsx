@@ -49,7 +49,7 @@ export function MarketingHome() {
             GraceRun
           </p>
           <h1 className="mt-4 max-w-3xl text-4xl font-extrabold leading-[1.08] tracking-tight sm:text-5xl md:text-6xl">
-            Groceries and canteen food, delivered to your dorm lobby.
+            Graceries and GraceEats, delivered to your dorm lobby.
           </h1>
           <p className="mt-5 max-w-xl text-lg text-zinc-400 sm:text-xl">
             No hill. No queue. Just food.
@@ -78,7 +78,7 @@ export function MarketingHome() {
             {
               n: "1",
               title: "Pick your items",
-              body: "Shop Fusion or Taste groceries, or order from a campus canteen.",
+              body: "Shop Fusion or Taste via Graceries, or order campus food via GraceEats.",
               icon: (
                 <path
                   d="M4 7h16M6 7l1.5 11h9L18 7M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"
@@ -176,7 +176,7 @@ export function MarketingHome() {
         <div className="mt-8 grid gap-4 sm:grid-cols-2">
           <div className="rounded-3xl border border-white/10 bg-gradient-to-br from-[#1a1010] to-[#0f0f0f] p-6">
             <p className="text-xs font-semibold uppercase tracking-wide text-[#ED1C24]">
-              Groceries
+              Graceries
             </p>
             <h3 className="mt-2 text-xl font-bold">Fusion & Taste</h3>
             <p className="mt-2 text-sm leading-relaxed text-zinc-400">
@@ -185,7 +185,7 @@ export function MarketingHome() {
           </div>
           <div className="rounded-3xl border border-white/10 bg-gradient-to-br from-[#10141a] to-[#0f0f0f] p-6">
             <p className="text-xs font-semibold uppercase tracking-wide text-emerald-400">
-              Canteen
+              GraceEats
             </p>
             <h3 className="mt-2 text-xl font-bold">Campus food</h3>
             <p className="mt-2 text-sm leading-relaxed text-zinc-400">
@@ -237,7 +237,7 @@ export function MarketingHome() {
             },
             {
               q: "Is this available at my campus?",
-              a: "GraceRun serves CUHK (Fusion + canteens) and CityU (Taste). Pick your university when you sign up or at guest checkout.",
+              a: "GraceRun serves CUHK (Graceries + GraceEats) and CityU (Taste). Pick your university when you sign up or at guest checkout.",
             },
           ].map((item) => (
             <div key={item.q} className="border-b border-white/10 pb-6">

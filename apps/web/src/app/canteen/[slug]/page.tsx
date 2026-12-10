@@ -167,18 +167,18 @@ export default function CanteenSlugPage() {
   if (!restaurant) {
     return (
       <ShopLayout
-        deliveryLabel="Deliver to CUHK hall lobby · Canteen"
+        deliveryLabel="Deliver to CUHK hall lobby · GraceEats"
         searchProducts={[]}
         search={search}
         onSearchChange={setSearch}
         onSearchSelect={() => undefined}
         searchPlaceholder="Search canteen menu"
         sidebar={sidebar}
-        mobileSidebarTitle="Canteens"
+        mobileSidebarTitle="GraceEats"
         cartChannel="canteen"
       >
         <div className="rounded-2xl border border-gray-100 bg-white px-4 py-10 text-center shadow-sm">
-          <p className="text-sm text-gray-600">Canteen not found.</p>
+          <p className="text-sm text-gray-600">GraceEats venue not found.</p>
           <Link
             href="/canteen"
             className="mt-4 inline-block text-sm font-semibold text-[#ED1C24]"
@@ -200,7 +200,7 @@ export default function CanteenSlugPage() {
       onSearchSelect={() => undefined}
       searchPlaceholder="Search food item"
       sidebar={sidebar}
-      mobileSidebarTitle="Canteens"
+      mobileSidebarTitle="GraceEats"
       cartChannel="canteen"
       hideTrackFab
       orderingEnabled={

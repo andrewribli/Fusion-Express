@@ -24,7 +24,7 @@ export function SiteFooter({
         </LegalLink>
       </nav>
       <p className={`mt-2 ${muted}`}>
-        GraceRun · Groceries. Delivered with grace.
+        GraceRun · Graceries. Delivered with grace.
       </p>
     </footer>
   );

@@ -35,7 +35,7 @@ export function OrderActionBar({
         >
           {orderingEnabled
             ? `Continue to checkout · $${subtotal + fee.deliveryFee + PLATFORM_FEE_HKD}`
-            : "Canteen closed — checkout paused"}
+            : "GraceEats closed — checkout paused"}
         </button>
       </div>
     </div>

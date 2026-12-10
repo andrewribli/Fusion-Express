@@ -27,7 +27,7 @@ const REFERRAL_OPTIONS: { id: ReferralSource; label: string }[] = [
   { id: "instagram", label: "Instagram" },
   { id: "friend", label: "Friend / Word of Mouth" },
   { id: "poster", label: "Campus Poster / Flyer" },
-  { id: "canteen", label: "Canteen Partnership" },
+  { id: "canteen", label: "GraceEats Partnership" },
   { id: "other", label: "Other" },
 ];
 

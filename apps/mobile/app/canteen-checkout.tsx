@@ -138,15 +138,15 @@ export default function CanteenCheckoutScreen() {
     setLoading(true);
     try {
       if (!pureCanteen || !restaurantId) {
-        throw new Error("This checkout is for canteen food only.");
+        throw new Error("This checkout is for GraceEats only.");
       }
       if (mixed) {
         throw new Error(
-          "Remove Fusion grocery items first — canteen and Fusion are separate checkouts.",
+          "Remove Graceries items first — GraceEats and Graceries are separate checkouts.",
         );
       }
       if (!canteenOpen) {
-        throw new Error(closedMessage || "This canteen is currently closed.");
+        throw new Error(closedMessage || "This GraceEats venue is currently closed.");
       }
       if (!customerName.trim()) throw new Error("Enter your full name");
       if (!college || !hall) throw new Error("Choose your college and hall");
@@ -221,23 +221,23 @@ export default function CanteenCheckoutScreen() {
     return (
       <Page>
         <ScreenHeader
-          title="Canteen checkout"
+          title="GraceEats checkout"
           onBack={() => navigation.goBack()}
         />
         <View className="px-4 py-6">
           <Card>
             <Text className="text-base font-bold text-gray-900">
               {mixed
-                ? "Mixed cart — Fusion + canteen"
-                : "No canteen items in this cart"}
+                ? "Mixed cart — Graceries + GraceEats"
+                : "No GraceEats items in this cart"}
             </Text>
             <Text className="mt-2 text-sm text-gray-600">
               {mixed
-                ? "Clear grocery items or check out Fusion separately. One order = one channel."
-                : "Canteen checkout is only for campus food. Shop Canteens, then come back here."}
+                ? "Clear Graceries items or check out Graceries separately. One order = one channel."
+                : "GraceEats checkout is only for campus food. Shop GraceEats, then come back here."}
             </Text>
             <PrimaryButton
-              label={mixed ? "Open Fusion checkout" : "Browse canteens"}
+              label={mixed ? "Open Graceries checkout" : "Browse GraceEats"}
               className="mt-4"
               onPress={() =>
                 mixed
@@ -259,7 +259,7 @@ export default function CanteenCheckoutScreen() {
   return (
     <Page>
       <ScreenHeader
-        title="Canteen checkout"
+        title="GraceEats checkout"
         onBack={() => navigation.goBack()}
       />
       <KeyboardAvoidingView
@@ -276,11 +276,11 @@ export default function CanteenCheckoutScreen() {
         >
           <Card className="mb-3 border-emerald-200 bg-emerald-50">
             <Text className="text-sm font-bold text-emerald-950">
-              {restaurant?.name ?? "Canteen"} order
+              {restaurant?.name ?? "GraceEats"} order
             </Text>
             <Text className="mt-1 text-xs text-emerald-900">
               Lobby delivery HK$15–$20 by college zone (this order HK$
-              {deliveryFee}). Fusion groceries use a separate checkout.
+              {deliveryFee}). Graceries use a separate checkout.
             </Text>
           </Card>
 
@@ -428,7 +428,7 @@ export default function CanteenCheckoutScreen() {
 
           <Card className="mt-3">
             <Text className="text-sm font-bold text-gray-900">
-              {restaurant?.shortName ?? "Canteen"}
+              {restaurant?.shortName ?? "GraceEats"}
             </Text>
             <Text className="mt-1 text-sm text-gray-600">
               {formatDeliveryAddress(college, hall)}
@@ -479,8 +479,8 @@ export default function CanteenCheckoutScreen() {
                 loading
                   ? "Placing…"
                   : canteenOpen
-                    ? "Place canteen order"
-                    : "Canteen closed — paused"
+                    ? "Place GraceEats order"
+                    : "GraceEats closed — paused"
               }
               busy={loading}
               className="mt-4"

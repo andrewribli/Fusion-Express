@@ -135,7 +135,7 @@ export default function CartScreen() {
         {items.length === 0 ? (
           <EmptyState
             title="Your cart is empty"
-            body="Add groceries or canteen dishes from the shop, then come back to check out."
+            body="Add Graceries or GraceEats dishes from the shop, then come back to check out."
             actionLabel="Browse shop"
             onAction={() => navigation.navigate("Tabs")}
           />
@@ -233,7 +233,7 @@ export default function CartScreen() {
             </Text>
             {canteen ? (
               <Text className="mt-2 text-sm text-gray-600">
-                Canteen delivery from HK${CANTEEN_DELIVERY_FEE} (zone at checkout)
+                GraceEats delivery from HK${CANTEEN_DELIVERY_FEE} (zone at checkout)
               </Text>
             ) : (
               <>
@@ -258,7 +258,7 @@ export default function CartScreen() {
             </Text>
             {overLimit ? (
               <Text className="mt-2 text-sm text-red-600">
-                Cart is over the ${MAX_ORDER_VALUE} grocery limit — remove items
+                Cart is over the ${MAX_ORDER_VALUE} Graceries limit — remove items
                 to continue.
               </Text>
             ) : null}
@@ -276,10 +276,10 @@ export default function CartScreen() {
           <PrimaryButton
             label={
               !canteenOpen
-                ? "Canteen closed — checkout paused"
+                ? "GraceEats closed — checkout paused"
                 : canteen
-                  ? "Canteen checkout"
-                  : "Fusion checkout"
+                  ? "GraceEats checkout"
+                  : "Graceries checkout"
             }
             disabled={overLimit || !canteenOpen}
             onPress={() =>

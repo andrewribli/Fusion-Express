@@ -172,7 +172,7 @@ export async function POST(request: Request) {
 
     const store =
       order.orderChannel === "canteen"
-        ? "the canteen"
+        ? "GraceEats"
         : supermarketForCampus(order.campus);
     for (const email of statusRecipients) {
       jobs.push(sendOrderStatusUpdate(email, order.id, status, store));

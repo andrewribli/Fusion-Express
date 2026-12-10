@@ -182,7 +182,7 @@ export function isServiceOpen(at = new Date()): boolean {
 export const WHY_GRACERUN = [
   {
     title: "Lobby delivery by students",
-    body: "A CUHK student brings Fusion groceries to your hall lobby — not a street pin outside campus.",
+    body: "A CUHK student brings Graceries to your hall lobby — not a street pin outside campus.",
   },
   {
     title: "A named runner you can rate",

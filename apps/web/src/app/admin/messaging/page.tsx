@@ -435,7 +435,7 @@ export default function AdminMessagingPage() {
                       <div className="bg-[#ED1C24] px-4 py-3">
                         <p className="text-base font-bold text-white">GraceRun</p>
                         <p className="text-xs text-[#ffd6d9]">
-                          Groceries. Delivered with grace.
+                          Graceries. Delivered with grace.
                         </p>
                       </div>
                       <div className="bg-white px-4 py-4">

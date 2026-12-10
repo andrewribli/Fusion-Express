@@ -123,7 +123,7 @@ export default function CheckoutScreen() {
     try {
       if (canteen || mixed) {
         throw new Error(
-          "Canteen items belong in Canteen checkout — Fusion checkout is groceries only.",
+          "GraceEats items belong in GraceEats checkout — Graceries checkout is groceries only.",
         );
       }
       if (overLimit) throw new Error(ORDER_LIMIT_MESSAGE);
@@ -205,23 +205,23 @@ export default function CheckoutScreen() {
     return (
       <Page>
         <ScreenHeader
-          title="Fusion checkout"
+          title="Graceries checkout"
           onBack={() => navigation.goBack()}
         />
         <View className="px-4 py-6">
           <Card>
             <Text className="text-base font-bold text-gray-900">
               {mixed
-                ? "Mixed cart — Fusion + canteen"
-                : "Canteen cart detected"}
+                ? "Mixed cart — Graceries + GraceEats"
+                : "GraceEats cart detected"}
             </Text>
             <Text className="mt-2 text-sm text-gray-600">
               {mixed
-                ? "Clear canteen items or check out canteen separately. One order = one channel."
-                : "Campus food uses Canteen checkout with a flat delivery fee."}
+                ? "Clear GraceEats items or check out GraceEats separately. One order = one channel."
+                : "Campus food uses GraceEats checkout with a flat delivery fee."}
             </Text>
             <PrimaryButton
-              label="Open Canteen checkout"
+              label="Open GraceEats checkout"
               className="mt-4"
               onPress={() => navigation.navigate("CanteenCheckout")}
             />
@@ -239,7 +239,7 @@ export default function CheckoutScreen() {
   return (
     <Page>
       <ScreenHeader
-        title="Fusion checkout"
+        title="Graceries checkout"
         onBack={() => navigation.goBack()}
       />
       <KeyboardAvoidingView
@@ -261,10 +261,10 @@ export default function CheckoutScreen() {
                   Cart is empty
                 </Text>
                 <Text className="mt-2 text-sm text-gray-600">
-                  Add Fusion groceries from Shop, then come back here.
+                  Add Graceries from Shop, then come back here.
                 </Text>
                 <PrimaryButton
-                  label="Browse Fusion"
+                  label="Browse Graceries"
                   className="mt-4"
                   onPress={() => navigation.navigate("Tabs", { screen: "Shop" })}
                 />
@@ -273,11 +273,11 @@ export default function CheckoutScreen() {
               <>
                 <Card className="mb-3 border-red-100 bg-red-50">
                   <Text className="text-sm font-bold text-red-950">
-                    Fusion grocery order
+                    Graceries order
                   </Text>
                   <Text className="mt-1 text-xs text-red-900">
                     Delivery fee by college distance zone (HK$15 / $18 / $20).
-                    Canteen food uses the same zone bands.
+                    GraceEats uses the same zone bands.
                   </Text>
                 </Card>
 

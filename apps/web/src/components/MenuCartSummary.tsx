@@ -40,7 +40,7 @@ export function MenuCartSummary({
           <h2 className="text-sm font-bold text-gray-900">Your cart</h2>
           <p className="text-xs text-gray-500">
             {itemCount} item{itemCount === 1 ? "" : "s"}
-            {channel === "canteen" ? " · Canteen" : ""}
+            {channel === "canteen" ? " · GraceEats" : ""}
           </p>
         </div>
 

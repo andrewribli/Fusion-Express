@@ -14,8 +14,8 @@ const geist = Geist({
 });
 
 export const metadata: Metadata = {
-  title: "GraceRun — Groceries. Delivered with grace.",
-  description: "Groceries. Delivered with grace. Order from Fusion supermarket to your CUHK dorm lobby.",
+  title: "GraceRun — Graceries. Delivered with grace.",
+  description: "Graceries. Delivered with grace. Order from Fusion supermarket to your CUHK dorm lobby.",
   icons: {
     icon: [
       { url: "/favicon.png?v=5", type: "image/png", sizes: "512x512" },

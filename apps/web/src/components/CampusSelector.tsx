@@ -60,7 +60,7 @@ export function CampusSelector() {
           What do you want delivered?
         </h1>
         <p className="mt-3 max-w-xl text-sm leading-relaxed text-zinc-400 sm:text-base">
-          Groceries from Fusion, or hot food from campus canteens — both drop at
+          Graceries from Fusion, or GraceEats from campus canteens — both drop at
           your dorm lobby. Same GraceRun runners, same pay-after-delivery flow.
         </p>
 
@@ -78,11 +78,11 @@ export function CampusSelector() {
             </p>
             <h2 className="mt-2 text-2xl font-bold">Fusion</h2>
             <p className="mt-2 text-sm leading-relaxed text-zinc-400">
-              Browse Fusion groceries and get them to your hall lobby. Pay the
-              exact receipt after delivery.
+              Browse Fusion via Graceries and get them to your hall lobby. Pay
+              the exact receipt after delivery.
             </p>
             <span className="mt-6 inline-flex rounded-xl bg-[#ED1C24] px-4 py-2.5 text-sm font-bold text-white group-hover:bg-[#c9171e]">
-              Shop Fusion
+              Shop Graceries
             </span>
           </Link>
 
@@ -97,13 +97,13 @@ export function CampusSelector() {
             <p className="text-xs font-semibold uppercase tracking-wide text-emerald-400">
               Campus food
             </p>
-            <h2 className="mt-2 text-2xl font-bold">Canteen</h2>
+            <h2 className="mt-2 text-2xl font-bold">GraceEats</h2>
             <p className="mt-2 text-sm leading-relaxed text-zinc-400">
               Benjamin Franklin, UC, and more — HK$15–$20 by zone, 10% college
               discount when your runner matches.
             </p>
             <span className="mt-6 inline-flex rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-bold text-white group-hover:bg-emerald-400">
-              Browse canteens
+              Browse GraceEats
             </span>
           </Link>
         </div>

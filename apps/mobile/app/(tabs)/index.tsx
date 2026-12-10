@@ -275,7 +275,7 @@ export default function HomeScreen() {
                 channel === "groceries" && styles.channelTextActive,
               ]}
             >
-              Groceries
+              Graceries
             </Text>
           </Pressable>
           <Pressable
@@ -291,7 +291,7 @@ export default function HomeScreen() {
                 channel === "canteens" && styles.channelTextActive,
               ]}
             >
-              Canteens
+              GraceEats
             </Text>
           </Pressable>
         </View>
@@ -498,7 +498,7 @@ export default function HomeScreen() {
                     Apply a voucher at checkout!
                   </Text>
                   <Text style={styles.promoBody}>
-                    Groceries from Fusion to your CUHK hall lobby. Pay nothing
+                    Graceries from Fusion to your CUHK hall lobby. Pay nothing
                     until after delivery.
                   </Text>
                 </View>

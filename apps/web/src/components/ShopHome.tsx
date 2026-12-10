@@ -450,7 +450,7 @@ export function ShopHome() {
                 📍
               </span>
               <span className="truncate text-gray-700">
-                Deliver to CUHK hall lobby · Fusion supermarket
+                Deliver to CUHK hall lobby · Graceries
               </span>
             </div>
 
@@ -612,7 +612,7 @@ export function ShopHome() {
                     Apply a voucher at checkout!
                   </h2>
                   <p className="mt-1 max-w-xl text-sm text-white/90">
-                    Groceries from Fusion to your CUHK hall lobby. Pay nothing
+                    Graceries from Fusion to your CUHK hall lobby. Pay nothing
                     until after delivery.
                   </p>
                 </section>

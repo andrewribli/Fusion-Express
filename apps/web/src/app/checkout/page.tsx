@@ -120,7 +120,7 @@ export default function CheckoutPage() {
     return (
       <AppShell>
         <LakersWallpaper>
-          <AppHeader showBack backHref="/cart" title="Fusion checkout" />
+          <AppHeader showBack backHref="/cart" title="Graceries checkout" />
           <main className="mx-auto max-w-[480px] px-4 py-8">
             <div className="rounded-2xl border border-lakers-gold/40 bg-lakers-navy/80 px-5 py-6 text-center">
               <h1 className="text-lg font-bold text-lakers-gold">

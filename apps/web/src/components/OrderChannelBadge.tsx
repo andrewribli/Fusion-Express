@@ -20,7 +20,7 @@ export function OrderChannelBadge({ order }: { order: Order }) {
   if (channel === "canteen") {
     return (
       <span className="inline-flex rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-900">
-        Canteen
+        GraceEats
       </span>
     );
   }

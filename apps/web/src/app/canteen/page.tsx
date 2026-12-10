@@ -190,7 +190,7 @@ export default function CanteenIndexPage() {
 
   return (
     <ShopLayout
-      deliveryLabel="Deliver to CUHK hall lobby · Canteen"
+      deliveryLabel="Deliver to CUHK hall lobby · GraceEats"
       searchProducts={searchProducts}
       search={search}
       onSearchChange={setSearch}
@@ -200,7 +200,7 @@ export default function CanteenIndexPage() {
       }}
       searchPlaceholder="Search food item"
       sidebar={sidebar}
-      mobileSidebarTitle="Canteens"
+      mobileSidebarTitle="GraceEats"
       cartChannel="canteen"
     >
       <div className="mb-5">
@@ -208,7 +208,7 @@ export default function CanteenIndexPage() {
           CUHK canteens
         </p>
         <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-gray-900">
-          GraceRun Canteen
+          GraceEats
         </h1>
         <p className="mt-2 max-w-xl text-sm leading-relaxed text-gray-600">
           Your canteen favorites, delivered to your dorm lobby. Flat delivery
