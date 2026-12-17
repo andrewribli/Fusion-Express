@@ -58,10 +58,10 @@ export const TERMS_SECTIONS: LegalSection[] = [
     id: "payment",
     title: "6. Payment and pricing",
     paragraphs: [
-      "Prices shown in the app are estimates based on our catalog. The runner pays Fusion at the till and uploads the receipt.",
-      "GraceRun reimburses the runner after delivery. You pay GraceRun the receipt total, delivery fee, and any tip via PayMe or FPS.",
-      "Customers agree to pay GraceRun back within 24 hours of delivery.",
-      "If the Fusion receipt total is lower than the app estimate, we refund the exact difference. If it is higher, we show the new total and you may approve it or cancel for a full refund of amounts already paid.",
+      "Prices shown in the app for Fusion groceries are estimates based on our catalog. Canteen menu prices are as listed.",
+      "You pay GraceRun at checkout (card / FPS / PayMe via Airwallex) for the estimated total including delivery and any tip. A runner can claim the order only after that payment clears.",
+      "The runner pays Fusion at the till and uploads the receipt. GraceRun reimburses the runner after delivery.",
+      "If the Fusion receipt total is lower than the checkout estimate, we refund the exact difference. If it is higher, we show the new total and you may approve a top-up or cancel for a full refund of amounts already paid (before purchase).",
     ],
   },
   {

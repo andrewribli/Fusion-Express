@@ -1,11 +1,12 @@
 import type { OrderStatus } from "@/lib/types";
 
 const STATUS_MESSAGES: Partial<Record<OrderStatus, string>> = {
-  pending: "Order placed. A runner can accept it now.",
-  paid: "Payment received. GraceRun will reimburse the runner.",
+  pending: "Order saved. Pay at checkout so a runner can claim it.",
+  paid: "Payment received. A runner can accept your order now.",
   accepted: "A runner has accepted your order!",
   purchased: "Your groceries have been paid for at Fusion and are on the way.",
-  delivered: "Delivered. Pay the receipt total with FPS or PayMe.",
+  delivered:
+    "Delivered. Checkout was prepaid — till variance is settled separately if needed.",
   runner_paid: "GraceRun reimbursed the runner.",
   completed: "Order complete. Thanks for using GraceRun.",
   customer_paid: "Thanks — you marked this order as paid.",
