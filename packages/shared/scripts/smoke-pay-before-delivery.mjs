@@ -324,6 +324,71 @@ assert(
     ) == null,
     "canteen prepaid skips grocery till variance",
   );
+
+  // Receipt save must recompose any stamped heavy-bag surcharge (not erase it).
+  const underWithBag = prepaidReceiptVarianceFields(
+    {
+      paymentReceived: true,
+      status: "purchased",
+      estimatedSubtotal: 100,
+      subtotal: 100,
+      deliveryFee: 10,
+      tip: 0,
+      heavyBagSurcharge: 5,
+      priceAdjustmentStatus: "pending_customer",
+      priceDifference: 5,
+    },
+    90,
+  );
+  assert(
+    underWithBag != null &&
+      underWithBag.priceAdjustmentStatus === "refund_pending" &&
+      underWithBag.refundAmount === 5 &&
+      underWithBag.priceDifference === -5,
+    "receipt under + existing heavy bag nets to smaller refund_pending",
+  );
+
+  const overWithBag = prepaidReceiptVarianceFields(
+    {
+      paymentReceived: true,
+      status: "accepted",
+      estimatedSubtotal: 100,
+      subtotal: 100,
+      deliveryFee: 10,
+      tip: 0,
+      heavyBagSurcharge: 5,
+      priceAdjustmentStatus: "pending_customer",
+      priceDifference: 5,
+    },
+    112,
+  );
+  assert(
+    overWithBag != null &&
+      overWithBag.priceAdjustmentStatus === "pending_customer" &&
+      overWithBag.priceDifference === 17,
+    "receipt over + existing heavy bag composes top-up (12+5)",
+  );
+
+  const matchWithBag = prepaidReceiptVarianceFields(
+    {
+      paymentReceived: true,
+      status: "purchased",
+      estimatedSubtotal: 100,
+      subtotal: 100,
+      deliveryFee: 10,
+      tip: 0,
+      heavyBagSurcharge: 5,
+      priceAdjustmentStatus: "pending_customer",
+      priceDifference: 5,
+    },
+    100,
+  );
+  assert(
+    matchWithBag != null &&
+      matchWithBag.priceAdjustmentStatus === "pending_customer" &&
+      matchWithBag.priceDifference === 5,
+    "receipt match keeps heavy-bag pending_customer top-up",
+  );
 }
 
 // Create payload always stamps estimatedSubtotal for later till variance.

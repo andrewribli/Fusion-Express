@@ -367,6 +367,7 @@ export function prepaidReceiptVarianceFields(
     subtotal: number;
     deliveryFee: number;
     tip?: number;
+    heavyBagSurcharge?: number;
     priceAdjustmentStatus?: PriceAdjustmentStatus;
   },
   receiptSubtotal: number,
@@ -396,6 +397,36 @@ export function prepaidReceiptVarianceFields(
     tip: order.tip ?? 0,
     paymentReceived: true,
   });
+  // Re-apply any stamped heavy-bag surcharge onto the till-only rails so a
+  // later receipt save cannot erase a prepaid heavy-bag top-up / netting.
+  const heavy = Math.max(0, Math.round(Number(order.heavyBagSurcharge ?? 0) || 0));
+  if (heavy > 0) {
+    const composed = prepaidHeavyBagAdjustmentFields(
+      {
+        paymentReceived: true,
+        priceAdjustmentStatus: adj.priceAdjustmentStatus,
+        priceDifference: adj.priceDifference,
+        refundAmount: adj.refundAmount,
+        heavyBagSurcharge: 0,
+      },
+      heavy,
+    );
+    return {
+      estimatedSubtotal,
+      actualSubtotal,
+      amountPaidByRunner: actualSubtotal,
+      finalTotal: actualSubtotal,
+      subtotal: adj.subtotal,
+      total: adj.total,
+      priceDifference: composed.priceDifference ?? adj.priceDifference,
+      priceAdjustmentStatus:
+        composed.priceAdjustmentStatus ?? adj.priceAdjustmentStatus,
+      refundAmount:
+        composed.refundAmount === null
+          ? undefined
+          : (composed.refundAmount ?? adj.refundAmount),
+    };
+  }
   return {
     estimatedSubtotal,
     actualSubtotal,
