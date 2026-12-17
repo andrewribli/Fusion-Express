@@ -128,7 +128,7 @@ jobs:
           grep -q 'function paymentCreateTest' firestore.rules
           grep -q 'function canUploadPaymentProof' storage.rules
           grep -q 'Create is unpaid checkout only' firestore.rules
-          grep -q "heavyBagSurcharge in [0, 5]" firestore.rules
+          grep -q 'heavyBagSurcharge in \[0, 5\]' firestore.rules
           grep -q 'Order first — leave submission pending' apps/web/src/app/admin/payments/page.tsx
           grep -q 'function prepaidRunnerGroceryOk' firestore.rules
           grep -q 'function prepaidCancelRefundAmountOk' firestore.rules
