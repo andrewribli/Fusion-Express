@@ -20,6 +20,7 @@ import { CustomerOrderHeading } from "@/components/CustomerOrderHeading";
 import {
   cancelAbandonedUnpaidCheckouts,
   cancelOrder,
+  describePrepaidRefundPending,
   fetchOrder,
   approvePriceIncrease,
 } from "@/lib/orders";
@@ -389,11 +390,7 @@ function TrackContent() {
 
             {order.priceAdjustmentStatus === "refund_pending" && (
               <p className="mt-3 rounded-xl bg-green-50 px-3 py-2 text-xs text-green-800">
-                {order.status === "cancelled"
-                  ? `Order cancelled. You will be refunded $${order.refundAmount} within 3–5 business days via card, PayMe, or FPS.`
-                  : order.discountApplied && (order.discountAmount ?? 0) > 0
-                    ? `College discount (−$${order.discountAmount}) applied after checkout. You will be refunded $${order.refundAmount} within 3–5 business days via card, PayMe, or FPS.`
-                    : `${supermarketForCampus(order.campus)} prices were $${Math.abs(order.priceDifference ?? 0)} lower than the app estimate. You will be refunded $${order.refundAmount} within 3–5 business days via card, PayMe, or FPS.`}
+                {describePrepaidRefundPending(order)}
               </p>
             )}
             {order.priceAdjustmentStatus === "refunded" && (

@@ -9,6 +9,7 @@ import { OrderChannelBadge } from "@/components/OrderChannelBadge";
 import { RequireAdmin } from "@/components/RequireAdmin";
 import { formatDeliveryAddress } from "@/data/cuhk-locations";
 import {
+  describePrepaidRefundPending,
   fetchOrdersNeedingRefund,
   fetchOrdersNeedingTopUp,
   markRefundComplete,
@@ -141,13 +142,9 @@ export default function AdminRefundsPage() {
                             {formatDeliveryAddress(order.college, order.hall)}
                           </p>
                           <p className="mt-1 text-xs text-gray-500">
-                            {order.status === "cancelled"
-                              ? `Cancelled after checkout payment · full refund $${order.refundAmount ?? order.airwallexPaidAmount ?? order.total}`
-                              : order.discountApplied &&
-                                  (order.discountAmount ?? 0) > 0 &&
-                                  order.actualSubtotal == null
-                                ? `College discount −$${order.discountAmount} after prepaid checkout · refund $${order.refundAmount}`
-                                : `Estimate $${order.estimatedSubtotal ?? order.subtotal + (order.refundAmount ?? 0)} → till $${order.actualSubtotal}`}
+                            {describePrepaidRefundPending(order, {
+                              payoutChannels: false,
+                            })}
                           </p>
                           <button
                             type="button"

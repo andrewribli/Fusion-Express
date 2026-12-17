@@ -20,6 +20,7 @@ import {
   cancelOrder,
   canCustomerCancelOrder,
   customerAmountDue,
+  describePrepaidRefundPending,
   fetchOrder,
   getStepIndex,
   hasConfirmedGroceryTotal,
@@ -576,11 +577,9 @@ export default function TrackScreen() {
                   Refund pending
                 </Text>
                 <Text className="mt-1 text-sm text-emerald-800">
-                  {order.status === "cancelled"
-                    ? `You will be refunded $${order.refundAmount ?? order.total} within 3–5 business days.`
-                    : order.discountApplied && (order.discountAmount ?? 0) > 0
-                      ? `College discount (−$${order.discountAmount}) applied after checkout. You will be refunded $${order.refundAmount ?? 0} within 3–5 business days.`
-                      : `You will be refunded $${order.refundAmount ?? 0} within 3–5 business days.`}
+                  {describePrepaidRefundPending(order, {
+                    payoutChannels: false,
+                  })}
                 </Text>
               </Card>
             ) : null}

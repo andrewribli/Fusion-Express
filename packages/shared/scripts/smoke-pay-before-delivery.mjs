@@ -20,6 +20,7 @@ import {
   buildCreateOrderFirestorePayload,
   composePrepaidPriceAdjustment,
   computeTillPriceAdjustment,
+  describePrepaidRefundPending,
   prepaidCollegeDiscountRefundFields,
   prepaidHeavyBagAdjustmentFields,
   prepaidReceiptVarianceFields,
@@ -449,6 +450,21 @@ assert(
     composed.priceAdjustmentStatus === "refund_pending" &&
       composed.refundAmount === 10,
     "composePrepaidPriceAdjustment keeps accept-time discount when till matches",
+  );
+
+  const copy = describePrepaidRefundPending({
+    status: "purchased",
+    refundAmount: 20,
+    discountApplied: true,
+    discountAmount: 10,
+    heavyBagSurcharge: 0,
+    priceDifference: -20,
+  });
+  assert(
+    /till \$10 under estimate/.test(copy) &&
+      /college discount −\$10/.test(copy) &&
+      /refunded \$20/.test(copy),
+    "refund pending copy lists till + college discount components",
   );
 }
 

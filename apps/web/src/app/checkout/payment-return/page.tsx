@@ -62,6 +62,8 @@ function PaymentReturnInner() {
         if (
           order &&
           (order.status === "paid" ||
+            order.status === "customer_paid" ||
+            order.status === "runner_paid" ||
             order.paymentReceived ||
             order.status === "accepted" ||
             order.status === "purchased" ||

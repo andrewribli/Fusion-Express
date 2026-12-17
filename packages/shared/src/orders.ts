@@ -422,6 +422,62 @@ export function composePrepaidPriceAdjustment(opts: {
   };
 }
 
+/**
+ * Customer/admin-facing explanation for prepaid refund_pending after
+ * till / heavy-bag / college-discount netting.
+ */
+export function describePrepaidRefundPending(
+  order: {
+    status?: string;
+    refundAmount?: number;
+    total?: number;
+    discountApplied?: boolean;
+    discountAmount?: number;
+    heavyBagSurcharge?: number;
+    priceDifference?: number;
+  },
+  opts?: { payoutChannels?: boolean },
+): string {
+  const payout =
+    opts?.payoutChannels === false
+      ? "within 3–5 business days."
+      : "within 3–5 business days via card, PayMe, or FPS.";
+  const refund = round2(
+    Number(
+      order.refundAmount ??
+        (order.status === "cancelled" ? order.total : 0) ??
+        0,
+    ),
+  );
+  if (order.status === "cancelled") {
+    return `Order cancelled. You will be refunded $${refund} ${payout}`;
+  }
+
+  const discount =
+    order.discountApplied && Number(order.discountAmount) > 0
+      ? round2(Number(order.discountAmount))
+      : 0;
+  const heavy = Math.max(
+    0,
+    Math.round(Number(order.heavyBagSurcharge ?? 0) || 0),
+  );
+  // Reconstruct tillDiff from net: −refund = tillDiff + heavy − discount
+  const tillDiff = round2(-refund - heavy + discount);
+  const bits: string[] = [];
+  if (discount > 0) bits.push(`college discount −$${discount}`);
+  if (tillDiff < -0.001) bits.push(`till $${round2(-tillDiff)} under estimate`);
+  if (tillDiff > 0.001) bits.push(`till +$${tillDiff} over estimate`);
+  if (heavy > 0) bits.push(`heavy bag +$${heavy}`);
+
+  if (bits.length === 0) {
+    return `You will be refunded $${refund} ${payout}`;
+  }
+  if (bits.length === 1 && discount > 0 && Math.abs(refund - discount) < 0.02) {
+    return `College discount (−$${discount}) applied after checkout. You will be refunded $${refund} ${payout}`;
+  }
+  return `Refund pending (${bits.join(", ")}). You will be refunded $${refund} ${payout}`;
+}
+
 export function prepaidReceiptVarianceFields(
   order: {
     paymentReceived?: boolean;
