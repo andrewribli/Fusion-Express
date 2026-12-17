@@ -67,6 +67,26 @@ service firebase.storage {
       return signedIn() && (uid() == userId || isAdmin());
     }
 
+    /** Legacy post-delivery PayMe/FPS proof — refuse when checkout already prepaid. */
+    function canUploadPaymentProof(orderId) {
+      let order = orderData(orderId);
+      return isOrderCustomer(orderId)
+        && order.status in ['delivered', 'runner_paid']
+        && order.get('paymentReceived', false) != true;
+    }
+
+    function orderTestData(orderId) {
+      return firestore.get(/databases/(default)/documents/orders_test/$(orderId)).data;
+    }
+
+    function canUploadPaymentProofTest(orderId) {
+      let order = orderTestData(orderId);
+      return signedIn()
+        && order.customerId == uid()
+        && order.status in ['delivered', 'runner_paid']
+        && order.get('paymentReceived', false) != true;
+    }
+
     match /delivery-proofs/{orderId}/{fileName} {
       allow read: if signedIn();
       allow write: if signedIn() && isImageUnder10mb();
@@ -82,14 +102,14 @@ service firebase.storage {
       allow write: if signedIn() && isImageUnder10mb();
     }
 
-    // Path embeds the uploader uid so Storage can enforce ownership without
-    // a Firestore get. Admin review uses a signed-in admin session (Storage
-    // has no cheap admin-collection check here).
+    // Path embeds the uploader uid; also join Firestore so prepaid checkout
+    // cannot leave orphan post-delivery proof images.
     match /payment-submissions/{userId}/{orderId}/{fileName} {
       allow read: if signedIn();
       allow write: if signedIn()
         && request.auth.uid == userId
-        && isImageUnder10mb();
+        && isImageUnder10mb()
+        && canUploadPaymentProof(orderId);
     }
 
     // Order chat photos: chats/{orderId}/{messageId}/{fileName}
@@ -137,7 +157,8 @@ service firebase.storage {
       allow read: if signedIn();
       allow write: if signedIn()
         && request.auth.uid == userId
-        && isImageUnder10mb();
+        && isImageUnder10mb()
+        && canUploadPaymentProofTest(orderId);
     }
 
     match /test/chats/{orderId}/{messageId}/{fileName} {

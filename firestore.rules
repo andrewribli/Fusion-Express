@@ -94,6 +94,28 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/orders/$(orderId)).data;
     }
 
+    function orderTest(orderId) {
+      return get(/databases/$(database)/documents/orders_test/$(orderId)).data;
+    }
+
+    /**
+     * Prepaid refund ceiling: Airwallex capture when present, else order total.
+     * Prevents client/runner from queuing admin payouts larger than checkout paid.
+     */
+    function prepaidCaptureAmount(orderData) {
+      let awx = orderData.get('airwallexPaidAmount', 0);
+      let tot = orderData.get('total', 0);
+      return awx is number && awx > 0
+        ? awx
+        : (tot is number && tot > 0 ? tot : 0);
+    }
+
+    function prepaidRefundWithinCapture(orderData) {
+      return request.resource.data.refundAmount is number
+        && request.resource.data.refundAmount >= 0
+        && request.resource.data.refundAmount <= prepaidCaptureAmount(orderData);
+    }
+
     function changedKeys() {
       return request.resource.data.diff(resource.data).affectedKeys();
     }
@@ -358,8 +380,7 @@ service cloud.firestore {
               ])
               && request.resource.data.priceAdjustmentStatus == 'refund_pending'
               && request.resource.data.awaitingOnlinePayment == false
-              && request.resource.data.refundAmount is number
-              && request.resource.data.refundAmount >= 0
+              && prepaidRefundWithinCapture(resource.data)
               // May clear refundedAt after a prior admin payout so cancel refund is pending.
               && (
                 !changedKeys().has('refundedAt')
@@ -403,7 +424,8 @@ service cloud.firestore {
       // Claiming a paid order only (pay-before-delivery).
       // Require paymentReceived so status==paid alone cannot be claimed.
       // Prepaid college discount after Airwallex capture may set refund_pending
-      // only when refundAmount equals the applied discountAmount.
+      // only when refundAmount equals the applied discountAmount and stays
+      // within capture + ≤10% of the (pre-discount) food subtotal.
       allow update: if isRunner()
         && resource.data.status == 'paid'
         && resource.data.get('paymentReceived', false) == true
@@ -425,9 +447,14 @@ service cloud.firestore {
             request.resource.data.discountApplied == true
             && request.resource.data.discountAmount is number
             && request.resource.data.discountAmount > 0
+            && request.resource.data.canteenCollege is string
+            && request.resource.data.canteenCollege.size() > 0
+            && request.resource.data.discountAmount * 10
+              <= resource.data.subtotal + 1
             && request.resource.data.priceAdjustmentStatus == 'refund_pending'
-            && request.resource.data.refundAmount is number
-            && request.resource.data.refundAmount == request.resource.data.discountAmount
+            && prepaidRefundWithinCapture(resource.data)
+            && request.resource.data.refundAmount
+              == request.resource.data.discountAmount
           )
         );
 
@@ -436,6 +463,8 @@ service cloud.firestore {
       // pending_customer (client assertPrepaidDeliveryAllowed + this rule).
       // May clear topUpCollectedAt / topUpCollectedAmount when till/heavy leaves
       // the top-up rail or reopens the gate.
+      // Prepaid refundAmount (till-under / discount / heavy net) must stay
+      // within the captured checkout amount.
       allow update: if isOrderRunner(resource.data)
         && changedKeys().hasOnly([
           'status', 'updatedAt', 'pickedUpAt', 'deliveredAt',
@@ -458,6 +487,12 @@ service cloud.firestore {
         && (
           !changedKeys().has('topUpCollectedAmount')
           || !request.resource.data.keys().has('topUpCollectedAmount')
+        )
+        && (
+          !changedKeys().has('refundAmount')
+          || !request.resource.data.keys().has('refundAmount')
+          || resource.data.get('paymentReceived', false) != true
+          || prepaidRefundWithinCapture(resource.data)
         )
         && !(
           request.resource.data.status == 'delivered'
@@ -733,8 +768,7 @@ service cloud.firestore {
               ])
               && request.resource.data.priceAdjustmentStatus == 'refund_pending'
               && request.resource.data.awaitingOnlinePayment == false
-              && request.resource.data.refundAmount is number
-              && request.resource.data.refundAmount >= 0
+              && prepaidRefundWithinCapture(resource.data)
               && (
                 !changedKeys().has('refundedAt')
                 || !request.resource.data.keys().has('refundedAt')
@@ -793,9 +827,14 @@ service cloud.firestore {
             request.resource.data.discountApplied == true
             && request.resource.data.discountAmount is number
             && request.resource.data.discountAmount > 0
+            && request.resource.data.canteenCollege is string
+            && request.resource.data.canteenCollege.size() > 0
+            && request.resource.data.discountAmount * 10
+              <= resource.data.subtotal + 1
             && request.resource.data.priceAdjustmentStatus == 'refund_pending'
-            && request.resource.data.refundAmount is number
-            && request.resource.data.refundAmount == request.resource.data.discountAmount
+            && prepaidRefundWithinCapture(resource.data)
+            && request.resource.data.refundAmount
+              == request.resource.data.discountAmount
           )
         );
 
@@ -821,6 +860,12 @@ service cloud.firestore {
         && (
           !changedKeys().has('topUpCollectedAmount')
           || !request.resource.data.keys().has('topUpCollectedAmount')
+        )
+        && (
+          !changedKeys().has('refundAmount')
+          || !request.resource.data.keys().has('refundAmount')
+          || resource.data.get('paymentReceived', false) != true
+          || prepaidRefundWithinCapture(resource.data)
         )
         && !(
           request.resource.data.status == 'delivered'
@@ -880,8 +925,37 @@ service cloud.firestore {
       allow read, write: if signedIn();
     }
 
+    // Staging twin of paymentSubmissions — same prepaid gate via orders_test.
     match /paymentSubmissions_test/{id} {
-      allow read, write: if signedIn();
+      function paymentCreateTest() {
+        let data = request.resource.data;
+        return signedIn()
+          && data.keys().hasOnly([
+            'orderId', 'userId', 'screenshotUrl', 'note', 'status', 'submittedAt'
+          ])
+          && data.userId == uid()
+          && data.orderId is string
+          && data.orderId.size() > 0
+          && data.orderId.size() < 80
+          && isOrderCustomer(orderTest(data.orderId))
+          && orderTest(data.orderId).status in ['delivered', 'runner_paid']
+          && orderTest(data.orderId).get('paymentReceived', false) != true
+          && data.screenshotUrl is string
+          && data.screenshotUrl.size() > 8
+          && data.screenshotUrl.size() < 2000
+          && data.note is string
+          && data.note.size() <= 500
+          && data.status == 'pending'
+          && data.submittedAt is timestamp;
+      }
+
+      allow create: if paymentCreateTest();
+      allow get, list: if isAdmin()
+        || (signedIn() && resource.data.userId == uid());
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['pending', 'confirmed', 'rejected'];
+      allow delete: if false;
     }
   }
 }

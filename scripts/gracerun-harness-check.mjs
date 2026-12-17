@@ -185,6 +185,37 @@ if (branch === "test/payment-before-delivery") {
   } else {
     fail("firestore.rules paymentSubmissions still allow prepaid proof create");
   }
+  if (
+    /function prepaidRefundWithinCapture/.test(rules) &&
+    /function prepaidCaptureAmount/.test(rules) &&
+    /prepaidRefundWithinCapture\(resource\.data\)/.test(rules) &&
+    /discountAmount \* 10/.test(rules)
+  ) {
+    ok("firestore.rules prepaid refundAmount capped at capture (+ claim ≤10%)");
+  } else {
+    fail("firestore.rules missing prepaid refundAmount capture cap");
+  }
+  if (
+    /function paymentCreateTest/.test(rules) &&
+    /orderTest\(data\.orderId\)\.get\('paymentReceived', false\) != true/.test(
+      rules,
+    )
+  ) {
+    ok("firestore.rules paymentSubmissions_test mirrors prepaid create gate");
+  } else {
+    fail("firestore.rules paymentSubmissions_test still open write for prepaid");
+  }
+
+  const storageRules = readFileSync(join(root, "storage.rules"), "utf8");
+  if (
+    /function canUploadPaymentProof/.test(storageRules) &&
+    /paymentReceived', false\) != true/.test(storageRules) &&
+    /canUploadPaymentProof\(orderId\)/.test(storageRules)
+  ) {
+    ok("storage.rules payment-submissions refuse prepaid uploads");
+  } else {
+    fail("storage.rules payment-submissions missing prepaid upload gate");
+  }
 
   const paymentSubs = readFileSync(
     join(root, "apps/web/src/lib/payment-submissions.ts"),
@@ -200,7 +231,9 @@ if (branch === "test/payment-before-delivery") {
   }
   if (
     /Prepaid college discount after Airwallex capture/.test(rules) &&
-    /refundAmount == request\.resource\.data\.discountAmount/.test(rules)
+    /refundAmount\s*==\s*request\.resource\.data\.discountAmount/.test(rules) &&
+    /discountAmount \* 10/.test(rules) &&
+    /canteenCollege is string/.test(rules)
   ) {
     ok("firestore.rules claim hardens prepaid college-discount refund fields");
   } else {
