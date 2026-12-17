@@ -43,16 +43,6 @@ function git(args) {
   }).trim();
 }
 
-function runNode(relScript) {
-  const r = spawnSync(process.execPath, [join(root, relScript)], {
-    cwd: root,
-    encoding: "utf8",
-  });
-  if (r.stdout) process.stdout.write(r.stdout);
-  if (r.stderr) process.stderr.write(r.stderr);
-  return r.status === 0;
-}
-
 section("Branch rails");
 const branch = git(["branch", "--show-current"]);
 ok(`cwd branch: ${branch}`);
@@ -125,10 +115,17 @@ if (branch === "test/payment-before-delivery") {
 }
 
 section("Smoke: pay-before invariants");
-if (!runNode("packages/shared/scripts/smoke-pay-before-delivery.mjs")) {
-  fail("smoke-pay-before-delivery failed");
-} else {
-  ok("smoke-pay-before-delivery passed");
+{
+  // Prefer npm script so tsx loads real shared gates (no drift mirrors).
+  const smoke = spawnSync(
+    process.platform === "win32" ? "npm.cmd" : "npm",
+    ["run", "smoke:pay-before", "--silent"],
+    { cwd: root, encoding: "utf8", shell: true },
+  );
+  if (smoke.stdout) process.stdout.write(smoke.stdout);
+  if (smoke.stderr) process.stderr.write(smoke.stderr);
+  if (smoke.status === 0) ok("smoke-pay-before-delivery passed");
+  else fail("smoke-pay-before-delivery failed");
 }
 
 section("Pay-before file rails (no deploy)");

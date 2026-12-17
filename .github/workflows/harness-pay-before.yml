@@ -21,7 +21,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Pay-before invariant smoke
+      - name: Pay-before invariant smoke (real shared gates via tsx)
         run: npm run smoke:pay-before
 
       - name: Assert main pay-after rail (if origin/main available)

@@ -56,7 +56,7 @@ Prefer staging so you do not write to production `orders`:
 - After `purchased`: no customer cancel (same as prod).
 - Home/Orders banner chases unpaid checkout (`needsCheckoutPayment`) before post-delivery unpaid.
 
-Invariant smoke (no network):
+Invariant smoke (no network; loads real `@fusion-express/shared` gates via tsx):
 
 ```bash
 npm run smoke:pay-before

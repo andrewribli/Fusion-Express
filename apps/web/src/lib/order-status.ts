@@ -39,4 +39,5 @@ export {
   isClaimableOrderStatus,
   canCustomerCancelOrder,
   isTestOrder,
+  isVisibleOnRunnerBoard,
 } from "@fusion-express/shared/types";

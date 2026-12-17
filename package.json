@@ -13,7 +13,7 @@
     "build:web": "turbo run build --filter=@fusion-express/web",
     "lint": "turbo run lint --filter=@fusion-express/web",
     "seed": "npm run seed -w @fusion-express/web",
-    "smoke:pay-before": "node packages/shared/scripts/smoke-pay-before-delivery.mjs",
+    "smoke:pay-before": "npx --yes tsx packages/shared/scripts/smoke-pay-before-delivery.mjs",
     "harness:check": "node scripts/gracerun-harness-check.mjs"
   },
   "devDependencies": {

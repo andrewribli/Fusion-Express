@@ -1,54 +1,17 @@
 /**
  * Invariant smoke for test/payment-before-delivery.
- * Run: node packages/shared/scripts/smoke-pay-before-delivery.mjs
+ * Imports the real shared gates (via tsx) so mirrors cannot drift.
  *
- * Mirrors packages/shared/src/order-status.ts gates without a TS loader.
+ * Run: npm run smoke:pay-before
  */
-function isClaimableOrderStatus(status) {
-  return status === "paid";
-}
-
-function needsCheckoutPayment(order) {
-  return order.status === "pending" && !order.paymentReceived;
-}
-
-function hasConfirmedGroceryTotal(order) {
-  const n = (v) =>
-    typeof v === "number" && Number.isFinite(v) && v > 0 ? v : 0;
-  return n(order.amountPaidByRunner) > 0 || n(order.finalTotal) > 0 || n(order.actualSubtotal) > 0;
-}
-
-function isCustomerPaymentOpen(status, order) {
-  if (order?.paymentReceived) return false;
-  if (status === "paid" || status === "completed" || status === "customer_paid") {
-    return false;
-  }
-  if (status !== "delivered" && status !== "runner_paid") return false;
-  if (!order) return true;
-  if (order.orderChannel === "canteen") return true;
-  return hasConfirmedGroceryTotal(order);
-}
-
-function isVisibleOnRunnerBoard(order) {
-  return order?.isTest !== true && isClaimableOrderStatus(order.status);
-}
-
-function canCustomerCancelOrder(order) {
-  return (
-    order.status === "pending" ||
-    order.status === "paid" ||
-    order.status === "accepted"
-  );
-}
-
-function countsTowardCustomerOrderPlacementCap(status) {
-  return (
-    status === "pending" ||
-    status === "paid" ||
-    status === "accepted" ||
-    status === "purchased"
-  );
-}
+import {
+  canCustomerCancelOrder,
+  countsTowardCustomerOrderPlacementCap,
+  isClaimableOrderStatus,
+  isCustomerPaymentOpen,
+  isVisibleOnRunnerBoard,
+  needsCheckoutPayment,
+} from "../src/order-status.ts";
 
 let failed = 0;
 function assert(cond, msg) {
