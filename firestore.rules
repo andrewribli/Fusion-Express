@@ -335,7 +335,9 @@ service cloud.firestore {
           )
         )
         || (
-          changedKeys().hasOnly([
+          // Pay-before / grocery till-over: only from pending_customer → approved.
+          resource.data.priceAdjustmentStatus == 'pending_customer'
+          && changedKeys().hasOnly([
             'subtotal', 'total', 'priceAdjustmentStatus',
             'customerApprovedPriceAt', 'updatedAt'
           ])

@@ -142,6 +142,14 @@ if (branch === "test/payment-before-delivery") {
   } else {
     fail("firestore.rules missing paid-only claim/list gates on test branch");
   }
+  if (
+    /priceAdjustmentStatus == 'pending_customer'/.test(rules) &&
+    /request\.resource\.data\.priceAdjustmentStatus == 'approved'/.test(rules)
+  ) {
+    ok("firestore.rules till-over approve requires pending_customer → approved");
+  } else {
+    fail("firestore.rules missing pending_customer gate on price approve");
+  }
   try {
     const mainRules = git(["show", "origin/main:firestore.rules"]);
     if (

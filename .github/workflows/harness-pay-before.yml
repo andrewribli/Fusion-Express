@@ -51,6 +51,7 @@ jobs:
           set -e
           grep -q "resource.data.status == 'paid'" firestore.rules
           grep -q "Claiming a paid order only" firestore.rules
+          grep -q "priceAdjustmentStatus == 'pending_customer'" firestore.rules
           grep -q "below order total" apps/web/src/lib/airwallex-order-paid.ts
           grep -q "Checkout amount mismatch" apps/web/src/app/api/payments/create-intent/route.ts
           grep -q 'where("status", "==", "paid")' packages/shared/src/orders.ts
