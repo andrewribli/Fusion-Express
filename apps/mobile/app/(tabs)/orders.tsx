@@ -30,7 +30,14 @@ type OrdersNav = CompositeNavigationProp<
   NativeStackNavigationProp<RootStackParamList>
 >;
 
-function statusTone(status: Order["status"]): string {
+function statusTone(
+  status: Order["status"],
+  opts?: { paymentReceived?: boolean },
+): string {
+  // Pay-before: paid without capture is not settled — keep amber.
+  if (status === "paid" && opts?.paymentReceived !== true) {
+    return "text-amber-600";
+  }
   if (status === "delivered" || status === "completed" || status === "paid") {
     return "text-emerald-700";
   }
@@ -154,7 +161,9 @@ export default function OrdersScreen() {
                     </Text>
                   </View>
                   <Text
-                    className={`text-sm font-bold ${statusTone(order.status)}`}
+                    className={`text-sm font-bold ${statusTone(order.status, {
+                      paymentReceived: order.paymentReceived,
+                    })}`}
                   >
                     {needsCapture
                       ? "Confirm payment capture"

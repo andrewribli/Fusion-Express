@@ -747,21 +747,40 @@ try {
 
 section("EAS iOS (read-only)");
 const mobileDir = join(root, "apps/mobile");
+const easSpawnOpts = {
+  cwd: mobileDir,
+  encoding: "utf8",
+  shell: true,
+  // JSON build lists are large; default maxBuffer truncates and breaks parse.
+  maxBuffer: 20 * 1024 * 1024,
+  timeout: 120_000,
+};
+function easJsonPayload(stdout) {
+  const text = String(stdout || "");
+  const start = text.indexOf("[");
+  if (start < 0) throw new Error("no JSON array in eas stdout");
+  return JSON.parse(text.slice(start));
+}
 // Windows needs shell so npx.cmd resolves; args are fixed literals (not user input).
 const eas = spawnSync(
   "npx",
   ["eas-cli", "build:list", "--platform", "ios", "--limit", "3", "--non-interactive", "--json"],
-  { cwd: mobileDir, encoding: "utf8", shell: true },
+  easSpawnOpts,
 );
 let latestBuildVersion = null;
-if (eas.status !== 0) {
-  warn(`eas build:list failed: ${(eas.stderr || eas.stdout || "").slice(0, 240)}`);
+if (eas.error || (eas.status !== 0 && !(eas.stdout || "").includes("["))) {
+  warn(
+    `eas build:list failed: ${
+      eas.error?.message || (eas.stderr || eas.stdout || "").slice(0, 240)
+    }`,
+  );
 } else {
   try {
-    const builds = JSON.parse(eas.stdout);
+    const builds = easJsonPayload(eas.stdout);
     for (const b of builds.slice(0, 3)) {
-      const line = `${b.appVersion} (${b.appBuildVersion}) ${b.status} — ${b.message || b.gitCommitMessage || ""}`;
-      if (b.status === "ERRORED" || b.status === "FAILED") fail(line);
+      const st = String(b.status || "").toUpperCase();
+      const line = `${b.appVersion} (${b.appBuildVersion}) ${st} — ${b.message || b.gitCommitMessage || ""}`;
+      if (st === "ERRORED" || st === "FAILED") fail(line);
       else ok(line);
     }
     latestBuildVersion = builds[0]?.appVersion ?? null;
@@ -773,10 +792,14 @@ if (eas.status !== 0) {
 const submits = spawnSync(
   "npx",
   ["eas-cli", "submit:list", "--platform", "ios", "--limit", "8", "--non-interactive"],
-  { cwd: mobileDir, encoding: "utf8", shell: true },
+  easSpawnOpts,
 );
-if (submits.status !== 0) {
-  warn(`eas submit:list failed: ${(submits.stderr || submits.stdout || "").slice(0, 240)}`);
+if (submits.error || submits.status !== 0) {
+  warn(
+    `eas submit:list failed: ${
+      submits.error?.message || (submits.stderr || submits.stdout || "").slice(0, 240)
+    }`,
+  );
 } else {
   const text = submits.stdout || "";
   const blocks = text.split(/———/).map((s) => s.trim()).filter(Boolean);
@@ -791,11 +814,16 @@ if (submits.status !== 0) {
     if (status === "errored") fail(line);
     else ok(line);
   }
+  // If build:list failed, still triage ASC using the newest submit version.
+  if (!latestBuildVersion) {
+    latestBuildVersion = [...byVersion.keys()].find((v) => v !== "?") ?? null;
+  }
   if (latestBuildVersion) {
     const statuses = byVersion.get(latestBuildVersion) || [];
     const hasFinished = statuses.includes("finished");
     const allCanceled =
-      statuses.length > 0 && statuses.every((s) => s === "canceled" || s === "cancelled");
+      statuses.length > 0 &&
+      statuses.every((s) => s === "canceled" || s === "cancelled");
     if (allCanceled && !hasFinished) {
       warn(
         `latest EAS iOS ${latestBuildVersion} has only canceled ASC submits — IPA ready but not in App Store Connect train. Do not auto-resubmit; ask Andrew. When he asks: cd apps/mobile && npx eas-cli submit --platform ios --id <build-id> --profile production (ascAppId 6819612841).`,
