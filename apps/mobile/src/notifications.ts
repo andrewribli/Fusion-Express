@@ -152,7 +152,7 @@ export function subscribeRunnerOrderAlerts(
         void Notifications.scheduleNotificationAsync({
           content: {
             title: "New GraceRun order",
-            body: `${data.hall ?? "Hall"} · $${data.total ?? "?"} — tap Runner to accept`,
+            body: `${data.hall ?? "Hall"} · $${data.total ?? "?"} · prepaid — tap Runner to accept`,
             sound: true,
             data: { orderId: id, type: "paid_order" },
           },

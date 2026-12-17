@@ -383,15 +383,9 @@ export function prepaidReceiptVarianceFields(
 } {
   if (!order.paymentReceived) return null;
   if (order.orderChannel === "canteen") return null;
+  // Cancelled / completed refunds must not be overwritten by till variance.
   if (order.status === "cancelled") return null;
-  // Don't overwrite a cancel refund or a completed refund.
-  if (
-    order.priceAdjustmentStatus === "refunded" ||
-    (order.priceAdjustmentStatus === "refund_pending" &&
-      order.status === "cancelled")
-  ) {
-    return null;
-  }
+  if (order.priceAdjustmentStatus === "refunded") return null;
   const estimatedSubtotal = order.estimatedSubtotal ?? order.subtotal;
   const actualSubtotal = round2(receiptSubtotal);
   if (!(actualSubtotal > 0)) return null;

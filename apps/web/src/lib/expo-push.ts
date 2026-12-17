@@ -137,7 +137,7 @@ export async function notifyRunnersOfNewPaidOrder(opts: {
   const messages: ExpoMessage[] = tokens.slice(0, 40).map((to) => ({
     to,
     title: "New GraceRun order",
-    body: `${opts.deliveryLocation || "Campus"} · $${opts.total || "?"}`,
+    body: `${opts.deliveryLocation || "Campus"} · $${opts.total || "?"} · prepaid`,
     sound: "default",
     channelId: "orders",
     data: { orderId: opts.orderId, type: "order_created" },
