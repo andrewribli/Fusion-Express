@@ -194,7 +194,7 @@ export default function CheckoutScreen() {
       // Pay-before-delivery: charge estimated total, then open Airwallex.
       // Runner notify happens after webhook marks paid — not at create.
       try {
-        await startCheckoutAirwallex({
+        const pay = await startCheckoutAirwallex({
           orderId,
           amount: total,
           getIdToken: async () => {
@@ -203,18 +203,22 @@ export default function CheckoutScreen() {
             return current.getIdToken();
           },
         });
+        clearCart();
+        // Capture still confirming — Track pay=1 runs confirm.
+        navigation.replace("Track", {
+          orderId,
+          ...(pay.needsConfirm ? { pay: true } : {}),
+        });
       } catch (payErr) {
         console.error("checkout Airwallex failed", payErr);
         clearCart();
-        navigation.replace("Track", { orderId });
+        navigation.replace("Track", { orderId, pay: true });
         throw new Error(
           payErr instanceof Error
             ? `${payErr.message} Order saved — open Track to retry payment.`
             : "Could not open payment. Order saved — open Track to retry.",
         );
       }
-      clearCart();
-      navigation.replace("Track", { orderId });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not place order");
     } finally {

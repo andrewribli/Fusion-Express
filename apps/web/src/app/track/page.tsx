@@ -34,6 +34,7 @@ import {
   isCustomerPaymentOpen,
   isPrimaryPaymentSettled,
   needsCheckoutPayment,
+  needsPaymentCaptureConfirm,
   isTestOrder,
 } from "@/lib/order-status";
 import {
@@ -236,6 +237,7 @@ function TrackContent() {
     if (!autoPay || !order || autoPayStarted.current || paying) return;
     if (
       !needsCheckoutPayment(order) &&
+      !needsPaymentCaptureConfirm(order) &&
       !isCustomerPaymentOpen(order.status, order)
     ) {
       return;
@@ -500,6 +502,23 @@ function TrackContent() {
               >
                 {cancelling ? "Cancelling…" : "Cancel Order"}
               </button>
+            )}
+
+            {needsPaymentCaptureConfirm(order) && (
+              <div className="mt-3 space-y-2">
+                <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                  Payment capture is still confirming. Tap below to finish —
+                  runners cannot claim until it clears.
+                </p>
+                <button
+                  type="button"
+                  disabled={paying}
+                  onClick={() => void handleResumePayment()}
+                  className="w-full rounded-xl bg-fusion-red py-3 text-sm font-semibold text-white disabled:opacity-60"
+                >
+                  {paying ? "Confirming…" : "Confirm payment capture"}
+                </button>
+              </div>
             )}
 
             {needsCheckoutPayment(order) && (

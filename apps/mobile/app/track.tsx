@@ -30,6 +30,7 @@ import {
   isCustomerPaymentOpen,
   isPrimaryPaymentSettled,
   needsCheckoutPayment,
+  needsPaymentCaptureConfirm,
   ORDER_STATUS_LABELS,
   subscribeOrder,
   TRACKING_STEPS,
@@ -276,9 +277,13 @@ export default function TrackScreen() {
   const paid = isOrderPaid(order);
   const fpsPending = Boolean(order?.fpsReceiptUrl) && !paid;
   // Shared gates: unpaid checkout OR legacy post-delivery (skips prepaid).
+  const needsCaptureConfirm = order
+    ? needsPaymentCaptureConfirm(order)
+    : false;
   const needsPay =
     order &&
     (needsCheckoutPayment(order) ||
+      needsCaptureConfirm ||
       isCustomerPaymentOpen(order.status, order));
   const due = order ? customerAmountDue(order) : 0;
   const receiptReady = order ? hasConfirmedGroceryTotal(order) : false;
@@ -329,6 +334,7 @@ export default function TrackScreen() {
     if (!autoPay || !order || !user || autoPayStarted.current || paying) return;
     if (
       !needsCheckoutPayment(order) &&
+      !needsPaymentCaptureConfirm(order) &&
       !isCustomerPaymentOpen(order.status, order)
     ) {
       return;
@@ -520,6 +526,10 @@ export default function TrackScreen() {
               {needsCheckoutPayment(order) ? (
                 <Text className="mt-3 text-sm font-semibold text-amber-800">
                   Payment required before a runner can claim this order.
+                </Text>
+              ) : needsCaptureConfirm ? (
+                <Text className="mt-3 text-sm font-semibold text-amber-800">
+                  Payment capture is still confirming — tap Pay to finish.
                 </Text>
               ) : order.status === "pending" || order.status === "paid" ? (
                 <Text className="mt-3 text-sm font-semibold text-amber-800">
@@ -798,19 +808,33 @@ export default function TrackScreen() {
             {needsPay && !fpsPending && payMode === "choose" ? (
               <Card className="mt-3 border-[#ED1C24]/30 bg-red-50">
                 <Text className="text-sm font-bold text-gray-900">
-                  {order.status === "pending"
-                    ? "Pay to release your order"
-                    : "Pay GraceRun"}
+                  {needsCaptureConfirm
+                    ? "Confirm payment capture"
+                    : order.status === "pending"
+                      ? "Pay to release your order"
+                      : "Pay GraceRun"}
                 </Text>
-                <Text className="mt-1 text-2xl font-extrabold text-fusion">
-                  ${order.status === "pending" ? order.total : due}
-                </Text>
+                {!needsCaptureConfirm ? (
+                  <Text className="mt-1 text-2xl font-extrabold text-fusion">
+                    ${order.status === "pending" ? order.total : due}
+                  </Text>
+                ) : null}
                 <Text className="mt-1 text-xs text-gray-600">
-                  {order.status === "pending"
-                    ? "Pay at checkout so a runner can claim this order."
-                    : "Receipt total plus delivery. Choose card or FPS."}
+                  {needsCaptureConfirm
+                    ? "Airwallex may have captured funds — confirm so runners can claim."
+                    : order.status === "pending"
+                      ? "Pay at checkout so a runner can claim this order."
+                      : "Receipt total plus delivery. Choose card or FPS."}
                 </Text>
-                {order.status !== "pending" && !receiptReady ? (
+                {needsCaptureConfirm ? (
+                  <PrimaryButton
+                    label={paying ? "Confirming…" : "Confirm payment capture"}
+                    busy={paying}
+                    disabled={paying}
+                    className="mt-3"
+                    onPress={() => void startAirwallex()}
+                  />
+                ) : order.status !== "pending" && !receiptReady ? (
                   <Text className="mt-2 text-sm text-amber-800">
                     Waiting for the runner to confirm the{" "}
                     {orderChannelLabel(order)} receipt total.

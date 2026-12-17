@@ -164,6 +164,7 @@ export {
   isCustomerPaymentOpen,
   needsCheckoutPayment,
   isPrimaryPaymentSettled,
+  needsPaymentCaptureConfirm,
   isClaimableOrderStatus,
   canCustomerCancelOrder,
   isTestOrder,

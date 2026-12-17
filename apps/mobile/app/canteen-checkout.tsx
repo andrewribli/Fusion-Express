@@ -206,7 +206,7 @@ export default function CanteenCheckoutScreen() {
       });
       const chargeTotal = total;
       try {
-        await startCheckoutAirwallex({
+        const pay = await startCheckoutAirwallex({
           orderId,
           amount: chargeTotal,
           getIdToken: async () => {
@@ -215,18 +215,21 @@ export default function CanteenCheckoutScreen() {
             return current.getIdToken();
           },
         });
+        clearCart();
+        navigation.replace("Track", {
+          orderId,
+          ...(pay.needsConfirm ? { pay: true } : {}),
+        });
       } catch (payErr) {
         console.error("canteen checkout Airwallex failed", payErr);
         clearCart();
-        navigation.replace("Track", { orderId });
+        navigation.replace("Track", { orderId, pay: true });
         throw new Error(
           payErr instanceof Error
             ? `${payErr.message} Order saved — open Track to retry payment.`
             : "Could not open payment. Order saved — open Track to retry.",
         );
       }
-      clearCart();
-      navigation.replace("Track", { orderId });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not place order");
     } finally {

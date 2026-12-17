@@ -328,6 +328,9 @@ if (branch === "test/payment-before-delivery") {
     /function isPrimaryPaymentSettled/.test(
       readFileSync(join(root, "packages/shared/src/order-status.ts"), "utf8"),
     ) &&
+    /function needsPaymentCaptureConfirm/.test(
+      readFileSync(join(root, "packages/shared/src/order-status.ts"), "utf8"),
+    ) &&
     /status==paid alone is not enough/.test(
       readFileSync(join(root, "packages/shared/src/order-status.ts"), "utf8"),
     ) &&

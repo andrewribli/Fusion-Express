@@ -13,6 +13,7 @@ import {
   isPrimaryPaymentSettled,
   isVisibleOnRunnerBoard,
   needsCheckoutPayment,
+  needsPaymentCaptureConfirm,
   runnerEarningsForOrder,
   runnerReimburseTotal,
   UNPAID_CHECKOUT_ABANDON_MS,
@@ -71,6 +72,18 @@ assert(
 assert(
   isPrimaryPaymentSettled({ status: "customer_paid", paymentReceived: false }),
   "legacy customer_paid is settled",
+);
+assert(
+  needsPaymentCaptureConfirm({ status: "paid", paymentReceived: false }),
+  "paid without stamp needs capture confirm",
+);
+assert(
+  !needsPaymentCaptureConfirm({ status: "paid", paymentReceived: true }),
+  "paid with stamp does not need capture confirm",
+);
+assert(
+  !needsPaymentCaptureConfirm({ status: "pending", paymentReceived: false }),
+  "unpaid pending uses checkout payment not capture confirm",
 );
 
 assert(

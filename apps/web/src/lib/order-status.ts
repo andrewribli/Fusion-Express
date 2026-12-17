@@ -37,6 +37,7 @@ export {
   isCustomerPaymentOpen,
   needsCheckoutPayment,
   isPrimaryPaymentSettled,
+  needsPaymentCaptureConfirm,
   isAbandonedUnpaidCheckout,
   UNPAID_CHECKOUT_ABANDON_MS,
   isClaimableOrderStatus,

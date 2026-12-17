@@ -9,7 +9,11 @@ export async function startCheckoutAirwallex(opts: {
   orderId: string;
   amount: number;
   getIdToken: () => Promise<string>;
-}): Promise<{ alreadyPaid?: boolean; opened: boolean }> {
+}): Promise<{
+  alreadyPaid?: boolean;
+  needsConfirm?: boolean;
+  opened: boolean;
+}> {
   const token = await opts.getIdToken();
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 25000);
@@ -30,6 +34,7 @@ export async function startCheckoutAirwallex(opts: {
     const data = (await res.json().catch(() => ({}))) as {
       error?: string;
       alreadyPaid?: boolean;
+      needsConfirm?: boolean;
       checkoutUrl?: string;
       url?: string;
       intentId?: string;
@@ -38,6 +43,8 @@ export async function startCheckoutAirwallex(opts: {
       env?: string;
     };
     if (data.alreadyPaid) return { alreadyPaid: true, opened: false };
+    // status==paid without capture — Track confirm finishes the stamp.
+    if (data.needsConfirm) return { needsConfirm: true, opened: false };
     if (!res.ok) {
       throw new Error(data.error || `Could not start payment (${res.status}).`);
     }

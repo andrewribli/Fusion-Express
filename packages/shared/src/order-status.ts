@@ -388,6 +388,17 @@ export function isPrimaryPaymentSettled(order: {
   return order.status === "customer_paid" || order.status === "completed";
 }
 
+/**
+ * Claimable status without capture stamp — confirm/webhook must finish stamping
+ * before runners can claim. Track should offer confirm, not a new intent.
+ */
+export function needsPaymentCaptureConfirm(order: {
+  status: OrderStatus;
+  paymentReceived?: boolean;
+}): boolean {
+  return order.status === "paid" && order.paymentReceived !== true;
+}
+
 /** Orders runners may claim from the available board (paid via Airwallex). */
 export function isClaimableOrderStatus(status: OrderStatus): boolean {
   return status === "paid";

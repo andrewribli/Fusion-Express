@@ -58,8 +58,12 @@ jobs:
           grep -q 'This order is not paid yet' packages/shared/src/orders.ts
           grep -q 'paymentReceived === true' packages/shared/src/order-status.ts
           grep -q 'function isPrimaryPaymentSettled' packages/shared/src/order-status.ts
+          grep -q 'function needsPaymentCaptureConfirm' packages/shared/src/order-status.ts
           grep -q isPrimaryPaymentSettled apps/mobile/app/track.tsx
           grep -q isPrimaryPaymentSettled apps/web/src/app/track/page.tsx
+          grep -q needsPaymentCaptureConfirm apps/mobile/app/track.tsx
+          grep -q needsPaymentCaptureConfirm apps/web/src/app/track/page.tsx
+          grep -q needsConfirm apps/mobile/src/checkout-payment.ts
           grep -q "status in \['customer_paid', 'completed'\]" firestore.rules
           grep -q "Prepaid college discount after Airwallex capture" firestore.rules
           grep -q "refundAmount == request.resource.data.discountAmount" firestore.rules
