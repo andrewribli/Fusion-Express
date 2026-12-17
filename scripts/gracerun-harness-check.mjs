@@ -89,6 +89,39 @@ if (branch === "test/payment-before-delivery") {
   } else {
     ok("working tree clean on test branch");
   }
+
+  // Ensure pay-before tip has not been merged into main.
+  const merged = spawnSync(
+    "git",
+    ["merge-base", "--is-ancestor", "HEAD", "origin/main"],
+    { cwd: root },
+  );
+  if (merged.status === 0) {
+    fail("HEAD is an ancestor of origin/main — pay-before may have been promoted");
+  } else {
+    ok("test tip not merged into origin/main");
+  }
+
+  try {
+    const counts = git([
+      "rev-list",
+      "--left-right",
+      "--count",
+      "origin/test/payment-before-delivery...HEAD",
+    ]);
+    const [behind, ahead] = counts.split(/\s+/).map((n) => Number(n) || 0);
+    if (ahead > 0) {
+      warn(
+        `local test branch ahead of origin by ${ahead} commit(s) — say push to publish (CI smoke waits on push)`,
+      );
+    } else if (behind > 0) {
+      warn(`local test branch behind origin by ${behind} commit(s)`);
+    } else {
+      ok("local test branch matches origin/test/payment-before-delivery");
+    }
+  } catch {
+    warn("could not compare to origin/test/payment-before-delivery");
+  }
 }
 
 section("Smoke: pay-before invariants");
