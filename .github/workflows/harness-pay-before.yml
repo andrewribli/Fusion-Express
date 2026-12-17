@@ -112,8 +112,13 @@ jobs:
           grep -q 'needsConfirm: true' apps/web/src/app/api/payments/create-intent/route.ts
           grep -q retrievePaymentIntent apps/web/src/app/api/payments/create-intent/route.ts
           grep -q refundQueued apps/web/src/app/api/payments/create-intent/route.ts
+          grep -q 'Currency must be HKD' apps/web/src/app/api/payments/create-intent/route.ts
+          grep -q alreadyQueuedDup apps/web/src/lib/airwallex-order-paid.ts
+          grep -q 'is not HKD' apps/web/src/lib/airwallex-order-paid.ts
           grep -q prepaidCancelRefundCeiling firestore.rules
           grep -q canteenRestaurantId firestore.rules
+          grep -q profileCollege firestore.rules
+          grep -q refundQueued apps/web/src/app/api/payments/confirm/route.ts
           grep -q needsConfirm apps/web/src/app/track/page.tsx
           grep -q needsConfirm apps/mobile/app/track.tsx
           grep -q 'where("status", "==", "paid")' packages/shared/src/orders.ts

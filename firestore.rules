@@ -232,14 +232,24 @@ service cloud.firestore {
      * canteenCollege (runner cannot invent matching college ids).
      */
     function prepaidCollegeDiscountOk() {
+      let profileCollege = exists(/databases/$(database)/documents/users/$(uid()))
+        ? get(/databases/$(database)/documents/users/$(uid())).data.get('college', '')
+        : '';
       return resource.data.get('orderChannel', '') == 'canteen'
         && resource.data.keys().has('canteenCollege')
         && resource.data.canteenCollege is string
         && resource.data.canteenCollege.size() > 0
+        && resource.data.keys().has('canteenRestaurantId')
+        && resource.data.canteenRestaurantId is string
+        && resource.data.canteenRestaurantId.size() > 0
         && request.resource.data.canteenCollege == resource.data.canteenCollege
         && request.resource.data.runnerCollege is string
         && request.resource.data.runnerCollege
           == request.resource.data.canteenCollege
+        // Claim college must match the runner profile (not a free write-only field).
+        && profileCollege is string
+        && profileCollege.size() > 0
+        && request.resource.data.runnerCollege == profileCollege
         && request.resource.data.discountApplied == true
         && request.resource.data.discountAmount is number
         && request.resource.data.discountAmount > 0

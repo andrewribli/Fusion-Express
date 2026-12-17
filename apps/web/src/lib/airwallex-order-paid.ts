@@ -70,6 +70,16 @@ export async function markOrderPaidFromAirwallex(opts: {
   if (data.paymentReceived === true) {
     const priorIntent = String(data.airwallexPaymentIntentId ?? "");
     const dupAmount = Number(opts.amount);
+    const alreadyQueuedDup =
+      String(data.airwallexDuplicateIntentId ?? "") === opts.intentId;
+    if (alreadyQueuedDup) {
+      return {
+        updated: false,
+        notified: false,
+        prevStatus,
+        nextStatus: prevStatus,
+      };
+    }
     if (
       opts.intentId &&
       priorIntent &&
@@ -157,8 +167,14 @@ export async function markOrderPaidFromAirwallex(opts: {
     );
   }
 
-  // Pay-before: never mark paid if Airwallex captured less than the order total.
+  // Pay-before: HKD only, and never mark paid if capture is below order total.
   if (checkoutPay) {
+    const currency = String(opts.currency ?? "").toUpperCase();
+    if (currency && currency !== "HKD") {
+      throw new Error(
+        `Refusing to mark paid: currency ${currency} is not HKD.`,
+      );
+    }
     const expected = Number(data.total);
     if (
       Number.isFinite(expected) &&

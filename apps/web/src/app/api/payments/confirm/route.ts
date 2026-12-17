@@ -46,17 +46,9 @@ export async function POST(request: NextRequest) {
     }
 
     const status = String(data.status ?? "");
-    if (status === "cancelled") {
-      return NextResponse.json(
-        {
-          error:
-            "This order was cancelled. If Airwallex captured funds, admin will refund.",
-        },
-        { status: 409 },
-      );
-    }
     // Require capture stamp — status==paid alone must fall through so we can
     // recover paymentReceived via Airwallex (see markOrderPaidFromAirwallex).
+    // Cancelled orders still confirm: a race capture must queue refund_pending.
     if (
       data.paymentReceived === true ||
       status === "completed" ||
@@ -73,7 +65,12 @@ export async function POST(request: NextRequest) {
     const intentId = String(data.airwallexPaymentIntentId ?? "").trim();
     if (!intentId) {
       return NextResponse.json(
-        { error: "No Airwallex payment intent on this order." },
+        {
+          error:
+            status === "cancelled"
+              ? "This order was cancelled and has no Airwallex intent to reconcile."
+              : "No Airwallex payment intent on this order.",
+        },
         { status: 409 },
       );
     }
@@ -90,6 +87,17 @@ export async function POST(request: NextRequest) {
     }
 
     if (String(intent.status).toUpperCase() !== "SUCCEEDED") {
+      if (status === "cancelled") {
+        return NextResponse.json(
+          {
+            error:
+              "This order was cancelled. If Airwallex captured funds, admin will refund.",
+            status: intent.status,
+            paid: false,
+          },
+          { status: 409 },
+        );
+      }
       return NextResponse.json({
         ok: false,
         status: intent.status,
@@ -105,8 +113,9 @@ export async function POST(request: NextRequest) {
     });
     return NextResponse.json({
       ok: true,
-      status: result.nextStatus ?? "paid",
+      status: result.nextStatus ?? (status === "cancelled" ? "cancelled" : "paid"),
       paid: true,
+      refundQueued: status === "cancelled" || result.nextStatus === "cancelled",
       ...result,
     });
   } catch (err) {

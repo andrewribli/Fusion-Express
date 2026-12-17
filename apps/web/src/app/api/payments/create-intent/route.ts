@@ -235,7 +235,15 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    const currency = (body.currency ?? "HKD").toUpperCase();
+    // Checkout is HKD-only — never trust a client currency (blocks JPY/VND underpay).
+    const requestedCurrency = (body.currency ?? "HKD").toUpperCase();
+    if (requestedCurrency !== "HKD") {
+      return NextResponse.json(
+        { error: `Currency must be HKD (got ${requestedCurrency}).` },
+        { status: 409 },
+      );
+    }
+    const currency = "HKD";
     const origin = new URL(request.url).origin;
     const returnUrl = `${origin}/checkout/payment-return?orderId=${encodeURIComponent(orderId)}`;
     const env = airwallexJsEnv(getAirwallexEnv());

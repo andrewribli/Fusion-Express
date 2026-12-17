@@ -355,6 +355,8 @@ if (branch === "test/payment-before-delivery") {
     /function prepaidCancelRefundCeiling/.test(rules) &&
     /canteenRestaurantId/.test(rules) &&
     /freeze till\/money fields/.test(rules) &&
+    /profileCollege/.test(rules) &&
+    /request\.resource\.data\.runnerCollege == profileCollege/.test(rules) &&
     /request\.resource\.data\.canteenCollege == resource\.data\.canteenCollege/.test(
       rules,
     )
@@ -476,14 +478,16 @@ if (branch === "test/payment-before-delivery") {
     (/Airwallex amount .+ is below order total/.test(paidLib) ||
       /below order total/.test(paidLib)) &&
     /airwallexDuplicateIntentId/.test(paidLib) &&
-    /Capture after cancel/.test(paidLib)
+    /Capture after cancel/.test(paidLib) &&
+    /alreadyQueuedDup/.test(paidLib) &&
+    /currency \$\{currency\} is not HKD/.test(paidLib)
   ) {
     ok(
-      "airwallex-order-paid refuses underpay + queues duplicate/cancelled captures",
+      "airwallex-order-paid refuses underpay/non-HKD + queues duplicate/cancelled captures",
     );
   } else {
     fail(
-      "airwallex-order-paid missing underpay refuse or duplicate/cancelled capture queue",
+      "airwallex-order-paid missing underpay/HKD refuse or duplicate/cancelled capture queue",
     );
   }
 
@@ -500,14 +504,16 @@ if (branch === "test/payment-before-delivery") {
     /status==paid alone is not alreadyPaid/.test(intent) &&
     /retrievePaymentIntent/.test(intent) &&
     /gracerun-\$\{orderId\}-checkout/.test(intent) &&
-    /refundQueued/.test(intent)
+    /refundQueued/.test(intent) &&
+    /Currency must be HKD/.test(intent) &&
+    /const currency = "HKD"/.test(intent)
   ) {
     ok(
-      "create-intent: server total + abandon refuse + reuse/idempotent intent",
+      "create-intent: server total + abandon refuse + reuse/idempotent + HKD-only",
     );
   } else {
     fail(
-      "create-intent missing server-total / abandon / reuse / idempotent gate",
+      "create-intent missing server-total / abandon / reuse / HKD gate",
     );
   }
 
@@ -656,11 +662,13 @@ if (branch === "test/payment-before-delivery") {
   );
   if (
     /Require capture stamp/.test(confirmPaid) &&
-    !/status === "paid" \|\|/.test(confirmPaid)
+    !/status === "paid" \|\|/.test(confirmPaid) &&
+    /refundQueued/.test(confirmPaid) &&
+    /Cancelled orders still confirm/.test(confirmPaid)
   ) {
-    ok("confirm does not short-circuit on status==paid alone");
+    ok("confirm recovers stamp and queues refund on cancelled capture race");
   } else {
-    fail("confirm still treats status==paid as alreadyPaid without stamp");
+    fail("confirm missing stamp recovery or cancelled-capture refund path");
   }
 
   const markPaid = readFileSync(
