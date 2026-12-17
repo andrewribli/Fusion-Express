@@ -336,8 +336,11 @@ if (branch === "test/payment-before-delivery") {
     /!data\.keys\(\)\.has\('finalTotal'\)/.test(rules) &&
     /!data\.keys\(\)\.has\('priceDifference'\)/.test(rules) &&
     /function prepaidRunnerTillComposeOk/.test(rules) &&
+    /function prepaidCheckoutEstimate/.test(rules) &&
     /prepaidRunnerTillComposeOk\(\)/.test(rules) &&
-    /actual - est \+ heavy - disc/.test(rules)
+    /actual - est \+ heavy - disc/.test(rules) &&
+    /tillTouched/.test(rules) &&
+    /runnerCollege\s*==\s*request\.resource\.data\.canteenCollege/.test(rules)
   ) {
     ok("firestore.rules prepaid grocery/top-up/cancel/approve amount gates");
   } else {
