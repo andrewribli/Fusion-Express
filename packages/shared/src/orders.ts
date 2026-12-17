@@ -1878,6 +1878,33 @@ export async function approvePriceIncrease(
   );
 }
 
+/**
+ * Admin escape hatch: prepaid till/heavy top-up stuck on pending_customer
+ * (customer unreachable) — flip to approved so the runner can deliver.
+ * Top-up collection remains on /admin/refunds after delivery.
+ */
+export async function adminForceApprovePriceIncrease(
+  orderId: string,
+): Promise<void> {
+  const order = await fetchOrder(orderId);
+  if (!order) throw new Error("Order not found");
+  if (order.priceAdjustmentStatus !== "pending_customer") {
+    throw new Error("This order is not waiting for a price approval");
+  }
+  const now = new Date();
+  await patchOrder(
+    orderId,
+    {
+      priceAdjustmentStatus: "approved",
+      customerApprovedPriceAt: Timestamp.fromDate(now),
+    },
+    (mock) => {
+      mock.priceAdjustmentStatus = "approved";
+      mock.customerApprovedPriceAt = now;
+    },
+  );
+}
+
 export async function updateRunnerLocation(
   orderId: string,
   lat: number,
@@ -1935,6 +1962,39 @@ export async function fetchOrdersNeedingRefund(): Promise<Order[]> {
     ...getMockRunnerOrders("demo-runner", true),
   ]
     .filter((o) => o.priceAdjustmentStatus === "refund_pending")
+    .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
+}
+
+/**
+ * Prepaid orders waiting on customer till/heavy-bag approval (blocks deliver).
+ * Admin-only query — security rules reject this for everyone else.
+ */
+export async function fetchOrdersAwaitingCustomerPriceApproval(): Promise<
+  Order[]
+> {
+  if (isFirebaseConfigured()) {
+    const snap = await getDocs(
+      query(
+        collection(getDb(), ORDERS_COLLECTION),
+        where("priceAdjustmentStatus", "==", "pending_customer"),
+        limit(ORDER_PAGE_SIZE),
+      ),
+    );
+    return parseSnapshotDocs(snap.docs)
+      .filter((o) => o.paymentReceived === true)
+      .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
+  }
+
+  return [
+    ...getMockPendingOrders(),
+    ...getMockActiveOrders(),
+    ...getMockRunnerOrders("demo-runner", true),
+  ]
+    .filter(
+      (o) =>
+        o.priceAdjustmentStatus === "pending_customer" &&
+        o.paymentReceived === true,
+    )
     .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
 }
 

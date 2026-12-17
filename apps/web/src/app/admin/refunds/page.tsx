@@ -9,7 +9,9 @@ import { OrderChannelBadge } from "@/components/OrderChannelBadge";
 import { RequireAdmin } from "@/components/RequireAdmin";
 import { formatDeliveryAddress } from "@/data/cuhk-locations";
 import {
+  adminForceApprovePriceIncrease,
   describePrepaidRefundPending,
+  fetchOrdersAwaitingCustomerPriceApproval,
   fetchOrdersNeedingRefund,
   fetchOrdersNeedingTopUp,
   markRefundComplete,
@@ -19,6 +21,7 @@ import type { Order } from "@/lib/types";
 
 export default function AdminRefundsPage() {
   const [refunds, setRefunds] = useState<Order[]>([]);
+  const [awaitingApproval, setAwaitingApproval] = useState<Order[]>([]);
   const [topUps, setTopUps] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -26,11 +29,13 @@ export default function AdminRefundsPage() {
 
   async function load() {
     setError("");
-    const [refundRows, topUpRows] = await Promise.all([
+    const [refundRows, awaitingRows, topUpRows] = await Promise.all([
       fetchOrdersNeedingRefund(),
+      fetchOrdersAwaitingCustomerPriceApproval(),
       fetchOrdersNeedingTopUp(),
     ]);
     setRefunds(refundRows);
+    setAwaitingApproval(awaitingRows);
     setTopUps(topUpRows);
   }
 
@@ -71,6 +76,20 @@ export default function AdminRefundsPage() {
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not mark top-up.");
+    } finally {
+      setSaving(null);
+    }
+  }
+
+  async function forceApprove(orderId: string) {
+    setSaving(orderId);
+    try {
+      await adminForceApprovePriceIncrease(orderId);
+      await load();
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Could not force-approve top-up.",
+      );
     } finally {
       setSaving(null);
     }
@@ -155,6 +174,54 @@ export default function AdminRefundsPage() {
                             {saving === order.id
                               ? "Saving…"
                               : "Mark PayMe/FPS refund complete"}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  <h2 className="mt-8 text-sm font-bold uppercase tracking-wide text-gray-500">
+                    Awaiting customer approval
+                  </h2>
+                  {awaitingApproval.length === 0 ? (
+                    <p className="mt-2 text-sm text-gray-600">
+                      No prepaid till/heavy-bag top-ups waiting on the customer.
+                    </p>
+                  ) : (
+                    <ul className="mt-2 space-y-3">
+                      {awaitingApproval.map((order) => (
+                        <li
+                          key={order.id}
+                          className="rounded-xl border border-amber-200 bg-white p-4 text-sm shadow-sm"
+                        >
+                          <div className="flex justify-between gap-3">
+                            <p className="flex flex-wrap items-center gap-2 font-bold text-gray-900">
+                              {order.id}
+                              <OrderChannelBadge order={order} />
+                            </p>
+                            <p className="font-semibold text-amber-800">
+                              Top-up ${order.priceDifference ?? 0}
+                            </p>
+                          </div>
+                          <p className="mt-1 text-gray-700">{order.customerName}</p>
+                          <p className="text-xs text-gray-500">
+                            {formatDeliveryAddress(order.college, order.hall)} ·{" "}
+                            {order.status}
+                          </p>
+                          <p className="mt-1 text-xs text-gray-500">
+                            Runner cannot mark delivered until this is approved.
+                            Force-approve only if the customer is unreachable —
+                            still collect the top-up after delivery.
+                          </p>
+                          <button
+                            type="button"
+                            disabled={saving === order.id}
+                            onClick={() => void forceApprove(order.id)}
+                            className="mt-3 w-full rounded-xl border border-amber-300 bg-amber-50 py-2.5 text-sm font-semibold text-amber-950 disabled:opacity-60"
+                          >
+                            {saving === order.id
+                              ? "Saving…"
+                              : "Force approve (unblock runner)"}
                           </button>
                         </li>
                       ))}

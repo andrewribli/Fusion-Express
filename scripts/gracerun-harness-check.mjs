@@ -178,6 +178,14 @@ if (branch === "test/payment-before-delivery") {
     fail("firestore.rules missing prepaid deliver gate for pending_customer");
   }
   if (
+    /customerApprovedPriceAt/.test(rules) &&
+    /force-approve prepaid till/.test(rules)
+  ) {
+    ok("firestore.rules admin may force-approve prepaid pending_customer");
+  } else {
+    fail("firestore.rules missing admin force-approve keys for pending_customer");
+  }
+  if (
     /awaitingOnlinePayment/.test(rules) &&
     /request\.resource\.data\.awaitingOnlinePayment == false/.test(rules)
   ) {
@@ -247,17 +255,33 @@ if (branch === "test/payment-before-delivery") {
     /function describePrepaidRefundPending/.test(ordersSrc) &&
     /function assertPrepaidDeliveryAllowed/.test(ordersSrc) &&
     /assertPrepaidDeliveryAllowed\(\{/.test(ordersSrc) &&
+    /function adminForceApprovePriceIncrease/.test(ordersSrc) &&
+    /function fetchOrdersAwaitingCustomerPriceApproval/.test(ordersSrc) &&
     /function prepaidHeavyBagAdjustmentFields/.test(ordersSrc) &&
     /function prepaidCollegeDiscountRefundFields/.test(ordersSrc) &&
     /skipCustomerPayDeadline/.test(ordersSrc)
   ) {
     ok(
-      `orders.ts board queries status==paid (${paidQueries}x) + prepaid compose + deliver gate in updateOrderStatus + refund copy`,
+      `orders.ts board queries status==paid (${paidQueries}x) + prepaid compose + deliver gate + admin force-approve`,
     );
   } else {
     fail(
-      "orders.ts missing paid board query, prepaid compose/deliver gate in updateOrderStatus, and/or skipCustomerPayDeadline",
+      "orders.ts missing paid board query, prepaid compose/deliver gate/admin force-approve, and/or skipCustomerPayDeadline",
     );
+  }
+
+  const adminRefunds = readFileSync(
+    join(root, "apps/web/src/app/admin/refunds/page.tsx"),
+    "utf8",
+  );
+  if (
+    /adminForceApprovePriceIncrease/.test(adminRefunds) &&
+    /fetchOrdersAwaitingCustomerPriceApproval/.test(adminRefunds) &&
+    /Force approve/.test(adminRefunds)
+  ) {
+    ok("admin refunds page can force-approve stuck pending_customer top-ups");
+  } else {
+    fail("admin refunds missing force-approve UI for pending_customer");
   }
 
   const orderPlaced = readFileSync(
