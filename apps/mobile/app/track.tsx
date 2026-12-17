@@ -28,6 +28,7 @@ import {
   hasConfirmedGroceryTotal,
   isChatActive,
   isCustomerPaymentOpen,
+  isPrimaryPaymentSettled,
   needsCheckoutPayment,
   ORDER_STATUS_LABELS,
   subscribeOrder,
@@ -134,12 +135,8 @@ import {
 
 function isOrderPaid(order: Order | null | undefined): boolean {
   if (!order) return false;
-  return Boolean(
-    order.paymentReceived ||
-      order.status === "paid" ||
-      order.status === "customer_paid" ||
-      order.status === "completed",
-  );
+  // Pay-before: status==paid alone is not settled without capture stamp.
+  return isPrimaryPaymentSettled(order);
 }
 
 export default function TrackScreen() {

@@ -32,6 +32,7 @@ import {
   groceryAmountDue,
   hasConfirmedGroceryTotal,
   isCustomerPaymentOpen,
+  isPrimaryPaymentSettled,
   needsCheckoutPayment,
   isTestOrder,
 } from "@/lib/order-status";
@@ -536,10 +537,8 @@ function TrackContent() {
             <CustomerPayPanel order={order} userId={user.uid} />
           )}
 
-          {(order.status === "paid" ||
-            order.status === "customer_paid" ||
-            order.status === "runner_paid" ||
-            order.status === "completed") && (
+          {(isPrimaryPaymentSettled(order) ||
+            order.status === "runner_paid") && (
             <p className="rounded-xl bg-green-50 px-3 py-2 text-sm text-green-800">
               This order is marked paid
               {order.customerPaidAt

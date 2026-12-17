@@ -163,6 +163,7 @@ export {
   runnerWarningTotal,
   isCustomerPaymentOpen,
   needsCheckoutPayment,
+  isPrimaryPaymentSettled,
   isClaimableOrderStatus,
   canCustomerCancelOrder,
   isTestOrder,

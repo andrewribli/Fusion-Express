@@ -375,6 +375,19 @@ export function needsCheckoutPayment(
   return true;
 }
 
+/**
+ * Primary customer payment is settled. Pay-before: require `paymentReceived`
+ * — `status==paid` alone is not enough. Legacy post-delivery settle uses
+ * `customer_paid` / `completed`.
+ */
+export function isPrimaryPaymentSettled(order: {
+  status: OrderStatus;
+  paymentReceived?: boolean;
+}): boolean {
+  if (order.paymentReceived === true) return true;
+  return order.status === "customer_paid" || order.status === "completed";
+}
+
 /** Orders runners may claim from the available board (paid via Airwallex). */
 export function isClaimableOrderStatus(status: OrderStatus): boolean {
   return status === "paid";

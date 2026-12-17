@@ -323,6 +323,12 @@ if (branch === "test/payment-before-delivery") {
     /capture must be stamped/.test(
       readFileSync(join(root, "packages/shared/src/order-status.ts"), "utf8"),
     ) &&
+    /function isPrimaryPaymentSettled/.test(
+      readFileSync(join(root, "packages/shared/src/order-status.ts"), "utf8"),
+    ) &&
+    /status==paid alone is not enough/.test(
+      readFileSync(join(root, "packages/shared/src/order-status.ts"), "utf8"),
+    ) &&
     /function computeTillPriceAdjustment/.test(ordersSrc) &&
     /function prepaidReceiptVarianceFields/.test(ordersSrc) &&
     /function composePrepaidPriceAdjustment/.test(ordersSrc) &&

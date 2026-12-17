@@ -10,6 +10,7 @@ import {
   isAbandonedUnpaidCheckout,
   isClaimableOrderStatus,
   isCustomerPaymentOpen,
+  isPrimaryPaymentSettled,
   isVisibleOnRunnerBoard,
   needsCheckoutPayment,
   runnerEarningsForOrder,
@@ -57,6 +58,19 @@ assert(
 assert(
   !needsCheckoutPayment({ status: "paid", paymentReceived: true }),
   "paid status does not need checkout payment",
+);
+
+assert(
+  isPrimaryPaymentSettled({ status: "paid", paymentReceived: true }),
+  "paid + paymentReceived is settled",
+);
+assert(
+  !isPrimaryPaymentSettled({ status: "paid", paymentReceived: false }),
+  "paid without paymentReceived is not settled",
+);
+assert(
+  isPrimaryPaymentSettled({ status: "customer_paid", paymentReceived: false }),
+  "legacy customer_paid is settled",
 );
 
 assert(
