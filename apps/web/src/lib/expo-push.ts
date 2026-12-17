@@ -120,6 +120,30 @@ export async function dispatchOrderPush(opts: {
   return sendExpo(messages);
 }
 
+/** Server-side fan-out after Airwallex marks a checkout order paid (no customer JWT). */
+export async function notifyRunnersOfNewPaidOrder(opts: {
+  orderId: string;
+  customerId: string;
+  deliveryLocation: string;
+  total: number;
+}): Promise<number> {
+  const [runnerTokens, customerTokens] = await Promise.all([
+    runnerTokensExcept(opts.customerId),
+    tokensForUid(opts.customerId),
+  ]);
+  const customerTokenSet = new Set(customerTokens);
+  const tokens = runnerTokens.filter((t) => !customerTokenSet.has(t));
+  const messages: ExpoMessage[] = tokens.slice(0, 40).map((to) => ({
+    to,
+    title: "New GraceRun order",
+    body: `${opts.deliveryLocation || "Campus"} · $${opts.total || "?"}`,
+    sound: "default",
+    channelId: "orders",
+    data: { orderId: opts.orderId, type: "order_created" },
+  }));
+  return sendExpo(messages);
+}
+
 /**
  * Support inbox push:
  * - Customer message → all admin devices (except sender)

@@ -160,6 +160,7 @@ export {
   formatExpiredAgo,
   runnerWarningTotal,
   isCustomerPaymentOpen,
+  needsCheckoutPayment,
   isClaimableOrderStatus,
   canCustomerCancelOrder,
   isTestOrder,

@@ -13,7 +13,7 @@ export const ORDER_STATUSES = [
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
 export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
-  pending: "Pending",
+  pending: "Awaiting payment",
   accepted: "Accepted",
   purchased: "Purchased",
   delivered: "Delivered",
@@ -42,19 +42,21 @@ export function normalizeOrderStatus(status: string): OrderStatus {
   }
 }
 
+/** Pay-before-delivery: payment clears before runners claim. */
 export const TRACKING_STEPS: { status: OrderStatus; label: string }[] = [
-  { status: "pending", label: "Pending" },
+  { status: "pending", label: "Awaiting payment" },
+  { status: "paid", label: "Paid" },
   { status: "accepted", label: "Accepted" },
   { status: "purchased", label: "Purchased" },
   { status: "delivered", label: "Delivered" },
-  { status: "paid", label: "Paid" },
   { status: "runner_paid", label: "Runner reimbursed" },
   { status: "completed", label: "Completed" },
 ];
 
 export function getStepIndex(status: OrderStatus): number {
   if (status === "customer_paid") {
-    return TRACKING_STEPS.findIndex((s) => s.status === "paid");
+    // Legacy post-delivery payment ≈ completed for the progress bar.
+    return TRACKING_STEPS.findIndex((s) => s.status === "completed");
   }
   const idx = TRACKING_STEPS.findIndex((s) => s.status === status);
   return idx === -1 ? 0 : idx;
@@ -71,6 +73,7 @@ export function isActiveRunnerStatus(status: OrderStatus): boolean {
 export function isActiveCustomerOrderStatus(status: OrderStatus): boolean {
   return (
     status === "pending" ||
+    status === "paid" ||
     status === "accepted" ||
     status === "purchased" ||
     status === "delivered"
@@ -86,6 +89,7 @@ export function countsTowardCustomerOrderPlacementCap(
 ): boolean {
   return (
     status === "pending" ||
+    status === "paid" ||
     status === "accepted" ||
     status === "purchased"
   );
@@ -287,31 +291,43 @@ export function runnerWarningTotal(
 }
 
 /**
- * Pay button / unpaid chase: after delivery (or runner_paid), until
- * paymentReceived. Canteen totals are known at checkout; grocery waits for
- * the runner receipt fields. Status-only callers treat delivered/runner_paid
- * as open (deadline sweeps).
+ * Post-delivery unpaid chase only. Pay-before-delivery orders already have
+ * paymentReceived at claim time — skip the primary total. Tips / receipt
+ * variance settlement is a follow-up (admin adjust / partial refund / top-up)
+ * and must not block this gate.
  */
 export function isCustomerPaymentOpen(
   status: OrderStatus,
   order?: {
     paymentReceived?: boolean;
+    paymentProvider?: string;
     amountPaidByRunner?: number;
     finalTotal?: number;
     actualSubtotal?: number;
     orderChannel?: string;
   },
 ): boolean {
-  if (status !== "delivered" && status !== "runner_paid") return false;
   if (order?.paymentReceived) return false;
+  if (status === "paid" || status === "completed" || status === "customer_paid") {
+    return false;
+  }
+  if (status !== "delivered" && status !== "runner_paid") return false;
   if (!order) return true;
   if (order.orderChannel === "canteen") return true;
   return hasConfirmedGroceryTotal(order);
 }
 
-/** Orders runners may claim from the available board. */
+/** Unpaid checkout: customer still needs Airwallex before runners can claim. */
+export function needsCheckoutPayment(order: {
+  status: OrderStatus;
+  paymentReceived?: boolean;
+}): boolean {
+  return order.status === "pending" && !order.paymentReceived;
+}
+
+/** Orders runners may claim from the available board (paid via Airwallex). */
 export function isClaimableOrderStatus(status: OrderStatus): boolean {
-  return status === "pending";
+  return status === "paid";
 }
 
 /**

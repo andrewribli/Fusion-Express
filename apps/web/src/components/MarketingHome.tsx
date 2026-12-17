@@ -103,7 +103,7 @@ export function MarketingHome() {
             },
             {
               n: "3",
-              title: "Delivered to your lobby. Pay after delivery.",
+              title: "Pay at checkout. Delivered to your lobby.",
               body: "Meet them downstairs. You only pay once the food is in your hands.",
               icon: (
                 <path
@@ -202,7 +202,7 @@ export function MarketingHome() {
             {[
               "Verified student emails only.",
               "Your runner is a fellow student.",
-              "Pay after delivery. No risk.",
+              "Pay at checkout. Runners claim paid orders.",
             ].map((line) => (
               <li
                 key={line}
@@ -225,7 +225,7 @@ export function MarketingHome() {
           {[
             {
               q: "How does payment work?",
-              a: "You pay after delivery — usually via Airwallex on the track page once your order is delivered. No charge until the food arrives.",
+              a: "You pay at checkout via Airwallex (card, FPS, or PayMe). Runners only claim paid orders.",
             },
             {
               q: "Who delivers my order?",

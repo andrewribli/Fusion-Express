@@ -248,11 +248,14 @@ export default function TrackScreen() {
   const step = order ? getStepIndex(order.status) : 0;
   const paid = isOrderPaid(order);
   const fpsPending = Boolean(order?.fpsReceiptUrl) && !paid;
+  // Pay-before-delivery: charge while pending; legacy unpaid after delivery.
   const needsPay =
     order &&
     !paid &&
-    (order.status === "delivered" || order.status === "runner_paid") &&
-    !order.paymentReceived;
+    !order.paymentReceived &&
+    (order.status === "pending" ||
+      order.status === "delivered" ||
+      order.status === "runner_paid");
   const due = order ? customerAmountDue(order) : 0;
   const receiptReady = order ? hasConfirmedGroceryTotal(order) : false;
 
@@ -645,15 +648,19 @@ export default function TrackScreen() {
             {needsPay && !fpsPending && payMode === "choose" ? (
               <Card className="mt-3 border-[#ED1C24]/30 bg-red-50">
                 <Text className="text-sm font-bold text-gray-900">
-                  Pay GraceRun
+                  {order.status === "pending"
+                    ? "Pay to release your order"
+                    : "Pay GraceRun"}
                 </Text>
                 <Text className="mt-1 text-2xl font-extrabold text-fusion">
-                  ${due}
+                  ${order.status === "pending" ? order.total : due}
                 </Text>
                 <Text className="mt-1 text-xs text-gray-600">
-                  Receipt total plus delivery. Choose card or FPS.
+                  {order.status === "pending"
+                    ? "Pay at checkout so a runner can claim this order."
+                    : "Receipt total plus delivery. Choose card or FPS."}
                 </Text>
-                {!receiptReady ? (
+                {order.status !== "pending" && !receiptReady ? (
                   <Text className="mt-2 text-sm text-amber-800">
                     Waiting for the runner to confirm the{" "}
                     {orderChannelLabel(order)} receipt total.
@@ -671,16 +678,18 @@ export default function TrackScreen() {
                       className="mt-3"
                       onPress={() => void startAirwallex()}
                     />
-                    <SecondaryButton
-                      label={`Pay by FPS (${FPS_ID})`}
-                      className="mt-2"
-                      disabled={paying}
-                      onPress={() => {
-                        if (paying) return;
-                        setPayError("");
-                        setPayMode("fps");
-                      }}
-                    />
+                    {order.status !== "pending" ? (
+                      <SecondaryButton
+                        label={`Pay by FPS (${FPS_ID})`}
+                        className="mt-2"
+                        disabled={paying}
+                        onPress={() => {
+                          if (paying) return;
+                          setPayError("");
+                          setPayMode("fps");
+                        }}
+                      />
+                    ) : null}
                   </>
                 )}
                 {payError ? (

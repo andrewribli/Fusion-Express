@@ -1,16 +1,51 @@
 import "server-only";
-import { getOrderRest, patchOrderRest } from "@/lib/firestore-rest";
+import { supermarketPickupLocation } from "@fusion-express/shared/campus";
+import {
+  sendAdminNewOrderNotice,
+  sendNonRunnerOrderNudge,
+  sendOrderConfirmation,
+  sendRunnerNotification,
+} from "@/lib/email";
+import {
+  getOrderRest,
+  listUserAlertRecipientsRest,
+  patchOrderRest,
+} from "@/lib/firestore-rest";
+import { notifyRunnersOfNewPaidOrder } from "@/lib/expo-push";
+import { notifyOwnerWhatsAppNewOrder } from "@/lib/whatsapp";
 
-const PAID_STATUSES = new Set([
-  "paid",
-  "customer_paid",
-  "runner_paid",
-  "completed",
-]);
+async function mapPool<T>(
+  items: T[],
+  concurrency: number,
+  fn: (item: T) => Promise<void>,
+): Promise<void> {
+  let index = 0;
+  async function worker() {
+    while (index < items.length) {
+      const current = items[index++];
+      try {
+        await fn(current);
+      } catch (err) {
+        console.error("paid-order alert email failed", err);
+      }
+    }
+  }
+  await Promise.all(
+    Array.from(
+      { length: Math.min(concurrency, Math.max(items.length, 1)) },
+      () => worker(),
+    ),
+  );
+}
+
+const DONE_PAID = new Set(["paid", "customer_paid", "completed"]);
 
 /**
- * Mark a delivered order paid after Airwallex confirms the receipt total.
- * Does not notify runners — they already have the order from placement.
+ * Mark order paid after Airwallex confirms SUCCEEDED.
+ *
+ * Pay-before-delivery: pending → paid, then notify runners (email + push).
+ * Legacy post-delivery unpaid: delivered/runner_paid → paid (no runner blast —
+ * they already have the job).
  */
 export async function markOrderPaidFromAirwallex(opts: {
   orderId: string;
@@ -18,17 +53,20 @@ export async function markOrderPaidFromAirwallex(opts: {
   amount: number;
   currency: string;
   webhookEventId?: string | null;
-}): Promise<{ updated: boolean; prevStatus: string }> {
+}): Promise<{ updated: boolean; notified: boolean; prevStatus: string }> {
   const data = await getOrderRest(opts.orderId);
   if (!data) throw new Error("Order not found");
 
   const prevStatus = String(data.status ?? "");
-  if (PAID_STATUSES.has(prevStatus) || data.paymentReceived === true) {
-    return { updated: false, prevStatus };
+  if (data.paymentReceived === true || DONE_PAID.has(prevStatus)) {
+    return { updated: false, notified: false, prevStatus };
   }
-  if (prevStatus !== "delivered") {
+
+  const checkoutPay = prevStatus === "pending";
+  const postDeliveryPay = prevStatus === "delivered";
+  if (!checkoutPay && !postDeliveryPay) {
     throw new Error(
-      `Refusing to mark paid from status "${prevStatus}". Payment is only after delivery.`,
+      `Refusing to mark paid from status "${prevStatus}". Expected pending (checkout) or delivered (legacy).`,
     );
   }
 
@@ -48,5 +86,131 @@ export async function markOrderPaidFromAirwallex(opts: {
     updatedAt: now,
   });
 
-  return { updated: true, prevStatus };
+  let notified = false;
+  // Fan-out only when checkout payment first clears (pending → paid).
+  if (prevStatus === "pending" && !data.airwallexPaidNotifiedAt) {
+    const items = Array.isArray(data.items)
+      ? (data.items as { name: string; quantity: number; price: number }[])
+      : [];
+    const total = Number(data.total ?? opts.amount ?? 0);
+    const deliveryLocation = [
+      data.college,
+      data.hall,
+      data.lobbyPoint ? `Lobby: ${data.lobbyPoint}` : "",
+    ]
+      .filter(Boolean)
+      .join(" · ");
+
+    const customerEmail =
+      typeof data.customerEmail === "string" ? data.customerEmail : undefined;
+    const customerName =
+      typeof data.customerName === "string" ? data.customerName : "Customer";
+    const channel =
+      typeof data.orderChannel === "string" ? data.orderChannel : "fusion";
+    const campusRaw =
+      typeof data.campus === "string" ? data.campus : "cuhk";
+    const campus = campusRaw === "cityu" ? "cityu" : "cuhk";
+
+    try {
+      await sendAdminNewOrderNotice({
+        customerName,
+        customerEmail,
+        items,
+        deliveryLocation: deliveryLocation || "—",
+        hall: typeof data.hall === "string" ? data.hall : undefined,
+        channel,
+        total,
+        orderId: opts.orderId,
+      });
+    } catch (err) {
+      console.error("admin paid-order notice failed", err);
+    }
+
+    try {
+      const wa = await notifyOwnerWhatsAppNewOrder({
+        customerName,
+        items,
+        deliveryLocation: deliveryLocation || "—",
+        total,
+        orderId: opts.orderId,
+      });
+      if (!wa.sent && wa.skipped) {
+        console.info("owner WhatsApp skipped:", wa.skipped);
+      }
+    } catch (err) {
+      console.error("owner WhatsApp paid-order failed", err);
+    }
+
+    if (customerEmail) {
+      try {
+        await sendOrderConfirmation(customerEmail, opts.orderId, items, total);
+      } catch (err) {
+        console.error("customer paid confirmation failed", err);
+      }
+    }
+
+    const recipients = await listUserAlertRecipientsRest();
+    const envRunners = (process.env.RUNNER_ALERT_EMAIL ?? "")
+      .split(",")
+      .map((email) => email.trim().toLowerCase())
+      .filter(Boolean);
+
+    const byEmail = new Map<
+      string,
+      { email: string; isRunner: boolean }
+    >();
+    for (const r of recipients) {
+      if (customerEmail && r.email === customerEmail) continue;
+      if (r.campus !== campus) continue;
+      byEmail.set(r.email, r);
+    }
+    for (const email of envRunners) {
+      if (customerEmail && email === customerEmail) continue;
+      const existing = byEmail.get(email);
+      byEmail.set(email, { email, isRunner: existing?.isRunner ?? true });
+    }
+
+    const pickupLocation =
+      channel === "canteen"
+        ? "Campus canteen (see the app for which one)"
+        : supermarketPickupLocation(campus);
+
+    await mapPool([...byEmail.values()], 5, async (person) => {
+      if (person.isRunner) {
+        await sendRunnerNotification(person.email, opts.orderId, pickupLocation);
+      } else {
+        await sendNonRunnerOrderNudge(
+          person.email,
+          opts.orderId,
+          pickupLocation,
+          campus,
+        );
+      }
+    });
+
+    try {
+      const customerId =
+        typeof data.customerId === "string" ? data.customerId : "";
+      await notifyRunnersOfNewPaidOrder({
+        orderId: opts.orderId,
+        customerId,
+        deliveryLocation: deliveryLocation || "Campus",
+        total,
+      });
+    } catch (err) {
+      console.error("paid-order runner push failed", err);
+    }
+
+    await patchOrderRest(opts.orderId, {
+      airwallexPaidNotifiedAt: now,
+      updatedAt: now,
+    });
+    notified = true;
+  }
+
+  return {
+    updated: true,
+    notified,
+    prevStatus,
+  };
 }

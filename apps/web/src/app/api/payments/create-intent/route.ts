@@ -21,6 +21,16 @@ function num(value: unknown): number | undefined {
   return Number.isFinite(n) && value !== "" && value != null ? n : undefined;
 }
 
+/**
+ * Create an Airwallex PaymentIntent.
+ *
+ * Pay-before-delivery (primary): status === pending → charge order.total
+ * (canteen = exact menu total; groceries = estimated subtotal + delivery + tip).
+ * Receipt variance for Fusion groceries is a follow-up (admin adjust / partial
+ * refund / top-up) — do not block checkout on perfect settlement.
+ *
+ * Legacy unpaid delivered tickets can still pay the receipt total.
+ */
 export async function POST(request: NextRequest) {
   let auth;
   try {
@@ -32,9 +42,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  let body: { orderId?: string };
+  let body: { orderId?: string; amount?: number; currency?: string };
   try {
-    body = (await request.json()) as { orderId?: string };
+    body = (await request.json()) as { orderId?: string; amount?: number; currency?: string };
   } catch {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
@@ -66,45 +76,64 @@ export async function POST(request: NextRequest) {
         { status: 409 },
       );
     }
-    if (status !== "delivered" && status !== "runner_paid") {
-      return NextResponse.json(
-        { error: "You can pay after the runner marks the order delivered." },
-        { status: 409 },
-      );
-    }
 
-    const grocery = {
-      amountPaidByRunner: num(order.amountPaidByRunner),
-      finalTotal: num(order.finalTotal),
-      actualSubtotal: num(order.actualSubtotal),
-      subtotal: num(order.subtotal) ?? 0,
-    };
-    if (!hasConfirmedGroceryTotal(grocery)) {
+    const checkoutPay = status === "pending";
+    const postDeliveryPay = status === "delivered";
+    if (!checkoutPay && !postDeliveryPay) {
       return NextResponse.json(
         {
-          error:
-            "The receipt total is not in yet. Wait for the runner to upload it.",
+          error: `Cannot pay an order in status "${status}". Pay at checkout while the order is pending.`,
         },
         { status: 409 },
       );
     }
 
-    const amount = customerAmountDue({
-      ...grocery,
-      deliveryFee: num(order.deliveryFee) ?? 0,
-      tip: num(order.tip),
-    });
-    if (!(amount > 0)) {
-      return NextResponse.json({ error: "Invalid receipt total." }, { status: 400 });
+    let amount: number;
+    if (checkoutPay) {
+      // Prefer client amount when it matches a positive total; else order.total.
+      const requested =
+        typeof body.amount === "number" && body.amount > 0 ? body.amount : undefined;
+      amount = requested ?? num(order.total) ?? 0;
+      if (!(amount > 0)) {
+        return NextResponse.json(
+          { error: "Invalid checkout total." },
+          { status: 400 },
+        );
+      }
+    } else {
+      const grocery = {
+        amountPaidByRunner: num(order.amountPaidByRunner),
+        finalTotal: num(order.finalTotal),
+        actualSubtotal: num(order.actualSubtotal),
+        subtotal: num(order.subtotal) ?? 0,
+      };
+      if (!hasConfirmedGroceryTotal(grocery) && order.orderChannel !== "canteen") {
+        return NextResponse.json(
+          {
+            error:
+              "The receipt total is not in yet. Wait for the runner to upload it.",
+          },
+          { status: 409 },
+        );
+      }
+      amount = customerAmountDue({
+        ...grocery,
+        deliveryFee: num(order.deliveryFee) ?? 0,
+        tip: num(order.tip),
+      });
+      if (!(amount > 0)) {
+        return NextResponse.json({ error: "Invalid receipt total." }, { status: 400 });
+      }
     }
 
+    const currency = (body.currency ?? "HKD").toUpperCase();
     const origin = new URL(request.url).origin;
     const returnUrl = `${origin}/checkout/payment-return?orderId=${encodeURIComponent(orderId)}`;
 
     const intent = await createPaymentIntent(
       orderId,
       amount,
-      "HKD",
+      currency,
       {
         email: typeof order.customerEmail === "string" ? order.customerEmail : undefined,
         fullName:

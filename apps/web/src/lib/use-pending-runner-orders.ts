@@ -39,7 +39,7 @@ async function fetchPendingQueue(campus: CampusId): Promise<PendingQueueItem[]> 
 }
 
 /**
- * Live claimable runner-queue orders (pending, unassigned) on the viewer's
+ * Live claimable runner-queue orders (paid, unassigned) on the viewer's
  * campus. Runners get Firestore onSnapshot; everyone else polls the public
  * count API (client rules block non-runners from listing the job board).
  */

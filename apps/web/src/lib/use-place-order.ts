@@ -16,8 +16,7 @@ import {
   resolveSpecialInstructions,
 } from "@/lib/constants";
 import { friendlyPlaceOrderError } from "@/lib/auth-errors";
-import { notifyOrderPlaced } from "@/lib/notify-email";
-import { notifyOrderEvent } from "@/lib/notify-push";
+import { redirectToAirwallexCheckout } from "@/lib/airwallex-checkout";
 import {
   canteenCollegeForRestaurant,
   restaurantIdFromOrderItems,
@@ -27,12 +26,36 @@ import { cartCampusError } from "@/lib/cart-campus";
 import { requestNotificationPermission } from "@/lib/notifications";
 import { createOrder } from "@/lib/orders";
 import { getUnitPrice, lineTotal } from "@/lib/pricing";
+import { getAuthClient, isFirebaseConfigured } from "@/lib/firebase";
 import type { CampusId } from "@fusion-express/shared/campus";
 
 function loginForCheckout(path: string): string {
   return `/login?next=${encodeURIComponent(path)}`;
 }
 
+async function paymentAuthHeaders(): Promise<HeadersInit> {
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+  };
+  if (!isFirebaseConfigured()) return headers;
+  const user = getAuthClient().currentUser;
+  if (!user) return headers;
+  try {
+    headers.Authorization = `Bearer ${await user.getIdToken()}`;
+  } catch (err) {
+    console.error("Could not get ID token for payment intent", err);
+  }
+  return headers;
+}
+
+/**
+ * Pay-before-delivery: create pending order → Airwallex intent → hosted checkout.
+ * Runners are notified only after webhook/confirm marks the order paid.
+ *
+ * Groceries charge estimated total (subtotal + delivery + tip). Canteen charges
+ * exact menu total. Receipt variance settlement is a follow-up — see
+ * docs/PAYMENT_BEFORE_DELIVERY.md.
+ */
 export function usePlaceOrder() {
   const router = useRouter();
   const { user, ensureGuestCheckout } = useUser();
@@ -113,6 +136,7 @@ export function usePlaceOrder() {
         }
         const fee = resolveOrderDeliveryFee(items, opts.college, opts.campus);
         const tipAmount = Math.max(0, opts.tip ?? 0);
+        // Canteen: exact menu total. Groceries: estimated total at checkout.
         const total = orderSubtotal + fee.deliveryFee + tipAmount;
         const estimatedDeliveryAt = getEstimatedDeliveryTime();
         const lobbyPoint = getLobbyForHall(opts.hall, opts.campus);
@@ -176,26 +200,51 @@ export function usePlaceOrder() {
           tip: tipAmount || undefined,
           total,
           paymentReceived: false,
+          paymentProvider: "airwallex",
+          awaitingOnlinePayment: true,
           fusionPaidByPlatform: false,
           estimatedDeliveryAt,
         });
 
-        void notifyOrderPlaced({
-          customerEmail: customer.email,
-          orderId,
-          items: orderItems.map((item) => ({
-            name: item.name,
-            quantity: item.quantity,
-            price: item.price,
-          })),
-          total,
-          customerName,
-          deliveryLocation: `${formatDeliveryAddress(opts.college, opts.hall)} · Lobby: ${lobbyPoint}`,
+        const intentRes = await fetch("/api/payments/create-intent", {
+          method: "POST",
+          headers: await paymentAuthHeaders(),
+          body: JSON.stringify({ orderId, amount: total, currency: "HKD" }),
         });
-        notifyOrderEvent(orderId, "created");
+        const intentData = (await intentRes.json().catch(() => ({}))) as {
+          error?: string;
+          intentId?: string;
+          clientSecret?: string;
+          currency?: string;
+          env?: "demo" | "prod";
+        };
+        if (
+          !intentRes.ok ||
+          !intentData.intentId ||
+          !intentData.clientSecret ||
+          !intentData.env
+        ) {
+          throw new Error(
+            intentData.error ??
+              "Could not start Airwallex checkout. Your order was saved — open Track to retry payment.",
+          );
+        }
 
         clearCart();
-        router.push(`/track?orderId=${orderId}`);
+        const successUrl = `${window.location.origin}/checkout/payment-return?orderId=${encodeURIComponent(orderId)}`;
+
+        try {
+          await redirectToAirwallexCheckout({
+            intentId: intentData.intentId,
+            clientSecret: intentData.clientSecret,
+            currency: intentData.currency ?? "HKD",
+            env: intentData.env,
+            successUrl,
+          });
+        } catch (redirectErr) {
+          console.error("Airwallex redirect failed", redirectErr);
+          router.push(`/track?orderId=${orderId}&pay=1`);
+        }
       } catch (err) {
         setError(friendlyPlaceOrderError(err));
       } finally {

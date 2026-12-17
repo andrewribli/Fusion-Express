@@ -45,8 +45,8 @@ import {
   isPureCanteenCart,
 } from "../src/canteen/cart";
 import { getRestaurant } from "../src/canteen/restaurants";
-import { notifyOrderPlaced } from "../src/notify-email";
-import { notifyOrderEvent } from "../src/notify-push";
+import { getAuthClient } from "@fusion-express/shared/firebase";
+import { startCheckoutAirwallex } from "../src/checkout-payment";
 import type { RootStackParamList } from "../src/navigation";
 import {
   clampSchedule,
@@ -192,13 +192,34 @@ export default function CanteenCheckoutScreen() {
         deliveryFee,
         total: foodSubtotal + deliveryFee,
         paymentReceived: false,
+        paymentProvider: "airwallex",
+        awaitingOnlinePayment: true,
         estimatedDeliveryAt: when ?? getEstimatedDeliveryTime(),
         isScheduled: timing === "schedule",
         scheduledFor: when,
       });
+      const chargeTotal = foodSubtotal + deliveryFee;
+      try {
+        await startCheckoutAirwallex({
+          orderId,
+          amount: chargeTotal,
+          getIdToken: async () => {
+            const current = getAuthClient().currentUser;
+            if (!current) throw new Error("Sign in to pay.");
+            return current.getIdToken();
+          },
+        });
+      } catch (payErr) {
+        console.error("canteen checkout Airwallex failed", payErr);
+        clearCart();
+        navigation.replace("Track", { orderId });
+        throw new Error(
+          payErr instanceof Error
+            ? `${payErr.message} Order saved — open Track to retry payment.`
+            : "Could not open payment. Order saved — open Track to retry.",
+        );
+      }
       clearCart();
-      notifyOrderPlaced(orderId);
-      notifyOrderEvent(orderId, "created");
       navigation.replace("Track", { orderId });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not place order");
@@ -467,9 +488,9 @@ export default function CanteenCheckoutScreen() {
             <PrimaryButton
               label={
                 loading
-                  ? "Placing…"
+                  ? "Opening payment…"
                   : canteenOpen
-                    ? "Place canteen order"
+                    ? "Pay & place canteen order"
                     : "Canteen closed — paused"
               }
               busy={loading}

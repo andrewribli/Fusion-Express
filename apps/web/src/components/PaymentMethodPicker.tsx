@@ -11,7 +11,7 @@ export function PaymentMethodPicker({
 }) {
   return (
     <div>
-      <p className="text-xs font-semibold text-gray-900">Pay after delivery</p>
+      <p className="text-xs font-semibold text-gray-900">Pay at checkout</p>
       <div className="mt-2 grid grid-cols-2 gap-2">
         {(["PayMe", "FPS"] as const).map((method) => {
           const selected = value === method;

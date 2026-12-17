@@ -45,7 +45,7 @@ export async function GET(request: Request) {
               fieldFilter: {
                 field: { fieldPath: "status" },
                 op: "EQUAL",
-                value: { stringValue: "pending" },
+                value: { stringValue: "paid" },
               },
             },
             limit: 40,

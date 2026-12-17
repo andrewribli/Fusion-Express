@@ -69,10 +69,10 @@ export const PRICES_DISCLAIMER =
 export const CUSTOM_ITEM_DEFAULT_WEIGHT_KG = 1;
 
 export const PAYMENT_FLOW_STEPS = [
-  "You pay nothing now. Order first — app prices are estimates.",
-  "A runner accepts, buys the groceries, and enters the receipt total.",
-  "They deliver to your lobby.",
-  "You then pay the exact receipt total plus delivery via card, FPS, or PayMe.",
+  "Pay at checkout via Airwallex (card, FPS, or PayMe).",
+  "Canteen: menu prices are fixed — you pay the exact checkout total.",
+  "Groceries: you pay the estimated total (items + delivery + tip). Receipt variance is settled later by admin (adjust / refund / top-up).",
+  "After payment clears, runners can claim and deliver to your lobby.",
 ] as const;
 
 /** Fusion pickup hours. Other shops are not gated by this window yet. */

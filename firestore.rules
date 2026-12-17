@@ -12,7 +12,7 @@ rules_version = '2';
  * below dictate the exact queries the client is allowed to run:
  *
  *   orders  where customerId == uid                    (customer history)
- *           where status == 'pending'                   (runner job board)
+ *           where status == 'paid'                      (runner job board)
  *           where runnerUid == uid                      (runner's own jobs)
  *           anything, for an admin
  *   runners where uid == uid                            (find my runner doc)
@@ -272,7 +272,8 @@ service cloud.firestore {
     // ----------------------------------------------------------------- orders
 
     match /orders/{orderId} {
-      // Runners browse claimable orders (paid via Airwallex, or legacy pending).
+      // Runners browse claimable paid orders (pay-before-delivery).
+      // pending remains readable so customers can resume unpaid checkout.
       allow get: if isOrderCustomer(resource.data)
         || isOrderRunner(resource.data)
         || (isRunner() && resource.data.status in ['pending', 'paid'])
@@ -331,9 +332,9 @@ service cloud.firestore {
         && request.resource.data.fpsReceiptUrl.size() > 8
         && request.resource.data.fpsReceiptUrl.size() < 2000;
 
-      // Claiming a paid (or legacy unpaid pending) order.
+      // Claiming a paid order only (pay-before-delivery).
       allow update: if isRunner()
-        && resource.data.status in ['pending', 'paid']
+        && resource.data.status == 'paid'
         && resource.data.customerId != uid()
         && changedKeys().hasOnly([
           'status', 'runnerId', 'runnerUid', 'runnerName', 'updatedAt',

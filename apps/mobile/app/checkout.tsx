@@ -45,8 +45,8 @@ import {
   isGroceryCart,
   isMixedCart,
 } from "../src/canteen/cart";
-import { notifyOrderPlaced } from "../src/notify-email";
-import { notifyOrderEvent } from "../src/notify-push";
+import { getAuthClient } from "@fusion-express/shared/firebase";
+import { startCheckoutAirwallex } from "../src/checkout-payment";
 import type { RootStackParamList } from "../src/navigation";
 import {
   clampSchedule,
@@ -179,13 +179,35 @@ export default function CheckoutScreen() {
         deliveryFee: fee.deliveryFee,
         total,
         paymentReceived: false,
+        paymentProvider: "airwallex",
+        awaitingOnlinePayment: true,
         estimatedDeliveryAt: when ?? getEstimatedDeliveryTime(),
         isScheduled: timing === "schedule",
         scheduledFor: when,
       });
+      // Pay-before-delivery: charge estimated total, then open Airwallex.
+      // Runner notify happens after webhook marks paid — not at create.
+      try {
+        await startCheckoutAirwallex({
+          orderId,
+          amount: total,
+          getIdToken: async () => {
+            const current = getAuthClient().currentUser;
+            if (!current) throw new Error("Sign in to pay.");
+            return current.getIdToken();
+          },
+        });
+      } catch (payErr) {
+        console.error("checkout Airwallex failed", payErr);
+        clearCart();
+        navigation.replace("Track", { orderId });
+        throw new Error(
+          payErr instanceof Error
+            ? `${payErr.message} Order saved — open Track to retry payment.`
+            : "Could not open payment. Order saved — open Track to retry.",
+        );
+      }
       clearCart();
-      notifyOrderPlaced(orderId);
-      notifyOrderEvent(orderId, "created");
       navigation.replace("Track", { orderId });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not place order");
@@ -492,7 +514,7 @@ export default function CheckoutScreen() {
                   />
                 ) : (
                   <PrimaryButton
-                    label={loading ? "Placing…" : "Place Fusion order"}
+                    label={loading ? "Opening payment…" : "Pay & place Fusion order"}
                     busy={loading}
                     className="mt-4"
                     disabled={loading || items.length === 0 || overLimit}

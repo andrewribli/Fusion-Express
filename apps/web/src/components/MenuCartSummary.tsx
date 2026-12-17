@@ -119,7 +119,7 @@ export function MenuCartSummary({
             Go to checkout
           </button>
           <p className="text-[10px] leading-snug text-gray-500">
-            Pay after delivery. Completing an order agrees to our Terms.
+            Pay at checkout via Airwallex. Completing an order agrees to our Terms.
           </p>
         </div>
       </section>

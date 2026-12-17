@@ -34,7 +34,7 @@ export const MOCK_ORDERS: Order[] = [
       { itemId: "nissin-cup-curry", name: "Nissin Cup Noodles Curry", price: 9, quantity: 3 },
       { itemId: "lays-classic", name: "Lays Classic Potato Chips", price: 12, quantity: 1 },
     ],
-    status: "pending",
+    status: "paid",
     college: "United College",
     hall: "Adam Schall",
     roomNumber: "205",
@@ -42,7 +42,8 @@ export const MOCK_ORDERS: Order[] = [
     subtotal: 39,
     deliveryFee: 10,
     total: 49,
-    paymentReceived: false,
+    paymentReceived: true,
+    paymentProvider: "airwallex",
     createdAt: new Date("2026-08-14T10:15:00"),
     updatedAt: new Date("2026-08-14T10:15:00"),
   },
@@ -55,7 +56,7 @@ export const MOCK_ORDERS: Order[] = [
       { itemId: "pocari-sweat", name: "Pocari Sweat 500ml", price: 9, quantity: 2 },
       { itemId: "oreo-original", name: "Oreo Original", price: 14, quantity: 1 },
     ],
-    status: "pending",
+    status: "paid",
     college: "Chung Chi College",
     hall: "Ming Hua",
     roomNumber: "108",
@@ -63,7 +64,8 @@ export const MOCK_ORDERS: Order[] = [
     subtotal: 32,
     deliveryFee: 10,
     total: 42,
-    paymentReceived: false,
+    paymentReceived: true,
+    paymentProvider: "airwallex",
     createdAt: new Date("2026-08-14T11:00:00"),
     updatedAt: new Date("2026-08-14T11:00:00"),
   },
@@ -99,7 +101,7 @@ export function getMockOrderById(orderId: string): Order | undefined {
 }
 
 export function getMockPendingOrders(): Order[] {
-  return MOCK_ORDERS.filter((o) => o.status === "pending");
+  return MOCK_ORDERS.filter((o) => o.status === "paid" && !o.runnerId);
 }
 
 export function getMockRunnerOrders(

@@ -332,7 +332,7 @@ export default function CanteenCheckoutPage() {
             <section className="rounded-2xl border border-emerald-100 bg-emerald-50 p-4">
               <h2 className="text-sm font-bold text-emerald-900">Payment</h2>
               <p className="mt-1 text-sm text-emerald-900">
-                Pay after delivery when the runner shares details.
+                Pay now via Airwallex (card, FPS, or PayMe). Menu prices are fixed.
               </p>
               <div className="mt-3 rounded-xl bg-white p-3">
                 <PaymentMethodPicker
@@ -365,8 +365,8 @@ export default function CanteenCheckoutPage() {
                 >
                   <span>
                     {loading
-                      ? "Placing…"
-                      : `Complete canteen order · ${paymentMethod}`}
+                      ? "Opening payment…"
+                      : `Pay & place canteen order`}
                   </span>
                   <span className="text-sm font-normal">· ${total}</span>
                 </button>

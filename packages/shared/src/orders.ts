@@ -371,7 +371,8 @@ export function buildCreateOrderFirestorePayload(
     ...orderWithNotes,
     items: (orderWithNotes.items ?? []).map(serializeOrderItemForFirestore),
     status: "pending",
-    fusionPaidByPlatform: true,
+    // Pay-before-delivery: customer funds checkout; platform does not float grocery.
+    fusionPaidByPlatform: order.fusionPaidByPlatform === true,
     estimatedSubtotal: order.estimatedSubtotal ?? order.subtotal,
     createdAt: Timestamp.fromDate(now),
     updatedAt: Timestamp.fromDate(now),
@@ -439,7 +440,7 @@ export async function createOrder(
     ...orderWithNotes,
     id,
     status: "pending",
-    fusionPaidByPlatform: true,
+    fusionPaidByPlatform: order.fusionPaidByPlatform === true,
     estimatedSubtotal: order.estimatedSubtotal ?? order.subtotal,
     createdAt: now,
     updatedAt: now,
@@ -565,18 +566,19 @@ async function fetchUnscopedPendingOrders(
 ): Promise<Order[]> {
   if (isFirebaseConfigured()) {
     try {
-      // Paid (Airwallex) orders are claimable. Legacy unpaid pending (no online
-      // checkout) stay claimable so older tickets are not stranded.
+      // Pay-before-delivery: only paid (Airwallex-cleared) orders are claimable.
       const snap = await getDocs(
         query(
           collection(getDb(), ORDERS_COLLECTION),
-          where("status", "==", "pending"),
+          where("status", "==", "paid"),
           orderBy("createdAt", "desc"),
           limit(ORDER_PAGE_SIZE),
         ),
       );
       return filterOwnOrders(
-        parseSnapshotDocs(snap.docs).filter((o) => !o.runnerId),
+        parseSnapshotDocs(snap.docs).filter(
+          (o) => !o.runnerId && isClaimableOrderStatus(o.status),
+        ),
         excludeCustomerId,
       );
     } catch (err) {
@@ -626,14 +628,18 @@ export function subscribePendingOrders(
     try {
       const q = query(
         collection(getDb(), ORDERS_COLLECTION),
-        where("status", "==", "pending"),
+        where("status", "==", "paid"),
         orderBy("createdAt", "desc"),
         limit(ORDER_PAGE_SIZE),
       );
       return onSnapshot(
         q,
         (snap) => {
-          emit(parseSnapshotDocs(snap.docs));
+          emit(
+            parseSnapshotDocs(snap.docs).filter((o) =>
+              isClaimableOrderStatus(o.status),
+            ),
+          );
         },
         (err) => {
           console.error("subscribePendingOrders Firestore failed", err);

@@ -24,6 +24,7 @@ import {
   groceryAmountDue,
   hasConfirmedGroceryTotal,
   isCustomerPaymentOpen,
+  needsCheckoutPayment,
   isTestOrder,
 } from "@/lib/order-status";
 import {
@@ -411,6 +412,24 @@ function TrackContent() {
               </button>
             )}
 
+            {needsCheckoutPayment(order) && (
+              <div className="mt-3 space-y-2">
+                <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                  Payment required before a runner can claim this order.
+                </p>
+                <button
+                  type="button"
+                  disabled={paying}
+                  onClick={() => void handleResumePayment()}
+                  className="w-full rounded-xl bg-fusion-red py-3 text-sm font-semibold text-white disabled:opacity-60"
+                >
+                  {paying
+                    ? "Opening Airwallex…"
+                    : `Pay now · $${order.total}`}
+                </button>
+              </div>
+            )}
+
             {isCustomerPaymentOpen(order.status, order) && (
               <button
                 type="button"
@@ -425,6 +444,18 @@ function TrackContent() {
             )}
 
             {order.status === "delivered" &&
+              order.paymentReceived &&
+              order.orderChannel !== "canteen" &&
+              hasConfirmedGroceryTotal(order) && (
+              <p className="mt-3 rounded-xl bg-blue-50 px-3 py-2 text-xs text-blue-900">
+                Checkout total was paid before delivery. If the{" "}
+                {supermarketForCampus(order.campus)} receipt differs, admin will
+                settle the variance (refund or top-up) — no second primary charge here.
+              </p>
+            )}
+
+            {order.status === "delivered" &&
+              !order.paymentReceived &&
               order.orderChannel !== "canteen" &&
               !hasConfirmedGroceryTotal(order) && (
               <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900">

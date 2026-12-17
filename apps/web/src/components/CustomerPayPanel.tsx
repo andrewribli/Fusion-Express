@@ -47,6 +47,8 @@ export function CustomerPayPanel({
     };
   }, [order.id, userId]);
 
+  // Pay-before-delivery: primary total already collected at checkout.
+  if (order.paymentReceived) return null;
   if (order.status !== "delivered" && order.status !== "runner_paid") {
     return null;
   }

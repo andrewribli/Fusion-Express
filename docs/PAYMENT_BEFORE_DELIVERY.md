@@ -1,0 +1,71 @@
+# Payment before delivery (testing branch)
+
+Branch: `test/payment-before-delivery`
+
+This branch restores **pay at checkout** via Airwallex. Production `main` remains **pay after delivery**.
+
+Do **not** merge to `main` or deploy production `www.gracerun.fit` unless Andrew asks.
+
+## Flow
+
+1. Customer places an order at web/mobile checkout.
+2. Order is created as `pending` with `awaitingOnlinePayment: true`, `paymentReceived: false`.
+3. Client creates an Airwallex PaymentIntent for the checkout total and opens hosted checkout (card / FPS / PayMe).
+4. On success, webhook (`/api/airwallex-webhook`) or confirm (`/api/payments/confirm`) marks the order **`paid`** (`paymentReceived: true`).
+5. Runners are notified (email + push) **only after paid**.
+6. Runners only see/claim **`paid`** orders (not unpaid pending).
+7. Status path: `pending` → `paid` → `accepted` → `purchased` → `delivered` → `runner_paid` → `completed`.
+
+## Amounts charged
+
+| Channel | Checkout charge |
+| --- | --- |
+| Canteen | Exact menu total (subtotal + delivery + tip) |
+| Fusion / Taste groceries | **Estimated** total (subtotal + delivery + tip) |
+
+**Grocery receipt variance** (till total ≠ estimate) is intentionally deferred: admin adjust / partial refund / top-up. This branch ships the pay-before gate; it does not block on perfect variance settlement.
+
+After a pre-paid order is delivered, track does **not** require a second primary payment. Tips / adjustments remain a careful follow-up.
+
+## How this differs from `main`
+
+| | `main` (prod) | This branch |
+| --- | --- | --- |
+| When customer pays | After delivery (receipt total) | At checkout (estimate / menu total) |
+| Claimable status | `pending` (unpaid OK) | `paid` only |
+| Runner notify | On order create | After Airwallex paid |
+| Checkout CTA | “Complete Order” / no charge now | “Pay & place order” → Airwallex |
+
+## Safe testing (staging / `orders_test`)
+
+Prefer staging so you do not write to production `orders`:
+
+- Set `NEXT_PUBLIC_APP_ENV=staging` (or `EXPO_PUBLIC_APP_ENV=staging`).
+- Shared `collectionName("orders")` resolves to **`orders_test`**.
+- Staging host heuristic also treats `*staging*` hostnames as staging (see `packages/shared/src/app-env.ts`).
+- Use Airwallex **demo** keys when `AIRWALLEX` env is demo.
+
+Local web smoke (no prod deploy):
+
+```bash
+# from repo root, on this branch
+pnpm --filter @fusion-express/web dev
+```
+
+1. Sign in → add cart → checkout → **Pay & place order**.
+2. Complete Airwallex demo payment (or cancel and resume from Track).
+3. Confirm order status becomes `paid` / `paymentReceived: true`.
+4. As a runner on the same campus, confirm the job appears on the board only after paid.
+5. Unpaid `pending` orders must **not** be claimable.
+
+Mobile: point `webAssetOrigin()` at a staging/local web API that has Airwallex + webhook configured.
+
+## Key files
+
+- `packages/shared/src/order-status.ts` — claimable = `paid`; tracking steps; `needsCheckoutPayment`
+- `packages/shared/src/orders.ts` — runner board queries `status == paid`
+- `firestore.rules` — claim only from `paid`
+- `apps/web/src/lib/use-place-order.ts` — create → intent → redirect
+- `apps/web/src/app/api/payments/create-intent/route.ts` — pending checkout amount
+- `apps/web/src/lib/airwallex-order-paid.ts` — pending → paid + runner notify
+- `apps/mobile/app/checkout.tsx`, `canteen-checkout.tsx`, `src/checkout-payment.ts`

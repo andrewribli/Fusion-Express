@@ -61,7 +61,7 @@ export function CampusSelector() {
         </h1>
         <p className="mt-3 max-w-xl text-sm leading-relaxed text-zinc-400 sm:text-base">
           Groceries from Fusion, or hot food from campus canteens — both drop at
-          your dorm lobby. Same GraceRun runners, same pay-after-delivery flow.
+          your dorm lobby. Same GraceRun runners, pay-at-checkout flow.
         </p>
 
         <div className="mt-8 grid gap-4 sm:grid-cols-2">

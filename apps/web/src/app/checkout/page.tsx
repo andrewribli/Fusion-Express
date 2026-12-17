@@ -383,7 +383,7 @@ export default function CheckoutPage() {
                   className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-fusion-red py-4 text-base font-semibold text-white disabled:opacity-60"
                 >
                   <span>
-                    {loading ? "Placing…" : "Complete Order"}
+                    {loading ? "Opening payment…" : "Pay & place order"}
                   </span>
                   <span className="text-sm font-normal">· ${total}</span>
                 </button>
