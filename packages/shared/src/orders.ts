@@ -389,6 +389,8 @@ export function composePrepaidPriceAdjustment(opts: {
   total: number;
   /** Cleared when reopening a top-up gate after admin already collected. */
   topUpCollectedAt?: null;
+  /** Cleared when net leaves the top-up rail (match / refund) so a later overage starts fresh. */
+  topUpCollectedAmount?: null;
 } {
   const tip = opts.tip ?? 0;
   const tillDiff = round2(opts.actualSubtotal - opts.estimatedSubtotal);
@@ -440,7 +442,8 @@ export function composePrepaidPriceAdjustment(opts: {
       refundAmount: round2(-net),
       subtotal,
       total,
-      ...(opts.topUpCollectedAt != null ? { topUpCollectedAt: null } : {}),
+      topUpCollectedAt: null,
+      topUpCollectedAmount: null,
     };
   }
   return {
@@ -449,7 +452,8 @@ export function composePrepaidPriceAdjustment(opts: {
     refundAmount: undefined,
     subtotal,
     total,
-    ...(opts.topUpCollectedAt != null ? { topUpCollectedAt: null } : {}),
+    topUpCollectedAt: null,
+    topUpCollectedAmount: null,
   };
 }
 
@@ -567,6 +571,7 @@ export function prepaidReceiptVarianceFields(
   subtotal: number;
   total: number;
   topUpCollectedAt?: null;
+  topUpCollectedAmount?: null;
 } {
   if (!order.paymentReceived) return null;
   if (order.orderChannel === "canteen") return null;
@@ -1314,6 +1319,7 @@ export async function updateOrderStatus(
     refundAmount?: number | null;
     skipCustomerPayDeadline?: boolean;
     topUpCollectedAt?: null;
+    topUpCollectedAmount?: null;
   },
 ): Promise<void> {
   const now = new Date();
@@ -1442,6 +1448,13 @@ export async function updateOrderStatus(
       if (extras && "topUpCollectedAt" in extras && extras.topUpCollectedAt === null) {
         updates.topUpCollectedAt = deleteField();
       }
+      if (
+        extras &&
+        "topUpCollectedAmount" in extras &&
+        extras.topUpCollectedAmount === null
+      ) {
+        updates.topUpCollectedAmount = deleteField();
+      }
       await updateDoc(doc(getDb(), ORDERS_COLLECTION, orderId), orderPatch(updates));
       return;
     } catch (err) {
@@ -1537,6 +1550,13 @@ export async function updateOrderStatus(
     if (extras && "topUpCollectedAt" in extras && extras.topUpCollectedAt === null) {
       order.topUpCollectedAt = undefined;
     }
+    if (
+      extras &&
+      "topUpCollectedAmount" in extras &&
+      extras.topUpCollectedAmount === null
+    ) {
+      order.topUpCollectedAmount = undefined;
+    }
   }
 }
 
@@ -1620,6 +1640,7 @@ export function prepaidHeavyBagAdjustmentFields(
     refundAmount?: number;
     heavyBagSurcharge?: number;
     topUpCollectedAt?: Date | null;
+    topUpCollectedAmount?: number;
   },
   nextHeavyBagSurcharge: number,
 ): {
@@ -1628,6 +1649,7 @@ export function prepaidHeavyBagAdjustmentFields(
   priceDifference?: number;
   refundAmount?: number | null;
   topUpCollectedAt?: null;
+  topUpCollectedAmount?: null;
 } {
   const next = Math.max(0, Math.round(Number(nextHeavyBagSurcharge) || 0));
   const prev = Math.max(0, Math.round(Number(order.heavyBagSurcharge ?? 0) || 0));
@@ -1670,6 +1692,8 @@ export function prepaidHeavyBagAdjustmentFields(
           refundAmount: null,
           priceDifference: 0,
           priceAdjustmentStatus: "none",
+          topUpCollectedAt: null,
+          topUpCollectedAmount: null,
         };
       }
       return {
@@ -1709,6 +1733,8 @@ export function prepaidHeavyBagAdjustmentFields(
       priceDifference: 0,
       priceAdjustmentStatus: "none",
       refundAmount: null,
+      topUpCollectedAt: null,
+      topUpCollectedAmount: null,
     };
   }
   if (status === "refund_pending") {
@@ -2362,6 +2388,9 @@ export async function saveRunnerDeliveryProgress(
       if (variance.topUpCollectedAt === null) {
         updates.topUpCollectedAt = deleteField();
       }
+      if (variance.topUpCollectedAmount === null) {
+        updates.topUpCollectedAmount = deleteField();
+      }
     }
   }
   if (progress.runnerVerified != null) {
@@ -2384,6 +2413,9 @@ export async function saveRunnerDeliveryProgress(
     }
     if (heavyAdj.topUpCollectedAt === null) {
       updates.topUpCollectedAt = deleteField();
+    }
+    if (heavyAdj.topUpCollectedAmount === null) {
+      updates.topUpCollectedAmount = deleteField();
     }
   }
   if (Object.keys(updates).length === 0) return;
@@ -2429,6 +2461,9 @@ export async function saveRunnerDeliveryProgress(
       if (variance.topUpCollectedAt === null) {
         order.topUpCollectedAt = undefined;
       }
+      if (variance.topUpCollectedAmount === null) {
+        order.topUpCollectedAmount = undefined;
+      }
     }
   }
   if (progress.runnerVerified != null) {
@@ -2452,6 +2487,9 @@ export async function saveRunnerDeliveryProgress(
     }
     if (heavyAdj.topUpCollectedAt === null) {
       order.topUpCollectedAt = undefined;
+    }
+    if (heavyAdj.topUpCollectedAmount === null) {
+      order.topUpCollectedAmount = undefined;
     }
   }
   order.updatedAt = now;
@@ -2503,6 +2541,9 @@ export async function markDeliveredWithTotal(
           total: variance.total,
           ...(variance.topUpCollectedAt === null
             ? { topUpCollectedAt: null }
+            : {}),
+          ...(variance.topUpCollectedAmount === null
+            ? { topUpCollectedAmount: null }
             : {}),
         }
       : {}),

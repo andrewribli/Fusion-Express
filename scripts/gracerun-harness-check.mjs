@@ -190,12 +190,18 @@ if (branch === "test/payment-before-delivery") {
     fail("firestore.rules missing prepaid deliver gate for pending_customer");
   }
   if (
-    /'heavyBagSurcharge', 'topUpCollectedAt'/.test(rules) &&
-    /May clear topUpCollectedAt when a higher till/.test(rules)
+    /'heavyBagSurcharge', 'topUpCollectedAt', 'topUpCollectedAmount'/.test(
+      rules,
+    ) &&
+    /May clear topUpCollectedAt \/ topUpCollectedAmount/.test(rules)
   ) {
-    ok("firestore.rules runner may clear topUpCollectedAt when reopening top-up");
+    ok(
+      "firestore.rules runner may clear topUpCollectedAt/Amount when leaving top-up rail",
+    );
   } else {
-    fail("firestore.rules missing runner topUpCollectedAt clear on till/heavy reopen");
+    fail(
+      "firestore.rules missing runner topUpCollectedAt/Amount clear on till/heavy",
+    );
   }
   {
     const testOrdersBlock = /match \/orders_test\/\{orderId\} \{([\s\S]*?)\n    match \//.exec(

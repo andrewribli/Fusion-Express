@@ -622,6 +622,29 @@ assert(
     "outstanding after heavy-on-collected is $5 (17−12)",
   );
 
+  const matchAfterCollected = prepaidReceiptVarianceFields(
+    {
+      paymentReceived: true,
+      status: "purchased",
+      estimatedSubtotal: 100,
+      subtotal: 100,
+      deliveryFee: 10,
+      tip: 0,
+      priceAdjustmentStatus: "approved",
+      priceDifference: 12,
+      topUpCollectedAt: new Date(),
+      topUpCollectedAmount: 12,
+    },
+    100,
+  );
+  assert(
+    matchAfterCollected != null &&
+      matchAfterCollected.priceAdjustmentStatus === "none" &&
+      matchAfterCollected.topUpCollectedAt === null &&
+      matchAfterCollected.topUpCollectedAmount === null,
+    "till match after collected top-up clears collection amount so a later overage starts fresh",
+  );
+
   try {
     assertPrepaidDeliveryAllowed({
       paymentReceived: true,
