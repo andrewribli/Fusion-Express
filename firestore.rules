@@ -328,12 +328,17 @@ service cloud.firestore {
               resource.data.get('paymentReceived', false) == true
               && changedKeys().hasOnly([
                 'status', 'updatedAt', 'awaitingOnlinePayment',
-                'priceAdjustmentStatus', 'refundAmount'
+                'priceAdjustmentStatus', 'refundAmount', 'refundedAt'
               ])
               && request.resource.data.priceAdjustmentStatus == 'refund_pending'
               && request.resource.data.awaitingOnlinePayment == false
               && request.resource.data.refundAmount is number
               && request.resource.data.refundAmount >= 0
+              // May clear refundedAt after a prior admin payout so cancel refund is pending.
+              && (
+                !changedKeys().has('refundedAt')
+                || !request.resource.data.keys().has('refundedAt')
+              )
             )
           )
         )
@@ -678,12 +683,16 @@ service cloud.firestore {
               resource.data.get('paymentReceived', false) == true
               && changedKeys().hasOnly([
                 'status', 'updatedAt', 'awaitingOnlinePayment',
-                'priceAdjustmentStatus', 'refundAmount'
+                'priceAdjustmentStatus', 'refundAmount', 'refundedAt'
               ])
               && request.resource.data.priceAdjustmentStatus == 'refund_pending'
               && request.resource.data.awaitingOnlinePayment == false
               && request.resource.data.refundAmount is number
               && request.resource.data.refundAmount >= 0
+              && (
+                !changedKeys().has('refundedAt')
+                || !request.resource.data.keys().has('refundedAt')
+              )
             )
           )
         )

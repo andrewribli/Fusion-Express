@@ -49,6 +49,7 @@ import {
   updateDoc,
   where,
   Timestamp,
+  deleteField,
   type DocumentData,
   type UpdateData,
 } from "firebase/firestore";
@@ -1528,15 +1529,15 @@ export async function fetchActiveOrders(): Promise<Order[]> {
  * Prefer Airwallex captured amount — `total` may already be lowered by till
  * variance (`refund_pending` partial) and would under-refund the customer.
  *
- * If admin already paid a prepaid refund (college discount / till-under),
- * subtract that `refundAmount` so cancel cannot double-refund the capture.
+ * If admin already settled a prepaid refund (`priceAdjustmentStatus ===
+ * "refunded"`), subtract that `refundAmount` so cancel cannot double-pay.
+ * Unsettled `refund_pending` still uses the full capture (one admin payout).
  */
 export function refundAmountOnPrepaidCancel(order: {
   airwallexPaidAmount?: number;
   total?: number;
   priceAdjustmentStatus?: PriceAdjustmentStatus;
   refundAmount?: number;
-  refundedAt?: Date | null;
 }): number {
   const captured = Number(order.airwallexPaidAmount);
   const total = Number(order.total);
@@ -1548,9 +1549,7 @@ export function refundAmountOnPrepaidCancel(order: {
         : 0;
   if (base <= 0) return 0;
 
-  const alreadyRefunded =
-    order.refundedAt != null || order.priceAdjustmentStatus === "refunded";
-  if (!alreadyRefunded) return base;
+  if (order.priceAdjustmentStatus !== "refunded") return base;
 
   const prior = round2(Number(order.refundAmount ?? 0));
   if (!(prior > 0)) return base;
@@ -1719,6 +1718,8 @@ export async function cancelOrder(orderId: string, customerId: string): Promise<
         awaitingOnlinePayment: false,
         priceAdjustmentStatus: "refund_pending",
         refundAmount: refundAmountOnPrepaidCancel(order),
+        // Clear prior payout stamp so the new cancel refund is unambiguously pending.
+        refundedAt: deleteField(),
         updatedAt: Timestamp.fromDate(now),
       });
       return;
@@ -1739,6 +1740,7 @@ export async function cancelOrder(orderId: string, customerId: string): Promise<
     if (order.paymentReceived) {
       mock.priceAdjustmentStatus = "refund_pending";
       mock.refundAmount = refundAmountOnPrepaidCancel(order);
+      mock.refundedAt = undefined;
     }
   }
 }
