@@ -189,6 +189,14 @@ if (branch === "test/payment-before-delivery") {
   } else {
     fail("firestore.rules missing prepaid deliver gate for pending_customer");
   }
+  if (
+    /'heavyBagSurcharge', 'topUpCollectedAt'/.test(rules) &&
+    /May clear topUpCollectedAt when a higher till/.test(rules)
+  ) {
+    ok("firestore.rules runner may clear topUpCollectedAt when reopening top-up");
+  } else {
+    fail("firestore.rules missing runner topUpCollectedAt clear on till/heavy reopen");
+  }
   {
     const testOrdersBlock = /match \/orders_test\/\{orderId\} \{([\s\S]*?)\n    match \//.exec(
       rules,
@@ -301,6 +309,9 @@ if (branch === "test/payment-before-delivery") {
     /refundedAt: deleteField\(\)/.test(ordersSrc) &&
     /discountAlreadySettled/.test(ordersSrc) &&
     /adding heavy bag must still open/.test(ordersSrc) &&
+    /Never keep approved solely because a prior top-up was collected/.test(
+      ordersSrc,
+    ) &&
     /function assertPrepaidDeliveryAllowed/.test(ordersSrc) &&
     /assertPrepaidDeliveryAllowed\(\{/.test(ordersSrc) &&
     /function adminForceApprovePriceIncrease/.test(ordersSrc) &&

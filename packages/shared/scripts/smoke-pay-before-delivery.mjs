@@ -543,6 +543,67 @@ assert(
     "receipt re-save after approve keeps approved (does not reopen pending_customer)",
   );
 
+  const afterCollectedHigher = prepaidReceiptVarianceFields(
+    {
+      paymentReceived: true,
+      status: "purchased",
+      estimatedSubtotal: 100,
+      subtotal: 100,
+      deliveryFee: 10,
+      tip: 0,
+      priceAdjustmentStatus: "approved",
+      priceDifference: 12,
+      topUpCollectedAt: new Date(),
+    },
+    120,
+  );
+  assert(
+    afterCollectedHigher != null &&
+      afterCollectedHigher.priceAdjustmentStatus === "pending_customer" &&
+      afterCollectedHigher.priceDifference === 8 &&
+      afterCollectedHigher.topUpCollectedAt === null,
+    "higher till after collected top-up reopens pending_customer for incremental $8 only",
+  );
+
+  const afterCollectedSame = prepaidReceiptVarianceFields(
+    {
+      paymentReceived: true,
+      status: "purchased",
+      estimatedSubtotal: 100,
+      subtotal: 100,
+      deliveryFee: 10,
+      tip: 0,
+      priceAdjustmentStatus: "approved",
+      priceDifference: 12,
+      topUpCollectedAt: new Date(),
+    },
+    112,
+  );
+  assert(
+    afterCollectedSame != null &&
+      afterCollectedSame.priceAdjustmentStatus === "approved" &&
+      afterCollectedSame.priceDifference === 12 &&
+      afterCollectedSame.topUpCollectedAt === undefined,
+    "same till after collected top-up stays approved (does not clear collection stamp)",
+  );
+
+  const heavyAfterCollected = prepaidHeavyBagAdjustmentFields(
+    {
+      paymentReceived: true,
+      priceAdjustmentStatus: "approved",
+      priceDifference: 12,
+      topUpCollectedAt: new Date(),
+      heavyBagSurcharge: 0,
+    },
+    5,
+  );
+  assert(
+    heavyAfterCollected.priceAdjustmentStatus === "pending_customer" &&
+      heavyAfterCollected.priceDifference === 5 &&
+      heavyAfterCollected.topUpCollectedAt === null,
+    "heavy bag after collected top-up reopens pending_customer for incremental $5 only",
+  );
+
   try {
     assertPrepaidDeliveryAllowed({
       paymentReceived: true,

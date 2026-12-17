@@ -404,6 +404,7 @@ service cloud.firestore {
       // The assigned runner drives the order to delivery.
       // Pay-before: cannot mark delivered while a prepaid top-up is still
       // pending_customer (client assertPrepaidDeliveryAllowed + this rule).
+      // May clear topUpCollectedAt when a higher till/heavy reopens the gate.
       allow update: if isOrderRunner(resource.data)
         && changedKeys().hasOnly([
           'status', 'updatedAt', 'pickedUpAt', 'deliveredAt',
@@ -416,9 +417,13 @@ service cloud.firestore {
           'runnerExpiredAt', 'runnerWarningCount', 'runnerReminderSentAt',
           'adminMissedNotifiedAt',
           'discountApplied', 'discountAmount', 'runnerCollege', 'canteenCollege',
-          'heavyBagSurcharge'
+          'heavyBagSurcharge', 'topUpCollectedAt'
         ])
         && !(request.resource.data.status in ['pending', 'paid'])
+        && (
+          !changedKeys().has('topUpCollectedAt')
+          || !request.resource.data.keys().has('topUpCollectedAt')
+        )
         && !(
           request.resource.data.status == 'delivered'
           && resource.data.get('paymentReceived', false) == true
@@ -761,9 +766,13 @@ service cloud.firestore {
           'runnerExpiredAt', 'runnerWarningCount', 'runnerReminderSentAt',
           'adminMissedNotifiedAt',
           'discountApplied', 'discountAmount', 'runnerCollege', 'canteenCollege',
-          'heavyBagSurcharge'
+          'heavyBagSurcharge', 'topUpCollectedAt'
         ])
         && !(request.resource.data.status in ['pending', 'paid'])
+        && (
+          !changedKeys().has('topUpCollectedAt')
+          || !request.resource.data.keys().has('topUpCollectedAt')
+        )
         && !(
           request.resource.data.status == 'delivered'
           && resource.data.get('paymentReceived', false) == true

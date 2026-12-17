@@ -383,6 +383,8 @@ export function composePrepaidPriceAdjustment(opts: {
   refundAmount: number | undefined;
   subtotal: number;
   total: number;
+  /** Cleared when reopening a top-up gate after admin already collected. */
+  topUpCollectedAt?: null;
 } {
   const tip = opts.tip ?? 0;
   const tillDiff = round2(opts.actualSubtotal - opts.estimatedSubtotal);
@@ -402,15 +404,33 @@ export function composePrepaidPriceAdjustment(opts: {
 
   if (net > 0) {
     const priorDiff = Number(opts.previousPriceDifference ?? 0);
+    // Never keep approved solely because a prior top-up was collected — a
+    // higher till/heavy net must reopen pending_customer.
     const keepApproved =
-      opts.topUpCollectedAt != null ||
-      (opts.previousStatus === "approved" && priorDiff + 0.01 >= net);
+      opts.previousStatus === "approved" && priorDiff + 0.01 >= net;
+    if (keepApproved) {
+      return {
+        priceDifference: net,
+        priceAdjustmentStatus: "approved",
+        refundAmount: undefined,
+        subtotal,
+        total,
+      };
+    }
+    const alreadyCollected = opts.topUpCollectedAt != null;
+    const incremental =
+      alreadyCollected &&
+      opts.previousStatus === "approved" &&
+      priorDiff > 0;
     return {
-      priceDifference: net,
-      priceAdjustmentStatus: keepApproved ? "approved" : "pending_customer",
+      // If admin already collected the prior approved delta, only charge the
+      // increase so the refunds page does not double-collect.
+      priceDifference: incremental ? round2(Math.max(0, net - priorDiff)) : net,
+      priceAdjustmentStatus: "pending_customer",
       refundAmount: undefined,
       subtotal,
       total,
+      ...(alreadyCollected ? { topUpCollectedAt: null } : {}),
     };
   }
   if (net < 0) {
@@ -420,6 +440,7 @@ export function composePrepaidPriceAdjustment(opts: {
       refundAmount: round2(-net),
       subtotal,
       total,
+      ...(opts.topUpCollectedAt != null ? { topUpCollectedAt: null } : {}),
     };
   }
   return {
@@ -428,6 +449,7 @@ export function composePrepaidPriceAdjustment(opts: {
     refundAmount: undefined,
     subtotal,
     total,
+    ...(opts.topUpCollectedAt != null ? { topUpCollectedAt: null } : {}),
   };
 }
 
@@ -533,6 +555,7 @@ export function prepaidReceiptVarianceFields(
   refundAmount: number | undefined;
   subtotal: number;
   total: number;
+  topUpCollectedAt?: null;
 } {
   if (!order.paymentReceived) return null;
   if (order.orderChannel === "canteen") return null;
@@ -1276,7 +1299,11 @@ export async function updateOrderStatus(
       | "priceDifference"
       | "priceAdjustmentStatus"
     >
-  > & { refundAmount?: number | null; skipCustomerPayDeadline?: boolean },
+  > & {
+    refundAmount?: number | null;
+    skipCustomerPayDeadline?: boolean;
+    topUpCollectedAt?: null;
+  },
 ): Promise<void> {
   const now = new Date();
 
@@ -1401,6 +1428,9 @@ export async function updateOrderStatus(
       if (extras && "refundAmount" in extras) {
         updates.refundAmount = extras.refundAmount ?? null;
       }
+      if (extras && "topUpCollectedAt" in extras && extras.topUpCollectedAt === null) {
+        updates.topUpCollectedAt = deleteField();
+      }
       await updateDoc(doc(getDb(), ORDERS_COLLECTION, orderId), orderPatch(updates));
       return;
     } catch (err) {
@@ -1493,6 +1523,9 @@ export async function updateOrderStatus(
       order.refundAmount =
         extras.refundAmount == null ? undefined : extras.refundAmount;
     }
+    if (extras && "topUpCollectedAt" in extras && extras.topUpCollectedAt === null) {
+      order.topUpCollectedAt = undefined;
+    }
   }
 }
 
@@ -1575,6 +1608,7 @@ export function prepaidHeavyBagAdjustmentFields(
     priceDifference?: number;
     refundAmount?: number;
     heavyBagSurcharge?: number;
+    topUpCollectedAt?: Date | null;
   },
   nextHeavyBagSurcharge: number,
 ): {
@@ -1582,6 +1616,7 @@ export function prepaidHeavyBagAdjustmentFields(
   priceAdjustmentStatus?: PriceAdjustmentStatus;
   priceDifference?: number;
   refundAmount?: number | null;
+  topUpCollectedAt?: null;
 } {
   const next = Math.max(0, Math.round(Number(nextHeavyBagSurcharge) || 0));
   const prev = Math.max(0, Math.round(Number(order.heavyBagSurcharge ?? 0) || 0));
@@ -1635,11 +1670,15 @@ export function prepaidHeavyBagAdjustmentFields(
     }
 
     const baseDiff = round2(Number(order.priceDifference ?? 0));
+    const alreadyCollected =
+      order.topUpCollectedAt != null && status === "approved";
     return {
       heavyBagSurcharge: next,
-      priceDifference: round2(baseDiff + delta),
+      // After a collected top-up, only the new heavy delta is owed.
+      priceDifference: alreadyCollected ? delta : round2(baseDiff + delta),
       priceAdjustmentStatus: "pending_customer",
       refundAmount: null,
+      ...(alreadyCollected ? { topUpCollectedAt: null } : {}),
     };
   }
 
@@ -2305,6 +2344,9 @@ export async function saveRunnerDeliveryProgress(
       updates.refundAmount = variance.refundAmount ?? null;
       updates.subtotal = variance.subtotal;
       updates.total = variance.total;
+      if (variance.topUpCollectedAt === null) {
+        updates.topUpCollectedAt = deleteField();
+      }
     }
   }
   if (progress.runnerVerified != null) {
@@ -2324,6 +2366,9 @@ export async function saveRunnerDeliveryProgress(
     }
     if (heavyAdj.refundAmount !== undefined) {
       updates.refundAmount = heavyAdj.refundAmount;
+    }
+    if (heavyAdj.topUpCollectedAt === null) {
+      updates.topUpCollectedAt = deleteField();
     }
   }
   if (Object.keys(updates).length === 0) return;
@@ -2366,6 +2411,9 @@ export async function saveRunnerDeliveryProgress(
       order.refundAmount = variance.refundAmount;
       order.subtotal = variance.subtotal;
       order.total = variance.total;
+      if (variance.topUpCollectedAt === null) {
+        order.topUpCollectedAt = undefined;
+      }
     }
   }
   if (progress.runnerVerified != null) {
@@ -2386,6 +2434,9 @@ export async function saveRunnerDeliveryProgress(
     if (heavyAdj.refundAmount !== undefined) {
       order.refundAmount =
         heavyAdj.refundAmount == null ? undefined : heavyAdj.refundAmount;
+    }
+    if (heavyAdj.topUpCollectedAt === null) {
+      order.topUpCollectedAt = undefined;
     }
   }
   order.updatedAt = now;
@@ -2435,6 +2486,9 @@ export async function markDeliveredWithTotal(
           refundAmount: variance.refundAmount ?? null,
           subtotal: variance.subtotal,
           total: variance.total,
+          ...(variance.topUpCollectedAt === null
+            ? { topUpCollectedAt: null }
+            : {}),
         }
       : {}),
   });
