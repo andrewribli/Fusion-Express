@@ -53,13 +53,23 @@ export async function markOrderPaidFromAirwallex(opts: {
   amount: number;
   currency: string;
   webhookEventId?: string | null;
-}): Promise<{ updated: boolean; notified: boolean; prevStatus: string }> {
+}): Promise<{
+  updated: boolean;
+  notified: boolean;
+  prevStatus: string;
+  nextStatus?: string;
+}> {
   const data = await getOrderRest(opts.orderId);
   if (!data) throw new Error("Order not found");
 
   const prevStatus = String(data.status ?? "");
   if (data.paymentReceived === true || DONE_PAID.has(prevStatus)) {
-    return { updated: false, notified: false, prevStatus };
+    return {
+      updated: false,
+      notified: false,
+      prevStatus,
+      nextStatus: prevStatus,
+    };
   }
 
   if (prevStatus === "cancelled") {
@@ -237,5 +247,6 @@ export async function markOrderPaidFromAirwallex(opts: {
     updated: true,
     notified,
     prevStatus,
+    nextStatus,
   };
 }

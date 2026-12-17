@@ -104,7 +104,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       ok: true,
       orderId,
-      status: "paid",
+      status: result.nextStatus ?? "paid",
       ...result,
     });
   } catch (err) {

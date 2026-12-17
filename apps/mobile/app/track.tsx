@@ -23,6 +23,7 @@ import {
   getStepIndex,
   hasConfirmedGroceryTotal,
   isChatActive,
+  isCustomerPaymentOpen,
   needsCheckoutPayment,
   ORDER_STATUS_LABELS,
   subscribeOrder,
@@ -252,14 +253,11 @@ export default function TrackScreen() {
   const step = order ? getStepIndex(order.status) : 0;
   const paid = isOrderPaid(order);
   const fpsPending = Boolean(order?.fpsReceiptUrl) && !paid;
-  // Pay-before-delivery: charge while pending; legacy unpaid after delivery.
+  // Shared gates: unpaid checkout OR legacy post-delivery (skips prepaid).
   const needsPay =
     order &&
-    !paid &&
-    !order.paymentReceived &&
-    (order.status === "pending" ||
-      order.status === "delivered" ||
-      order.status === "runner_paid");
+    (needsCheckoutPayment(order) ||
+      isCustomerPaymentOpen(order.status, order));
   const due = order ? customerAmountDue(order) : 0;
   const receiptReady = order ? hasConfirmedGroceryTotal(order) : false;
 

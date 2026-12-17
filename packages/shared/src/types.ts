@@ -134,6 +134,8 @@ export {
   isActiveRunnerStatus,
   isActiveCustomerOrderStatus,
   countsTowardCustomerOrderPlacementCap,
+  isAbandonedUnpaidCheckout,
+  UNPAID_CHECKOUT_ABANDON_MS,
   MAX_ACTIVE_CUSTOMER_ORDERS,
   ACTIVE_ORDER_LIMIT_MESSAGE,
   formatOrderPlacedAt,

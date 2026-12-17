@@ -283,11 +283,12 @@ if (branch === "test/payment-before-delivery") {
     "utf8",
   );
   if (
-    /nextStatus = checkoutPay \? "paid" : "customer_paid"/.test(airwallexPaid) ||
-    (/customer_paid/.test(airwallexPaid) &&
-      /never regress a delivered job/.test(airwallexPaid))
+    (/nextStatus = checkoutPay \? "paid" : "customer_paid"/.test(airwallexPaid) ||
+      (/customer_paid/.test(airwallexPaid) &&
+        /never regress a delivered job/.test(airwallexPaid))) &&
+    /nextStatus,/.test(airwallexPaid)
   ) {
-    ok("Airwallex post-delivery mark uses customer_paid (not board-claimable paid)");
+    ok("Airwallex post-delivery mark uses customer_paid and returns nextStatus");
   } else {
     fail("airwallex-order-paid may regress delivered → claimable paid");
   }

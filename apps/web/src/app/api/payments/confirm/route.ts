@@ -96,13 +96,18 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    await markOrderPaidFromAirwallex({
+    const result = await markOrderPaidFromAirwallex({
       orderId,
       intentId,
       amount: intent.amount,
       currency: intent.currency,
     });
-    return NextResponse.json({ ok: true, status: "paid", paid: true });
+    return NextResponse.json({
+      ok: true,
+      status: result.nextStatus ?? "paid",
+      paid: true,
+      ...result,
+    });
   } catch (err) {
     console.error("confirm mark paid failed", err);
     const message = err instanceof Error ? err.message : "Could not mark paid.";
