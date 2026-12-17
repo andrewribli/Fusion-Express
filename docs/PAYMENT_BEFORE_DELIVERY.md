@@ -45,6 +45,12 @@ Prefer staging so you do not write to production `orders`:
 - Staging host heuristic also treats `*staging*` hostnames as staging (see `packages/shared/src/app-env.ts`).
 - Use Airwallex **demo** keys when `AIRWALLEX` env is demo.
 
+Invariant smoke (no network):
+
+```bash
+node packages/shared/scripts/smoke-pay-before-delivery.mjs
+```
+
 Local web smoke (no prod deploy):
 
 ```bash
