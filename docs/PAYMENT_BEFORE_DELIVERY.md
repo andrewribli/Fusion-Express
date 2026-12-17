@@ -93,7 +93,7 @@ Mobile: point `webAssetOrigin()` at a staging/local web API that has Airwallex +
 
 - `packages/shared/src/order-status.ts` — claimable = `paid`; tracking steps; `needsCheckoutPayment`
 - `packages/shared/src/orders.ts` — runner board queries `status == paid` **and** `paymentReceived == true`; parseOrder uses `=== true`; `updateOrderStatus` never stamps capture on claimable `paid`; post-delivery mark/confirm refuse when already prepaid; payout/delivered queries exclude claimable `paid`
-- `firestore.rules` — runner list/get/claim require `paid` + `paymentReceived`; customer post-delivery mark/FPS/`paymentSubmissions` refuse when already prepaid; prepaid `refundAmount` capped at capture (claim discount ≤10% food + canteenCollege); create bans capture/refund stamps; runner cannot self-approve top-ups / inflate heavy bag or `amountPaidByRunner`
+- `firestore.rules` — runner list/get/claim require `paid` + `paymentReceived`; customer post-delivery mark/FPS/`paymentSubmissions` refuse when already prepaid; prepaid `refundAmount` capped at capture (claim discount ≤10% food + canteenCollege); create bans capture/refund stamps; runner cannot self-approve top-ups / inflate heavy bag or grocery payout fields (≤$400, equal actual); cancel remainder after settled refund; customer approve totals must match till actual
 - `storage.rules` — `payment-submissions` writes require legacy unpaid delivered order (not prepaid)
 - `apps/web/src/app/pay/[orderId]/page.tsx` — prepaid orders cannot submit post-delivery PayMe/FPS proof
 - `apps/web/src/lib/payment-submissions.ts` — `submitPaymentProof` refuses when `paymentReceived`

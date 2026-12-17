@@ -116,6 +116,109 @@ service cloud.firestore {
         && request.resource.data.refundAmount <= prepaidCaptureAmount(orderData);
     }
 
+    /**
+     * Prepaid cancel after a settled partial refund may only queue the
+     * remainder (capture − prior refundAmount), not the full capture again.
+     */
+    function prepaidCancelRefundAmountOk(orderData) {
+      let capture = prepaidCaptureAmount(orderData);
+      let prior = orderData.get('refundAmount', 0);
+      let priorSettled = orderData.get('priceAdjustmentStatus', '') == 'refunded'
+        || orderData.keys().has('refundedAt');
+      return request.resource.data.refundAmount is number
+        && request.resource.data.refundAmount >= 0
+        && (
+          !priorSettled
+            ? request.resource.data.refundAmount <= capture
+            : (
+              prior is number
+              && request.resource.data.refundAmount
+                <= capture - prior + 0.011
+            )
+        );
+    }
+
+    /** Hard grocery ceiling for prepaid till/reimburse writes (create cap 200 + headroom). */
+    function prepaidGroceryCeiling() {
+      return 400;
+    }
+
+    /**
+     * When prepaid, grocery payout fields must be present as numbers, equal,
+     * and under the hard ceiling — blocks inflated amountPaidByRunner/finalTotal.
+     */
+    function prepaidRunnerGroceryOk() {
+      return resource.data.get('paymentReceived', false) != true
+        || !changedKeys().hasAny([
+          'amountPaidByRunner', 'actualSubtotal', 'finalTotal'
+        ])
+        || (
+          request.resource.data.actualSubtotal is number
+          && request.resource.data.actualSubtotal > 0
+          && request.resource.data.actualSubtotal <= prepaidGroceryCeiling()
+          && (
+            !request.resource.data.keys().has('amountPaidByRunner')
+            || (
+              request.resource.data.amountPaidByRunner is number
+              && request.resource.data.amountPaidByRunner
+                == request.resource.data.actualSubtotal
+            )
+          )
+          && (
+            !request.resource.data.keys().has('finalTotal')
+            || (
+              request.resource.data.finalTotal is number
+              && request.resource.data.finalTotal
+                == request.resource.data.actualSubtotal
+            )
+          )
+        );
+    }
+
+    /**
+     * Bound prepaid priceDifference; positive net requires pending_customer.
+     * Runner may never stamp refunded (admin marks payouts).
+     */
+    function prepaidRunnerAdjustmentOk() {
+      return resource.data.get('paymentReceived', false) != true
+        || (
+          (
+            !changedKeys().has('priceAdjustmentStatus')
+            || request.resource.data.priceAdjustmentStatus != 'refunded'
+          )
+          && (
+            !changedKeys().has('priceDifference')
+            || (
+              request.resource.data.priceDifference is number
+              && request.resource.data.priceDifference >= -prepaidGroceryCeiling()
+              && request.resource.data.priceDifference <= prepaidGroceryCeiling()
+              && (
+                request.resource.data.priceDifference <= 0
+                || request.resource.data.priceAdjustmentStatus
+                  == 'pending_customer'
+              )
+            )
+          )
+        );
+    }
+
+    /** Customer approve must lock subtotal to till actual and total to grand. */
+    function prepaidCustomerApproveTotalsOk() {
+      let actual = resource.data.actualSubtotal;
+      let tip = resource.data.get('tip', 0);
+      let heavy = resource.data.get('heavyBagSurcharge', 0);
+      let expected = actual
+        + resource.data.deliveryFee
+        + tip
+        + heavy;
+      return actual is number
+        && request.resource.data.subtotal is number
+        && request.resource.data.subtotal == actual
+        && request.resource.data.total is number
+        && request.resource.data.total >= expected - 0.02
+        && request.resource.data.total <= expected + 0.02;
+    }
+
     function changedKeys() {
       return request.resource.data.diff(resource.data).affectedKeys();
     }
@@ -390,7 +493,7 @@ service cloud.firestore {
               ])
               && request.resource.data.priceAdjustmentStatus == 'refund_pending'
               && request.resource.data.awaitingOnlinePayment == false
-              && prepaidRefundWithinCapture(resource.data)
+              && prepaidCancelRefundAmountOk(resource.data)
               // May clear refundedAt after a prior admin payout so cancel refund is pending.
               && (
                 !changedKeys().has('refundedAt')
@@ -407,6 +510,7 @@ service cloud.firestore {
             'customerApprovedPriceAt', 'updatedAt'
           ])
           && request.resource.data.priceAdjustmentStatus == 'approved'
+          && prepaidCustomerApproveTotalsOk()
         )
         || changedKeys().hasOnly(['runnerRating', 'updatedAt'])
         || (
@@ -529,6 +633,8 @@ service cloud.firestore {
           || request.resource.data.amountPaidByRunner
             == request.resource.data.actualSubtotal
         )
+        && prepaidRunnerGroceryOk()
+        && prepaidRunnerAdjustmentOk()
         && !(
           request.resource.data.status == 'delivered'
           && resource.data.get('paymentReceived', false) == true
@@ -812,7 +918,7 @@ service cloud.firestore {
               ])
               && request.resource.data.priceAdjustmentStatus == 'refund_pending'
               && request.resource.data.awaitingOnlinePayment == false
-              && prepaidRefundWithinCapture(resource.data)
+              && prepaidCancelRefundAmountOk(resource.data)
               && (
                 !changedKeys().has('refundedAt')
                 || !request.resource.data.keys().has('refundedAt')
@@ -827,6 +933,7 @@ service cloud.firestore {
             'customerApprovedPriceAt', 'updatedAt'
           ])
           && request.resource.data.priceAdjustmentStatus == 'approved'
+          && prepaidCustomerApproveTotalsOk()
         )
         || changedKeys().hasOnly(['runnerRating', 'updatedAt'])
         || (
@@ -933,6 +1040,8 @@ service cloud.firestore {
           || request.resource.data.amountPaidByRunner
             == request.resource.data.actualSubtotal
         )
+        && prepaidRunnerGroceryOk()
+        && prepaidRunnerAdjustmentOk()
         && !(
           request.resource.data.status == 'delivered'
           && resource.data.get('paymentReceived', false) == true

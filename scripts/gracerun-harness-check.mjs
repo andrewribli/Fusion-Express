@@ -304,6 +304,19 @@ if (branch === "test/payment-before-delivery") {
   } else {
     fail("firestore.rules missing runner approve/heavy/amountPaidByRunner gates");
   }
+  if (
+    /function prepaidRunnerGroceryOk/.test(rules) &&
+    /function prepaidRunnerAdjustmentOk/.test(rules) &&
+    /function prepaidCancelRefundAmountOk/.test(rules) &&
+    /function prepaidCustomerApproveTotalsOk/.test(rules) &&
+    /prepaidRunnerGroceryOk\(\)/.test(rules) &&
+    /prepaidCustomerApproveTotalsOk\(\)/.test(rules) &&
+    /prepaidCancelRefundAmountOk\(resource\.data\)/.test(rules)
+  ) {
+    ok("firestore.rules prepaid grocery/top-up/cancel/approve amount gates");
+  } else {
+    fail("firestore.rules missing prepaid grocery/top-up/cancel/approve helpers");
+  }
 
   const adminPayments = readFileSync(
     join(root, "apps/web/src/app/admin/payments/page.tsx"),
