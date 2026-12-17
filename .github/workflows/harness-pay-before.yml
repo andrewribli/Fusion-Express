@@ -62,6 +62,7 @@ jobs:
           grep -q prepaidHeavyBagAdjustmentFields packages/shared/src/orders.ts
           grep -q composePrepaidPriceAdjustment packages/shared/src/orders.ts
           grep -q assertPrepaidDeliveryAllowed packages/shared/src/orders.ts
+          grep -q "cannot mark delivered while a prepaid top-up" firestore.rules
           grep -q "below order total" apps/web/src/lib/airwallex-order-paid.ts
           grep -q "Checkout amount mismatch" apps/web/src/app/api/payments/create-intent/route.ts
           grep -q isAbandonedUnpaidCheckout apps/web/src/app/api/payments/create-intent/route.ts

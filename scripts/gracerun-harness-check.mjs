@@ -169,6 +169,15 @@ if (branch === "test/payment-before-delivery") {
     fail("firestore.rules missing pending_customer gate on price approve");
   }
   if (
+    /cannot mark delivered while a prepaid top-up/.test(rules) &&
+    /request\.resource\.data\.status == 'delivered'/.test(rules) &&
+    /paymentReceived', false\) == true/.test(rules)
+  ) {
+    ok("firestore.rules block prepaid deliver while pending_customer");
+  } else {
+    fail("firestore.rules missing prepaid deliver gate for pending_customer");
+  }
+  if (
     /awaitingOnlinePayment/.test(rules) &&
     /request\.resource\.data\.awaitingOnlinePayment == false/.test(rules)
   ) {

@@ -30,7 +30,7 @@ Do **not** deploy this branch’s `firestore.rules` with raw `firebase deploy`. 
 **Grocery receipt variance** (till total ≠ estimate; `computeTillPriceAdjustment` / `prepaidReceiptVarianceFields`):
 - Applied when the runner saves the Fusion **receipt total** (`finalTotal`) on the live path (web/mobile runner). Legacy `submitTillPrices` helper remains but is unused by UI.
 - Till **lower** + prepaid → `refund_pending` (admin `/admin/refunds`)
-- Till **higher** + prepaid → customer approves; admin collects top-up on `/admin/refunds` (Track shows a notice until `topUpCollectedAt`). Auto Airwallex top-up is deferred on this branch. Runner **cannot mark delivered** while `pending_customer` (`assertPrepaidDeliveryAllowed`). Re-saving the same receipt after approve keeps `approved` (does not reopen the gate).
+- Till **higher** + prepaid → customer approves; admin collects top-up on `/admin/refunds` (Track shows a notice until `topUpCollectedAt`). Auto Airwallex top-up is deferred on this branch. Runner **cannot mark delivered** while `pending_customer` (`assertPrepaidDeliveryAllowed` + `firestore.rules`). Re-saving the same receipt after approve keeps `approved` (does not reopen the gate).
 
 **Heavy bag + college discount netting** (`composePrepaidPriceAdjustment` / `prepaidHeavyBagAdjustmentFields`):
 - On every receipt save: `netCustomerOwes = tillDiff + heavyBag − collegeDiscount` (recomputed from stamped fields).
