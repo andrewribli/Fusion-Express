@@ -372,6 +372,10 @@ export function composePrepaidPriceAdjustment(opts: {
   heavyBagSurcharge?: number;
   discountApplied?: boolean;
   discountAmount?: number;
+  /** Prior adjustment — keep `approved` when the net top-up did not increase. */
+  previousStatus?: PriceAdjustmentStatus;
+  previousPriceDifference?: number;
+  topUpCollectedAt?: Date | null;
 }): {
   priceDifference: number;
   priceAdjustmentStatus: PriceAdjustmentStatus;
@@ -396,9 +400,13 @@ export function composePrepaidPriceAdjustment(opts: {
   const total = orderGrandTotal(subtotal, opts.deliveryFee, tip);
 
   if (net > 0) {
+    const priorDiff = Number(opts.previousPriceDifference ?? 0);
+    const keepApproved =
+      opts.topUpCollectedAt != null ||
+      (opts.previousStatus === "approved" && priorDiff + 0.01 >= net);
     return {
       priceDifference: net,
-      priceAdjustmentStatus: "pending_customer",
+      priceAdjustmentStatus: keepApproved ? "approved" : "pending_customer",
       refundAmount: undefined,
       subtotal,
       total,
@@ -491,6 +499,8 @@ export function prepaidReceiptVarianceFields(
     discountApplied?: boolean;
     discountAmount?: number;
     priceAdjustmentStatus?: PriceAdjustmentStatus;
+    priceDifference?: number;
+    topUpCollectedAt?: Date | null;
   },
   receiptSubtotal: number,
 ): null | {
@@ -520,6 +530,9 @@ export function prepaidReceiptVarianceFields(
     heavyBagSurcharge: order.heavyBagSurcharge,
     discountApplied: order.discountApplied,
     discountAmount: order.discountAmount,
+    previousStatus: order.priceAdjustmentStatus,
+    previousPriceDifference: order.priceDifference,
+    topUpCollectedAt: order.topUpCollectedAt,
   });
   return {
     estimatedSubtotal,
@@ -2004,6 +2017,21 @@ export async function markCanteenPickedUp(orderId: string): Promise<void> {
   await updateOrderStatus(orderId, "purchased");
 }
 
+/** Prepaid top-up still needs customer approve before the runner can deliver. */
+export function assertPrepaidDeliveryAllowed(order: {
+  paymentReceived?: boolean;
+  priceAdjustmentStatus?: PriceAdjustmentStatus;
+}): void {
+  if (
+    order.paymentReceived &&
+    order.priceAdjustmentStatus === "pending_customer"
+  ) {
+    throw new Error(
+      "Customer must approve the higher total (till/heavy bag) in Track before you mark delivered.",
+    );
+  }
+}
+
 /** Canteen deliver: fixed menu total (already discounted) + optional lobby photo. */
 export async function markCanteenDelivered(
   orderId: string,
@@ -2014,12 +2042,14 @@ export async function markCanteenDelivered(
   }
   const amount = round2(opts.finalTotal);
   const existing = await fetchOrder(orderId);
+  if (!existing) throw new Error("Order not found");
+  assertPrepaidDeliveryAllowed(existing);
   await updateOrderStatus(orderId, "delivered", {
     finalTotal: amount,
     amountPaidByRunner: amount,
     deliveryPhotoUrl: opts.deliveryPhotoUrl,
     runnerVerified: true,
-    skipCustomerPayDeadline: Boolean(existing?.paymentReceived),
+    skipCustomerPayDeadline: Boolean(existing.paymentReceived),
   });
 }
 
@@ -2194,6 +2224,13 @@ export async function markDeliveredWithTotal(
   const existing = await fetchOrder(orderId);
   if (!existing) throw new Error("Order not found");
   const variance = prepaidReceiptVarianceFields(existing, amount);
+  // Block deliver when this receipt would leave (or keep) a prepaid top-up
+  // waiting on the customer — including first-time till-over at deliver.
+  assertPrepaidDeliveryAllowed({
+    paymentReceived: existing.paymentReceived,
+    priceAdjustmentStatus:
+      variance?.priceAdjustmentStatus ?? existing.priceAdjustmentStatus,
+  });
   await updateOrderStatus(orderId, "delivered", {
     finalTotal: amount,
     amountPaidByRunner: amount,

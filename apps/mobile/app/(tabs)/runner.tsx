@@ -455,6 +455,16 @@ export default function RunnerScreen() {
       );
       return;
     }
+    if (
+      order.paymentReceived &&
+      order.priceAdjustmentStatus === "pending_customer"
+    ) {
+      Alert.alert(
+        "Waiting on customer",
+        "The customer must approve the higher till/heavy-bag total in Track before you mark delivered.",
+      );
+      return;
+    }
     const finalTotal = Number(totals[order.id] || order.finalTotal);
     setBusyId(order.id);
     setBusyKind("deliver");

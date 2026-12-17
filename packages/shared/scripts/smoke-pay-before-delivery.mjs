@@ -18,6 +18,7 @@ import {
 } from "../src/order-status.ts";
 import {
   buildCreateOrderFirestorePayload,
+  assertPrepaidDeliveryAllowed,
   composePrepaidPriceAdjustment,
   computeTillPriceAdjustment,
   describePrepaidRefundPending,
@@ -466,6 +467,49 @@ assert(
       /refunded \$20/.test(copy),
     "refund pending copy lists till + college discount components",
   );
+
+  // Re-saving the same till after approve must not reopen pending_customer.
+  const keepApproved = prepaidReceiptVarianceFields(
+    {
+      paymentReceived: true,
+      status: "purchased",
+      estimatedSubtotal: 100,
+      subtotal: 100,
+      deliveryFee: 10,
+      tip: 0,
+      priceAdjustmentStatus: "approved",
+      priceDifference: 12,
+    },
+    112,
+  );
+  assert(
+    keepApproved != null &&
+      keepApproved.priceAdjustmentStatus === "approved" &&
+      keepApproved.priceDifference === 12,
+    "receipt re-save after approve keeps approved (does not reopen pending_customer)",
+  );
+
+  try {
+    assertPrepaidDeliveryAllowed({
+      paymentReceived: true,
+      priceAdjustmentStatus: "pending_customer",
+    });
+    assert(false, "prepaid deliver blocked while pending_customer");
+  } catch (err) {
+    assert(
+      err instanceof Error && /approve the higher total/i.test(err.message),
+      "prepaid deliver blocked while pending_customer",
+    );
+  }
+  try {
+    assertPrepaidDeliveryAllowed({
+      paymentReceived: true,
+      priceAdjustmentStatus: "approved",
+    });
+    assert(true, "prepaid deliver allowed after customer approved top-up");
+  } catch {
+    assert(false, "prepaid deliver allowed after customer approved top-up");
+  }
 }
 
 // Create payload always stamps estimatedSubtotal for later till variance.
