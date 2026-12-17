@@ -607,6 +607,7 @@ service cloud.firestore {
     match /paymentSubmissions/{id} {
       function paymentCreate() {
         let data = request.resource.data;
+        // Pay-before: refuse post-delivery PayMe/FPS proof when checkout already captured.
         return signedIn()
           && data.keys().hasOnly([
             'orderId', 'userId', 'screenshotUrl', 'note', 'status', 'submittedAt'
@@ -617,6 +618,7 @@ service cloud.firestore {
           && data.orderId.size() < 80
           && isOrderCustomer(order(data.orderId))
           && order(data.orderId).status in ['delivered', 'runner_paid']
+          && order(data.orderId).get('paymentReceived', false) != true
           && data.screenshotUrl is string
           && data.screenshotUrl.size() > 8
           && data.screenshotUrl.size() < 2000

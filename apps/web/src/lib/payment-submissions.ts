@@ -3,6 +3,7 @@
 import {
   addDoc,
   collection,
+  getDoc,
   getDocs,
   limit,
   orderBy,
@@ -80,6 +81,15 @@ export async function submitPaymentProof(opts: {
   screenshotUrl: string;
   note?: string;
 }): Promise<PaymentSubmission> {
+  // Pay-before: refuse proof when checkout already captured.
+  if (isFirebaseConfigured()) {
+    const orderSnap = await getDoc(
+      doc(getDb(), collectionName("orders"), opts.orderId),
+    );
+    if (orderSnap.exists() && orderSnap.data()?.paymentReceived === true) {
+      throw new Error("Checkout already paid — no post-delivery proof needed.");
+    }
+  }
   const now = new Date();
   const payload = {
     orderId: opts.orderId,

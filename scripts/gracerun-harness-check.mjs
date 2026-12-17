@@ -176,6 +176,29 @@ if (branch === "test/payment-before-delivery") {
     fail("firestore.rules still allow prepaid customer mark or FPS upload");
   }
   if (
+    /Pay-before: refuse post-delivery PayMe\/FPS proof when checkout already captured/.test(
+      rules,
+    ) &&
+    /order\(data\.orderId\)\.get\('paymentReceived', false\) != true/.test(rules)
+  ) {
+    ok("firestore.rules paymentSubmissions create excludes prepaid");
+  } else {
+    fail("firestore.rules paymentSubmissions still allow prepaid proof create");
+  }
+
+  const paymentSubs = readFileSync(
+    join(root, "apps/web/src/lib/payment-submissions.ts"),
+    "utf8",
+  );
+  if (
+    /paymentReceived === true/.test(paymentSubs) &&
+    /no post-delivery proof needed/.test(paymentSubs)
+  ) {
+    ok("web paymentSubmissions refuse prepaid post-delivery proof");
+  } else {
+    fail("web paymentSubmissions missing prepaid post-delivery proof gate");
+  }
+  if (
     /Prepaid college discount after Airwallex capture/.test(rules) &&
     /refundAmount == request\.resource\.data\.discountAmount/.test(rules)
   ) {

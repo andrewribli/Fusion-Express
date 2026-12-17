@@ -116,6 +116,8 @@ jobs:
           grep -q 'Checkout already paid — no post-delivery proof needed' "apps/web/src/app/pay/[orderId]/page.tsx"
           grep -q '!prepaid' "apps/web/src/app/pay/[orderId]/page.tsx"
           grep -q 'no post-delivery FPS proof needed' apps/mobile/src/fps-payment.ts
+          grep -q "order(data.orderId).get('paymentReceived', false) != true" firestore.rules
+          grep -q 'no post-delivery proof needed' apps/web/src/lib/payment-submissions.ts
           grep -q isVisibleOnRunnerBoard packages/shared/src/orders.ts
           grep -q '"paymentReceived"' firestore.indexes.json
           grep -q awaiting_checkout_payment apps/web/src/app/api/email/order-placed/route.ts
