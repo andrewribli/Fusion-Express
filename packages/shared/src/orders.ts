@@ -203,9 +203,9 @@ function parseOrder(id: string, data: Record<string, unknown>): Order {
       ? String(data.paymentProvider)
       : undefined,
     awaitingOnlinePayment:
-      data.awaitingOnlinePayment != null
-        ? Boolean(data.awaitingOnlinePayment)
-        : undefined,
+      data.awaitingOnlinePayment == null
+        ? undefined
+        : data.awaitingOnlinePayment === true,
     airwallexPaymentIntentId: data.airwallexPaymentIntentId
       ? String(data.airwallexPaymentIntentId)
       : undefined,
@@ -1389,7 +1389,9 @@ export async function updateOrderStatus(
           );
         }
       }
-      if (status === "paid" || status === "customer_paid") {
+      // Never stamp paymentReceived for claimable `paid` here — only
+      // markOrderPaidFromAirwallex (or equivalent) may create board-ready paid.
+      if (status === "customer_paid") {
         updates.customerPaidAt = Timestamp.fromDate(now);
         updates.paymentReceived = true;
         updates.awaitingOnlinePayment = false;
@@ -1502,7 +1504,8 @@ export async function updateOrderStatus(
         );
       }
     }
-    if (status === "paid" || status === "customer_paid") {
+    // Never stamp paymentReceived for claimable `paid` on the mock path either.
+    if (status === "customer_paid") {
       order.customerPaidAt = now;
       order.paymentReceived = true;
       order.awaitingOnlinePayment = false;

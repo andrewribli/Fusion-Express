@@ -367,6 +367,9 @@ if (branch === "test/payment-before-delivery") {
     /paymentReceived !== true/.test(ordersSrc) &&
     /paymentReceived: data\.paymentReceived === true/.test(ordersSrc) &&
     /Boolean\("false"\) would wrongly treat capture/.test(ordersSrc) &&
+    /awaitingOnlinePayment === true/.test(ordersSrc) &&
+    /Never stamp paymentReceived for claimable `paid` here/.test(ordersSrc) &&
+    !/if \(status === "paid" \|\| status === "customer_paid"\)/.test(ordersSrc) &&
     /function assertPrepaidDeliveryAllowed/.test(ordersSrc) &&
     /assertPrepaidDeliveryAllowed\(\{/.test(ordersSrc) &&
     /function adminForceApprovePriceIncrease/.test(ordersSrc) &&

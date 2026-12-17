@@ -92,7 +92,7 @@ Mobile: point `webAssetOrigin()` at a staging/local web API that has Airwallex +
 ## Key files
 
 - `packages/shared/src/order-status.ts` — claimable = `paid`; tracking steps; `needsCheckoutPayment`
-- `packages/shared/src/orders.ts` — runner board queries `status == paid` **and** `paymentReceived == true`; parseOrder uses `=== true`
+- `packages/shared/src/orders.ts` — runner board queries `status == paid` **and** `paymentReceived == true`; parseOrder uses `=== true`; `updateOrderStatus` never stamps capture on claimable `paid`
 - `firestore.rules` — runner list/get/claim require `paid` + `paymentReceived`
 - `apps/web/src/lib/use-place-order.ts` — create → intent → redirect
 - `apps/web/src/app/api/payments/create-intent/route.ts` — pending checkout amount
