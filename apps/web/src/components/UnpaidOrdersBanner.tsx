@@ -7,6 +7,7 @@ import {
   customerAmountDue,
   isCustomerPaymentOpen,
   needsCheckoutPayment,
+  needsPaymentCaptureConfirm,
 } from "@/lib/order-status";
 import {
   cancelAbandonedUnpaidCheckouts,
@@ -17,6 +18,7 @@ import type { Order } from "@/lib/types";
 /**
  * Chase banner for money owed:
  * - Pay-before: unpaid checkout (pending) — must pay before runners claim
+ * - Pay-before: paid without capture stamp — confirm so runners can claim
  * - Legacy: delivered / runner_paid still unpaid
  * Mount on home + orders.
  */
@@ -45,7 +47,12 @@ export function UnpaidOrdersBanner({
         const mine = await fetchOrdersByCustomer(accountId);
         if (cancelled) return;
         const mineOnly = mine.filter((o) => o.customerId === accountId);
-        setCheckoutUnpaid(mineOnly.filter((o) => needsCheckoutPayment(o)));
+        setCheckoutUnpaid(
+          mineOnly.filter(
+            (o) =>
+              needsCheckoutPayment(o) || needsPaymentCaptureConfirm(o),
+          ),
+        );
         setPostDeliveryUnpaid(
           mineOnly.filter(
             (o) =>
@@ -70,6 +77,8 @@ export function UnpaidOrdersBanner({
   if (unpaid.length === 0) return null;
 
   const primary = unpaid[0];
+  const captureConfirm =
+    mode === "checkout" && needsPaymentCaptureConfirm(primary);
   const totalDue =
     mode === "checkout"
       ? unpaid.reduce((sum, o) => sum + (Number(o.total) || 0), 0)
@@ -87,24 +96,34 @@ export function UnpaidOrdersBanner({
     <div className={`mx-auto max-w-3xl px-4 pt-3`}>
       <div className={`rounded-2xl border px-4 py-3 shadow-sm ${surface}`}>
         <p className="text-sm font-extrabold">
-          {mode === "checkout" ? "Payment required" : "Payment owed"}
-          {unpaid.length > 1 ? ` · ${unpaid.length} orders` : ""} · $
-          {totalDue.toFixed(1)}
+          {captureConfirm
+            ? "Confirm payment capture"
+            : mode === "checkout"
+              ? "Payment required"
+              : "Payment owed"}
+          {unpaid.length > 1 ? ` · ${unpaid.length} orders` : ""}
+          {!captureConfirm ? ` · $${totalDue.toFixed(1)}` : ""}
         </p>
         <p
           className={`mt-1 text-xs ${tone === "dark" ? "text-amber-100/90" : "text-amber-900/80"}`}
         >
           {primary.hall ? `${primary.hall} · ` : ""}
-          {mode === "checkout"
-            ? `Order ${primary.id.slice(0, 8)}… needs Airwallex before a runner can claim it.`
-            : `Order ${primary.id.slice(0, 8)}… was delivered. Pay GraceRun now — email/push may not reach guest accounts.`}
+          {captureConfirm
+            ? `Order ${primary.id.slice(0, 8)}… needs capture confirm before a runner can claim it.`
+            : mode === "checkout"
+              ? `Order ${primary.id.slice(0, 8)}… needs Airwallex before a runner can claim it.`
+              : `Order ${primary.id.slice(0, 8)}… was delivered. Pay GraceRun now — email/push may not reach guest accounts.`}
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
           <Link
             href={payHref}
             className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[#ED1C24] px-4 text-xs font-bold text-white"
           >
-            {mode === "checkout" ? "Pay checkout" : "Pay now"}
+            {captureConfirm
+              ? "Confirm capture"
+              : mode === "checkout"
+                ? "Pay checkout"
+                : "Pay now"}
           </Link>
           <Link
             href={`/track?orderId=${encodeURIComponent(primary.id)}`}

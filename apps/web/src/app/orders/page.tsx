@@ -21,6 +21,7 @@ import {
   customerAmountDue,
   isCustomerPaymentOpen,
   needsCheckoutPayment,
+  needsPaymentCaptureConfirm,
 } from "@/lib/order-status";
 import { menuItemFromOrderLine } from "@/lib/reorder";
 import { notifyOrderCancelled } from "@/lib/notify-email";
@@ -117,22 +118,29 @@ export default function OrdersPage() {
               <ul className="space-y-3">
                 {orders.map((order) => {
                   const needsCheckout = needsCheckoutPayment(order);
+                  const needsCapture = needsPaymentCaptureConfirm(order);
                   const needsPostDeliveryPay = isCustomerPaymentOpen(
                     order.status,
                     order,
                   );
-                  const needsPay = needsCheckout || needsPostDeliveryPay;
-                  const payHref = needsCheckout
-                    ? `/track?orderId=${encodeURIComponent(order.id)}&pay=1`
-                    : `/pay/${encodeURIComponent(order.id)}`;
-                  const payLabel = needsCheckout
-                    ? `Pay checkout · $${order.total}`
-                    : `Pay now`;
-                  const badge = needsCheckout
-                    ? `Awaiting payment · $${order.total}`
-                    : needsPostDeliveryPay
-                      ? `Unpaid · $${customerAmountDue(order)}`
-                      : ORDER_STATUS_LABELS[order.status];
+                  const needsPay =
+                    needsCheckout || needsCapture || needsPostDeliveryPay;
+                  const payHref =
+                    needsCheckout || needsCapture
+                      ? `/track?orderId=${encodeURIComponent(order.id)}&pay=1`
+                      : `/pay/${encodeURIComponent(order.id)}`;
+                  const payLabel = needsCapture
+                    ? "Confirm capture"
+                    : needsCheckout
+                      ? `Pay checkout · $${order.total}`
+                      : `Pay now`;
+                  const badge = needsCapture
+                    ? "Confirm payment capture"
+                    : needsCheckout
+                      ? `Awaiting payment · $${order.total}`
+                      : needsPostDeliveryPay
+                        ? `Unpaid · $${customerAmountDue(order)}`
+                        : ORDER_STATUS_LABELS[order.status];
                   return (
                   <li
                     key={order.id}
@@ -156,11 +164,13 @@ export default function OrdersPage() {
                         )}
                       </p>
                       <p className="mt-2 text-sm font-semibold">
-                        {needsCheckout
-                          ? `Pay $${order.total}`
-                          : needsPostDeliveryPay
-                            ? `Pay $${customerAmountDue(order)}`
-                            : `$${order.total}`}
+                        {needsCapture
+                          ? "Confirm capture"
+                          : needsCheckout
+                            ? `Pay $${order.total}`
+                            : needsPostDeliveryPay
+                              ? `Pay $${customerAmountDue(order)}`
+                              : `$${order.total}`}
                       </p>
                     </Link>
 

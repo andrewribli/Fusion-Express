@@ -524,12 +524,27 @@ if (branch === "test/payment-before-delivery") {
   if (
     /cancelAbandonedUnpaidCheckouts/.test(unpaidBanner) &&
     /needsCheckoutPayment/.test(unpaidBanner) &&
+    /needsPaymentCaptureConfirm/.test(unpaidBanner) &&
     /pay:\s*true/.test(unpaidBanner) &&
     /UnpaidCheckoutBanner/.test(mobileHome)
   ) {
-    ok("mobile Shop unpaid checkout banner wired with abandon cleanup + auto-pay");
+    ok("mobile Shop unpaid/capture banner wired with abandon cleanup + auto-pay");
   } else {
     fail("mobile UnpaidCheckoutBanner missing or not mounted on Shop");
+  }
+
+  const webUnpaidBanner = readFileSync(
+    join(root, "apps/web/src/components/UnpaidOrdersBanner.tsx"),
+    "utf8",
+  );
+  if (
+    /needsCheckoutPayment/.test(webUnpaidBanner) &&
+    /needsPaymentCaptureConfirm/.test(webUnpaidBanner) &&
+    /Confirm capture/.test(webUnpaidBanner)
+  ) {
+    ok("web UnpaidOrdersBanner chases unpaid checkout + capture confirm");
+  } else {
+    fail("web UnpaidOrdersBanner missing capture-confirm chase");
   }
 
   const webTrack = readFileSync(

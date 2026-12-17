@@ -104,5 +104,5 @@ Mobile: point `webAssetOrigin()` at a staging/local web API that has Airwallex +
 - `isPrimaryPaymentSettled` — Track “marked paid” / mobile paid UI ignore `status==paid` without capture
 - `markOrderPaidFromAirwallex` / confirm / payment-return — recover or wait when `paid` lacks `paymentReceived`
 - `create-intent` — `paid` without stamp returns `needsConfirm` (not `alreadyPaid`); Track resumes via confirm
-- `needsPaymentCaptureConfirm` — Track CTA when `paid` lacks capture stamp
+- `needsPaymentCaptureConfirm` — Track CTA + home/orders banners when `paid` lacks capture stamp
 - `apps/mobile/app/checkout.tsx`, `canteen-checkout.tsx`, `src/checkout-payment.ts`

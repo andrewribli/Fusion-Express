@@ -6,6 +6,7 @@ import {
   cancelAbandonedUnpaidCheckouts,
   fetchOrdersByCustomer,
   needsCheckoutPayment,
+  needsPaymentCaptureConfirm,
 } from "@fusion-express/shared";
 import type { Order } from "@fusion-express/shared/types";
 import { useAuth } from "./auth";
@@ -13,7 +14,8 @@ import type { RootStackParamList } from "./navigation";
 import { colors } from "./theme";
 
 /**
- * Pay-before: chase unpaid Airwallex checkout on Shop home (web UnpaidOrdersBanner parity).
+ * Pay-before: chase unpaid Airwallex checkout + paid-without-stamp capture
+ * confirm on Shop home (web UnpaidOrdersBanner parity).
  * Also clears stale abandoned unpaid holds so the placement cap stays honest.
  */
 export function UnpaidCheckoutBanner() {
@@ -30,7 +32,11 @@ export function UnpaidCheckoutBanner() {
     try {
       await cancelAbandonedUnpaidCheckouts(user.uid);
       const mine = await fetchOrdersByCustomer(user.uid);
-      setUnpaid(mine.filter((o) => needsCheckoutPayment(o)));
+      setUnpaid(
+        mine.filter(
+          (o) => needsCheckoutPayment(o) || needsPaymentCaptureConfirm(o),
+        ),
+      );
     } catch {
       setUnpaid([]);
     }
@@ -43,6 +49,7 @@ export function UnpaidCheckoutBanner() {
   if (unpaid.length === 0) return null;
 
   const primary = unpaid[0];
+  const captureConfirm = needsPaymentCaptureConfirm(primary);
   const totalDue = unpaid.reduce((sum, o) => sum + (Number(o.total) || 0), 0);
 
   return (
@@ -60,13 +67,15 @@ export function UnpaidCheckoutBanner() {
       }}
     >
       <Text style={{ fontSize: 14, fontWeight: "800", color: "#78350F" }}>
-        Payment required
-        {unpaid.length > 1 ? ` · ${unpaid.length} orders` : ""} · $
-        {totalDue.toFixed(1)}
+        {captureConfirm ? "Confirm payment capture" : "Payment required"}
+        {unpaid.length > 1 ? ` · ${unpaid.length} orders` : ""}
+        {!captureConfirm ? ` · $${totalDue.toFixed(1)}` : ""}
       </Text>
       <Text style={{ marginTop: 4, fontSize: 12, color: "#92400E" }}>
         {primary.hall ? `${primary.hall} · ` : ""}
-        Pay Airwallex before a runner can claim this order.
+        {captureConfirm
+          ? "Finish capture confirm so a runner can claim this order."
+          : "Pay Airwallex before a runner can claim this order."}
       </Text>
       <Pressable
         accessibilityRole="button"
@@ -83,7 +92,7 @@ export function UnpaidCheckoutBanner() {
         }}
       >
         <Text style={{ fontSize: 12, fontWeight: "800", color: "#fff" }}>
-          Pay checkout ›
+          {captureConfirm ? "Confirm capture ›" : "Pay checkout ›"}
         </Text>
       </Pressable>
     </View>

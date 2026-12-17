@@ -125,6 +125,10 @@ jobs:
           test -f apps/mobile/src/UnpaidCheckoutBanner.tsx
           grep -q UnpaidCheckoutBanner "apps/mobile/app/(tabs)/index.tsx"
           grep -q 'pay: true' apps/mobile/src/UnpaidCheckoutBanner.tsx
+          grep -q needsPaymentCaptureConfirm apps/mobile/src/UnpaidCheckoutBanner.tsx
+          grep -q needsPaymentCaptureConfirm apps/web/src/components/UnpaidOrdersBanner.tsx
+          grep -q needsPaymentCaptureConfirm apps/web/src/app/orders/page.tsx
+          grep -q needsPaymentCaptureConfirm "apps/mobile/app/(tabs)/orders.tsx"
           grep -q autoPayStarted apps/mobile/app/track.tsx
           grep -q 'route.params?.pay === true' apps/mobile/app/track.tsx
           grep -q cancelAbandonedUnpaidCheckouts apps/mobile/app/track.tsx
