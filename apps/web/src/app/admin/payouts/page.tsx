@@ -9,6 +9,7 @@ import { OrderChannelBadge } from "@/components/OrderChannelBadge";
 import { RequireAdmin } from "@/components/RequireAdmin";
 import {
   fetchAdminReviewOrders,
+  canAdminReimburseRunner,
   markRunnerPayout,
   verifyAdminDelivery,
 } from "@/lib/orders";
@@ -195,7 +196,7 @@ export default function AdminPayoutsPage() {
                           <Proof url={order.receiptUrl} label="Receipt" />
                           <Proof url={order.bankStatementUrl} label="Bank statement" />
                         </div>
-                        {(order.status === "paid" || order.status === "customer_paid") && (
+                        {canAdminReimburseRunner(order) && (
                           <>
                             <label className="mt-3 flex items-start gap-2 text-xs font-semibold text-gray-800">
                               <input
@@ -273,7 +274,18 @@ export default function AdminPayoutsPage() {
                             {order.runnerPaidAt
                               ? ` · ${order.runnerPaidAt.toLocaleString("en-HK")}`
                               : ""}
-                            . Waiting for customer to pay GraceRun.
+                            {order.paymentReceived
+                              ? ". Prepaid at checkout — no customer pay chase."
+                              : ". Waiting for customer to pay GraceRun."}
+                          </p>
+                        )}
+                        {order.status === "completed" && order.paymentReceived && (
+                          <p className="mt-3 text-xs text-green-700">
+                            Completed (prepaid)
+                            {order.runnerPaidAt
+                              ? ` · runner paid ${order.runnerPaidAt.toLocaleString("en-HK")}`
+                              : ""}
+                            .
                           </p>
                         )}
                         {order.status === "customer_paid" && (

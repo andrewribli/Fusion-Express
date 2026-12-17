@@ -1963,6 +1963,12 @@ export async function submitTillPrices(
     subtotal,
     total,
   } = adj;
+  const clearTopUpAt =
+    "topUpCollectedAt" in adj &&
+    (adj as { topUpCollectedAt?: null }).topUpCollectedAt === null;
+  const clearTopUpAmount =
+    "topUpCollectedAmount" in adj &&
+    (adj as { topUpCollectedAmount?: null }).topUpCollectedAmount === null;
   const status = order.status;
 
   const firestoreUpdates: Record<string, unknown> = {
@@ -1976,6 +1982,8 @@ export async function submitTillPrices(
     total,
     tillPricesSubmittedAt: Timestamp.fromDate(now),
     status,
+    ...(clearTopUpAt ? { topUpCollectedAt: deleteField() } : {}),
+    ...(clearTopUpAmount ? { topUpCollectedAmount: deleteField() } : {}),
   };
 
   await patchOrder(orderId, firestoreUpdates, (mock) => {
@@ -1988,6 +1996,8 @@ export async function submitTillPrices(
     mock.subtotal = subtotal;
     mock.total = total;
     mock.tillPricesSubmittedAt = now;
+    if (clearTopUpAt) mock.topUpCollectedAt = undefined;
+    if (clearTopUpAmount) mock.topUpCollectedAmount = undefined;
   });
 
   return fetchOrder(orderId);
@@ -2589,11 +2599,25 @@ export async function verifyAdminDelivery(
   );
 }
 
+/** Admin may reimburse after delivery when checkout is prepaid, or after legacy customer_paid. */
+export function canAdminReimburseRunner(order: {
+  status: OrderStatus;
+  paymentReceived?: boolean;
+}): boolean {
+  if (order.status === "customer_paid") return true;
+  // Pay-before: claimable `paid` is pre-delivery — only reimburse once delivered.
+  return order.status === "delivered" && order.paymentReceived === true;
+}
+
 export async function markRunnerPayout(orderId: string): Promise<void> {
   const order = await fetchOrder(orderId);
   if (!order) throw new Error("Order not found");
-  if (order.status !== "paid" && order.status !== "customer_paid") {
-    throw new Error("Reimburse the runner after the customer has paid.");
+  if (!canAdminReimburseRunner(order)) {
+    throw new Error(
+      order.status === "paid" && order.paymentReceived
+        ? "Reimburse the runner after delivery."
+        : "Reimburse the runner after delivery (prepaid) or after the customer has paid.",
+    );
   }
   await updateOrderStatus(orderId, "runner_paid");
   await updateOrderStatus(orderId, "completed");

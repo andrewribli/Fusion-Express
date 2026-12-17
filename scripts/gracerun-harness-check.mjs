@@ -320,6 +320,8 @@ if (branch === "test/payment-before-delivery") {
     ) &&
     /function prepaidTopUpOutstanding/.test(ordersSrc) &&
     /topUpCollectedAmount/.test(ordersSrc) &&
+    /function canAdminReimburseRunner/.test(ordersSrc) &&
+    /claimable `paid` is pre-delivery/.test(ordersSrc) &&
     /function assertPrepaidDeliveryAllowed/.test(ordersSrc) &&
     /assertPrepaidDeliveryAllowed\(\{/.test(ordersSrc) &&
     /function adminForceApprovePriceIncrease/.test(ordersSrc) &&
@@ -354,6 +356,19 @@ if (branch === "test/payment-before-delivery") {
     ok("admin refunds page can force-approve stuck pending_customer top-ups");
   } else {
     fail("admin refunds missing force-approve UI for pending_customer");
+  }
+
+  const adminPayouts = readFileSync(
+    join(root, "apps/web/src/app/admin/payouts/page.tsx"),
+    "utf8",
+  );
+  if (
+    /canAdminReimburseRunner/.test(adminPayouts) &&
+    /Prepaid at checkout/.test(adminPayouts)
+  ) {
+    ok("admin payouts reimburses prepaid delivered (not claimable paid)");
+  } else {
+    fail("admin payouts missing prepaid delivered reimburse gate");
   }
 
   const orderPlaced = readFileSync(

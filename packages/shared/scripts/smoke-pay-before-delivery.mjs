@@ -28,6 +28,7 @@ import {
   prepaidPriceApprovalFields,
   prepaidReceiptVarianceFields,
   prepaidTopUpOutstanding,
+  canAdminReimburseRunner,
   refundAmountOnPrepaidCancel,
 } from "../src/orders.ts";
 
@@ -859,6 +860,33 @@ assert(
     "till under after settled refund queues a fresh refund_pending (not skipped)",
   );
 }
+
+// Admin runner payout: prepaid reimburses after delivery; claimable paid is too early.
+assert(
+  canAdminReimburseRunner({
+    status: "delivered",
+    paymentReceived: true,
+  }),
+  "prepaid delivered can be reimbursed by admin",
+);
+assert(
+  !canAdminReimburseRunner({
+    status: "paid",
+    paymentReceived: true,
+  }),
+  "claimable paid (pre-delivery) cannot be reimbursed yet",
+);
+assert(
+  canAdminReimburseRunner({ status: "customer_paid" }),
+  "legacy customer_paid can be reimbursed",
+);
+assert(
+  !canAdminReimburseRunner({
+    status: "delivered",
+    paymentReceived: false,
+  }),
+  "unpaid delivered cannot use prepaid reimbursed gate",
+);
 
 // Checkout tips pass through 100% to the runner (earn display + admin reimburse).
 assert(
