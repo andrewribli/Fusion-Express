@@ -148,7 +148,7 @@ if (branch === "test/payment-before-delivery") {
     /\/\/ Claiming a paid order only[\s\S]*?resource\.data\.status == 'paid'/.test(
       rules,
     ) &&
-    /isRunner\(\) && resource\.data\.status == 'paid'/.test(rules) &&
+    /isRunner\(\)[\s\S]*?status == 'paid'[\s\S]*?paymentReceived/.test(rules) &&
     /Require paymentReceived so status==paid alone cannot be claimed/.test(
       rules,
     ) &&
@@ -224,7 +224,9 @@ if (branch === "test/payment-before-delivery") {
     )?.[1];
     if (
       testOrdersBlock &&
-      /isRunner\(\) && resource\.data\.status == 'paid'/.test(testOrdersBlock) &&
+      /isRunner\(\)[\s\S]*?status == 'paid'[\s\S]*?paymentReceived/.test(
+        testOrdersBlock,
+      ) &&
       /pending_customer/.test(testOrdersBlock) &&
       !/allow read, write: if signedIn\(\);/.test(testOrdersBlock)
     ) {
@@ -319,8 +321,14 @@ if (branch === "test/payment-before-delivery") {
   const paidQueries = (
     ordersSrc.match(/where\("status",\s*"==",\s*"paid"\)/g) || []
   ).length;
+  const paidCapturedQueries = (
+    ordersSrc.match(
+      /where\("status",\s*"==",\s*"paid"\)[\s\S]*?where\("paymentReceived",\s*"==",\s*true\)/g,
+    ) || []
+  ).length;
   if (
     paidQueries >= 2 &&
+    paidCapturedQueries >= 2 &&
     /isVisibleOnRunnerBoard/.test(ordersSrc) &&
     /capture must be stamped/.test(
       readFileSync(join(root, "packages/shared/src/order-status.ts"), "utf8"),
@@ -371,7 +379,7 @@ if (branch === "test/payment-before-delivery") {
     )
   ) {
     ok(
-      `orders.ts board queries status==paid (${paidQueries}x) + prepaid compose (incl submitTillPrices) + deliver gate + admin force-approve totals`,
+      `orders.ts board queries paid+paymentReceived (${paidCapturedQueries}x) + prepaid compose + deliver gate + admin force-approve`,
     );
   } else {
     fail(
@@ -493,11 +501,23 @@ if (branch === "test/payment-before-delivery") {
   );
   if (
     /where\("status",\s*"==",\s*"paid"\)/.test(mobilePush) &&
+    /where\("paymentReceived",\s*"==",\s*true\)/.test(mobilePush) &&
     /paymentReceived !== true/.test(mobilePush)
   ) {
-    ok("mobile runner buzz listens for paid + paymentReceived");
+    ok("mobile runner buzz queries paid + paymentReceived");
   } else {
-    fail("mobile runner buzz missing paid/paymentReceived gates");
+    fail("mobile runner buzz missing paid/paymentReceived query gates");
+  }
+
+  const indexes = readFileSync(join(root, "firestore.indexes.json"), "utf8");
+  if (
+    /"paymentReceived"[\s\S]*?"createdAt"/.test(indexes) &&
+    /"collectionGroup": "orders"/.test(indexes) &&
+    /"collectionGroup": "orders_test"/.test(indexes)
+  ) {
+    ok("firestore indexes include status+paymentReceived+createdAt");
+  } else {
+    fail("firestore.indexes.json missing paid+paymentReceived composite");
   }
 
   const pendingCount = readFileSync(

@@ -893,11 +893,12 @@ async function fetchUnscopedPendingOrders(
 ): Promise<Order[]> {
   if (isFirebaseConfigured()) {
     try {
-      // Pay-before-delivery: only paid (Airwallex-cleared) orders are claimable.
+      // Pay-before-delivery: paid + paymentReceived (rules require both).
       const snap = await getDocs(
         query(
           collection(getDb(), ORDERS_COLLECTION),
           where("status", "==", "paid"),
+          where("paymentReceived", "==", true),
           orderBy("createdAt", "desc"),
           limit(ORDER_PAGE_SIZE),
         ),
@@ -926,8 +927,8 @@ async function fetchUnscopedPendingOrders(
 
 /**
  * Live job-board feed for runners. Matches `fetchPendingOrders`
- * (`status == 'paid'` for pay-before-delivery). Unassigned orders are filtered
- * client-side (`runnerId` null/missing) so we stay within the composite index.
+ * (`status == paid` + `paymentReceived` for pay-before-delivery). Unassigned
+ * orders are filtered client-side (`runnerId` null/missing).
  */
 export function subscribePendingOrders(
   onOrders: (orders: Order[]) => void,
@@ -957,6 +958,7 @@ export function subscribePendingOrders(
       const q = query(
         collection(getDb(), ORDERS_COLLECTION),
         where("status", "==", "paid"),
+        where("paymentReceived", "==", true),
         orderBy("createdAt", "desc"),
         limit(ORDER_PAGE_SIZE),
       );

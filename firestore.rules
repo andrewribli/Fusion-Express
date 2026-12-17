@@ -5,8 +5,8 @@ rules_version = '2';
  *
  * ⚠️  BRANCH WARNING (`test/payment-before-delivery`):
  * These rules make the runner job board claimable only for status == 'paid'
- * (pay-before-delivery). Production `main` uses pay-AFTER-delivery and allows
- * claiming unpaid `pending` orders.
+ * with paymentReceived == true (pay-before-delivery). Production `main` uses
+ * pay-AFTER-delivery and allows claiming unpaid `pending` orders.
  *
  * DO NOT `firebase deploy --only firestore:rules` from this branch onto the
  * live project unless Andrew explicitly promotes pay-before-delivery. Doing so
@@ -21,7 +21,7 @@ rules_version = '2';
  * below dictate the exact queries the client is allowed to run:
  *
  *   orders  where customerId == uid                    (customer history)
- *           where status == 'paid'                      (runner job board)
+ *           where status == 'paid' && paymentReceived   (runner job board)
  *           where runnerUid == uid                      (runner's own jobs)
  *           anything, for an admin
  *   runners where uid == uid                            (find my runner doc)
@@ -302,16 +302,21 @@ service cloud.firestore {
     // ----------------------------------------------------------------- orders
 
     match /orders/{orderId} {
-      // Runners browse claimable paid orders only (pay-before-delivery).
+      // Runners browse claimable paid+captured orders only (pay-before-delivery).
+      // status==paid alone is not enough — paymentReceived must be stamped.
       // Customers still get/list their own unpaid pending (resume checkout).
       allow get: if isOrderCustomer(resource.data)
         || isOrderRunner(resource.data)
-        || (isRunner() && resource.data.status == 'paid')
+        || (isRunner()
+          && resource.data.status == 'paid'
+          && resource.data.get('paymentReceived', false) == true)
         || isAdmin();
 
       allow list: if resource.data.customerId == uid()
         || resource.data.runnerUid == uid()
-        || (isRunner() && resource.data.status == 'paid')
+        || (isRunner()
+          && resource.data.status == 'paid'
+          && resource.data.get('paymentReceived', false) == true)
         || isAdmin();
 
       allow create: if signedIn()
@@ -676,12 +681,16 @@ service cloud.firestore {
     match /orders_test/{orderId} {
       allow get: if isOrderCustomer(resource.data)
         || isOrderRunner(resource.data)
-        || (isRunner() && resource.data.status == 'paid')
+        || (isRunner()
+          && resource.data.status == 'paid'
+          && resource.data.get('paymentReceived', false) == true)
         || isAdmin();
 
       allow list: if resource.data.customerId == uid()
         || resource.data.runnerUid == uid()
-        || (isRunner() && resource.data.status == 'paid')
+        || (isRunner()
+          && resource.data.status == 'paid'
+          && resource.data.get('paymentReceived', false) == true)
         || isAdmin();
 
       allow create: if signedIn()

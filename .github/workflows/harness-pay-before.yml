@@ -104,12 +104,16 @@ jobs:
           grep -q needsConfirm apps/web/src/app/track/page.tsx
           grep -q needsConfirm apps/mobile/app/track.tsx
           grep -q 'where("status", "==", "paid")' packages/shared/src/orders.ts
+          grep -q 'where("paymentReceived", "==", true)' packages/shared/src/orders.ts
           grep -q isVisibleOnRunnerBoard packages/shared/src/orders.ts
+          grep -q '"paymentReceived"' firestore.indexes.json
           grep -q awaiting_checkout_payment apps/web/src/app/api/email/order-placed/route.ts
           grep -q 'Require capture stamp' apps/web/src/app/api/email/order-placed/route.ts
           ! grep -q 'order.status === "paid" ||' apps/web/src/app/api/email/order-placed/route.ts
           grep -q 'where("status", "==", "paid")' apps/mobile/src/notifications.ts
+          grep -q 'where("paymentReceived", "==", true)' apps/mobile/src/notifications.ts
           grep -q 'paymentReceived !== true' apps/mobile/src/notifications.ts
+          grep -q "paymentReceived', false) == true" firestore.rules
           grep -q 'order.status !== "paid" || order.paymentReceived !== true' apps/web/src/lib/expo-push.ts
           grep -q 'fieldBool(fields, "paymentReceived")' apps/web/src/app/api/runner/pending-count/route.ts
           grep -q 'checkout tips pass through 100%' packages/shared/src/order-status.ts

@@ -122,9 +122,11 @@ export function subscribeRunnerOrderAlerts(
   const known = new Set<string>();
   let primed = false;
 
+  // Rules require paymentReceived for runner list of claimable paid orders.
   const q = query(
     collection(getDb(), collectionName("orders")),
     where("status", "==", "paid"),
+    where("paymentReceived", "==", true),
   );
 
   const unsub = onSnapshot(
