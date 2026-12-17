@@ -20,7 +20,6 @@ import { formatDeliveryAddress } from "@/data/cuhk-locations";
 import { useUser, getUserAccountId } from "@/context/UserContext";
 import {
   acceptOrder,
-  awaitingCustomerPriceApproval,
   fetchDeliveredOrdersByRunner,
   fetchRunnerOrders,
   markCanteenDelivered,

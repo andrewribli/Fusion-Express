@@ -14,6 +14,7 @@ import {
 } from "../src/order-status.ts";
 import {
   computeTillPriceAdjustment,
+  prepaidReceiptVarianceFields,
   refundAmountOnPrepaidCancel,
 } from "../src/orders.ts";
 
@@ -201,6 +202,72 @@ assert(
   refundAmountOnPrepaidCancel({ total: 88 }) === 88,
   "prepaid cancel without airwallexPaidAmount falls back to total",
 );
+
+// Live runner receipt total → prepaid variance (submitTillPrices is unused by UI).
+{
+  const under = prepaidReceiptVarianceFields(
+    {
+      paymentReceived: true,
+      status: "purchased",
+      estimatedSubtotal: 100,
+      subtotal: 100,
+      deliveryFee: 10,
+      tip: 5,
+      priceAdjustmentStatus: "none",
+    },
+    90,
+  );
+  assert(
+    under != null &&
+      under.priceAdjustmentStatus === "refund_pending" &&
+      under.refundAmount === 10,
+    "runner receipt under estimate queues prepaid refund_pending",
+  );
+
+  const over = prepaidReceiptVarianceFields(
+    {
+      paymentReceived: true,
+      status: "accepted",
+      estimatedSubtotal: 100,
+      subtotal: 100,
+      deliveryFee: 10,
+      tip: 5,
+      priceAdjustmentStatus: "none",
+    },
+    112,
+  );
+  assert(
+    over != null && over.priceAdjustmentStatus === "pending_customer",
+    "runner receipt over estimate queues pending_customer top-up",
+  );
+
+  assert(
+    prepaidReceiptVarianceFields(
+      {
+        paymentReceived: false,
+        status: "purchased",
+        subtotal: 100,
+        deliveryFee: 10,
+      },
+      90,
+    ) == null,
+    "legacy unpaid receipt total does not invent prepaid variance",
+  );
+
+  assert(
+    prepaidReceiptVarianceFields(
+      {
+        paymentReceived: true,
+        orderChannel: "canteen",
+        status: "purchased",
+        subtotal: 40,
+        deliveryFee: 5,
+      },
+      40,
+    ) == null,
+    "canteen prepaid skips grocery till variance",
+  );
+}
 
 if (failed) {
   console.error(`smoke-pay-before-delivery: ${failed} failed`);

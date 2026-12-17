@@ -353,6 +353,63 @@ export function orderGrandTotal(
  * - Equal → lock totals, no adjustment
  * Legacy unpaid under: rewrite totals quietly (customer pays receipt later).
  */
+/**
+ * Live runner path enters Fusion receipt total (`finalTotal` / amountPaidByRunner).
+ * Map that onto prepaid till variance fields (or null when N/A).
+ */
+export function prepaidReceiptVarianceFields(
+  order: {
+    paymentReceived?: boolean;
+    orderChannel?: string;
+    status: OrderStatus;
+    estimatedSubtotal?: number;
+    subtotal: number;
+    deliveryFee: number;
+    tip?: number;
+    priceAdjustmentStatus?: PriceAdjustmentStatus;
+  },
+  receiptSubtotal: number,
+): null | {
+  estimatedSubtotal: number;
+  actualSubtotal: number;
+  amountPaidByRunner: number;
+  finalTotal: number;
+  priceDifference: number;
+  priceAdjustmentStatus: PriceAdjustmentStatus;
+  refundAmount: number | undefined;
+  subtotal: number;
+  total: number;
+} {
+  if (!order.paymentReceived) return null;
+  if (order.orderChannel === "canteen") return null;
+  if (order.status === "cancelled") return null;
+  // Don't overwrite a cancel refund or a completed refund.
+  if (
+    order.priceAdjustmentStatus === "refunded" ||
+    (order.priceAdjustmentStatus === "refund_pending" &&
+      order.status === "cancelled")
+  ) {
+    return null;
+  }
+  const estimatedSubtotal = order.estimatedSubtotal ?? order.subtotal;
+  const actualSubtotal = round2(receiptSubtotal);
+  if (!(actualSubtotal > 0)) return null;
+  const adj = computeTillPriceAdjustment({
+    estimatedSubtotal,
+    actualSubtotal,
+    deliveryFee: order.deliveryFee,
+    tip: order.tip ?? 0,
+    paymentReceived: true,
+  });
+  return {
+    estimatedSubtotal,
+    actualSubtotal,
+    amountPaidByRunner: actualSubtotal,
+    finalTotal: actualSubtotal,
+    ...adj,
+  };
+}
+
 export function computeTillPriceAdjustment(opts: {
   estimatedSubtotal: number;
   actualSubtotal: number;
@@ -1025,6 +1082,11 @@ export async function updateOrderStatus(
       | "canteenCollege"
       | "subtotal"
       | "total"
+      | "estimatedSubtotal"
+      | "actualSubtotal"
+      | "priceDifference"
+      | "priceAdjustmentStatus"
+      | "refundAmount"
     >
   >,
 ): Promise<void> {
@@ -1103,6 +1165,21 @@ export async function updateOrderStatus(
       if (extras?.canteenCollege) updates.canteenCollege = extras.canteenCollege;
       if (extras?.subtotal != null) updates.subtotal = extras.subtotal;
       if (extras?.total != null) updates.total = extras.total;
+      if (extras?.estimatedSubtotal != null) {
+        updates.estimatedSubtotal = extras.estimatedSubtotal;
+      }
+      if (extras?.actualSubtotal != null) {
+        updates.actualSubtotal = extras.actualSubtotal;
+      }
+      if (extras?.priceDifference != null) {
+        updates.priceDifference = extras.priceDifference;
+      }
+      if (extras?.priceAdjustmentStatus != null) {
+        updates.priceAdjustmentStatus = extras.priceAdjustmentStatus;
+      }
+      if (extras?.refundAmount != null) {
+        updates.refundAmount = extras.refundAmount;
+      }
       await updateDoc(doc(getDb(), ORDERS_COLLECTION, orderId), orderPatch(updates));
       return;
     } catch (err) {
@@ -1162,6 +1239,21 @@ export async function updateOrderStatus(
     if (extras?.canteenCollege) order.canteenCollege = extras.canteenCollege;
     if (extras?.subtotal != null) order.subtotal = extras.subtotal;
     if (extras?.total != null) order.total = extras.total;
+    if (extras?.estimatedSubtotal != null) {
+      order.estimatedSubtotal = extras.estimatedSubtotal;
+    }
+    if (extras?.actualSubtotal != null) {
+      order.actualSubtotal = extras.actualSubtotal;
+    }
+    if (extras?.priceDifference != null) {
+      order.priceDifference = extras.priceDifference;
+    }
+    if (extras?.priceAdjustmentStatus != null) {
+      order.priceAdjustmentStatus = extras.priceAdjustmentStatus;
+    }
+    if (extras?.refundAmount != null) {
+      order.refundAmount = extras.refundAmount;
+    }
   }
 }
 
@@ -1648,6 +1740,9 @@ export async function saveRunnerDeliveryProgress(
     heavyBagSurcharge?: number;
   },
 ): Promise<void> {
+  const existing = await fetchOrder(orderId);
+  if (!existing) throw new Error("Order not found");
+
   const updates: Record<string, unknown> = {};
   if (progress.receiptUrl) updates.receiptUrl = progress.receiptUrl;
   if (progress.bankStatementUrl) {
@@ -1660,7 +1755,19 @@ export async function saveRunnerDeliveryProgress(
     if (!(progress.finalTotal > 0)) {
       throw new Error("Enter the Fusion receipt total.");
     }
-    updates.finalTotal = round2(progress.finalTotal);
+    const amount = round2(progress.finalTotal);
+    updates.finalTotal = amount;
+    updates.amountPaidByRunner = amount;
+    const variance = prepaidReceiptVarianceFields(existing, amount);
+    if (variance) {
+      updates.estimatedSubtotal = variance.estimatedSubtotal;
+      updates.actualSubtotal = variance.actualSubtotal;
+      updates.priceDifference = variance.priceDifference;
+      updates.priceAdjustmentStatus = variance.priceAdjustmentStatus;
+      updates.refundAmount = variance.refundAmount;
+      updates.subtotal = variance.subtotal;
+      updates.total = variance.total;
+    }
   }
   if (progress.runnerVerified != null) {
     updates.runnerVerified = progress.runnerVerified;
@@ -1698,7 +1805,21 @@ export async function saveRunnerDeliveryProgress(
   if (progress.deliveryPhotoUrl) {
     order.deliveryPhotoUrl = progress.deliveryPhotoUrl;
   }
-  if (progress.finalTotal != null) order.finalTotal = round2(progress.finalTotal);
+  if (progress.finalTotal != null) {
+    const amount = round2(progress.finalTotal);
+    order.finalTotal = amount;
+    order.amountPaidByRunner = amount;
+    const variance = prepaidReceiptVarianceFields(order, amount);
+    if (variance) {
+      order.estimatedSubtotal = variance.estimatedSubtotal;
+      order.actualSubtotal = variance.actualSubtotal;
+      order.priceDifference = variance.priceDifference;
+      order.priceAdjustmentStatus = variance.priceAdjustmentStatus;
+      order.refundAmount = variance.refundAmount;
+      order.subtotal = variance.subtotal;
+      order.total = variance.total;
+    }
+  }
   if (progress.runnerVerified != null) {
     order.runnerVerified = progress.runnerVerified;
   }
@@ -1728,6 +1849,9 @@ export async function markDeliveredWithTotal(
     throw new Error("Confirm you wrote the customer's full name on the receipt.");
   }
   const amount = round2(opts.finalTotal);
+  const existing = await fetchOrder(orderId);
+  if (!existing) throw new Error("Order not found");
+  const variance = prepaidReceiptVarianceFields(existing, amount);
   await updateOrderStatus(orderId, "delivered", {
     finalTotal: amount,
     amountPaidByRunner: amount,
@@ -1735,6 +1859,17 @@ export async function markDeliveredWithTotal(
     receiptUrl: opts.receiptUrl,
     bankStatementUrl: opts.bankStatementUrl,
     runnerVerified: true,
+    ...(variance
+      ? {
+          estimatedSubtotal: variance.estimatedSubtotal,
+          actualSubtotal: variance.actualSubtotal,
+          priceDifference: variance.priceDifference,
+          priceAdjustmentStatus: variance.priceAdjustmentStatus,
+          refundAmount: variance.refundAmount,
+          subtotal: variance.subtotal,
+          total: variance.total,
+        }
+      : {}),
   });
 }
 

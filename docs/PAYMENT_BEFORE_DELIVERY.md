@@ -27,7 +27,8 @@ Do **not** deploy this branch’s `firestore.rules` with raw `firebase deploy`. 
 
 `POST /api/payments/create-intent` always charges the **server** `order.total` for pending checkout (client amount must match or be omitted). Webhook/confirm refuse to mark paid if Airwallex captured less than that total.
 
-**Grocery receipt variance** (till total ≠ estimate; `computeTillPriceAdjustment`):
+**Grocery receipt variance** (till total ≠ estimate; `computeTillPriceAdjustment` / `prepaidReceiptVarianceFields`):
+- Applied when the runner saves the Fusion **receipt total** (`finalTotal`) on the live path (web/mobile runner). Legacy `submitTillPrices` helper remains but is unused by UI.
 - Till **lower** + prepaid → `refund_pending` (admin `/admin/refunds`)
 - Till **higher** + prepaid → customer approves; admin collects top-up on `/admin/refunds` (Track shows a notice until `topUpCollectedAt`). Auto Airwallex top-up is deferred on this branch.
 

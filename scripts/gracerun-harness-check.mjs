@@ -208,14 +208,15 @@ if (branch === "test/payment-before-delivery") {
   if (
     paidQueries >= 2 &&
     /isVisibleOnRunnerBoard/.test(ordersSrc) &&
-    /function computeTillPriceAdjustment/.test(ordersSrc)
+    /function computeTillPriceAdjustment/.test(ordersSrc) &&
+    /function prepaidReceiptVarianceFields/.test(ordersSrc)
   ) {
     ok(
-      `orders.ts board queries status==paid (${paidQueries}x) + board filter + till variance helper`,
+      `orders.ts board queries status==paid (${paidQueries}x) + board filter + till variance helpers`,
     );
   } else {
     fail(
-      "orders.ts missing paid board query, isVisibleOnRunnerBoard, and/or computeTillPriceAdjustment",
+      "orders.ts missing paid board query, isVisibleOnRunnerBoard, and/or till variance helpers",
     );
   }
 
