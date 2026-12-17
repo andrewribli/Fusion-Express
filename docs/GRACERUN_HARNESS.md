@@ -52,7 +52,7 @@ Open Automations from the **Agents Window** to save the schedule — chat alone 
 
 | Item | Status | Action |
 | --- | --- | --- |
-| Pay-before branch tip | capture-stamp integrity; EAS triage hardened; unpublished | Andrew: say **push** to publish remote + CI; do not merge to `main` |
+| Pay-before branch tip | parseOrder paymentReceived === true; unpublished | Andrew: say **push** to publish remote + CI; do not merge to `main` |
 | ASC 1.0.25 (build 164) | EAS submits **canceled**; IPA finished (no prepay — safe for prod pay-after) | Andrew: ask to resubmit if still wanted. Command: `cd apps/mobile && npx eas-cli submit --platform ios --id <164-build-id> --profile production` (ascAppId `6819612841`). Do not auto-submit. |
 | Cloud Automation timer | Not armed from chat | Create hourly Automation in Agents Window (draft above) |
 | GitHub Actions smoke | Workflow `harness-pay-before` on this branch | Runs after **push**, and via **workflow_dispatch** once the file is on origin |

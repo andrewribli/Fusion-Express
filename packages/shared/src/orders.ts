@@ -196,7 +196,8 @@ function parseOrder(id: string, data: Record<string, unknown>): Order {
       data.discountAmount != null ? Number(data.discountAmount) : undefined,
     runnerCollege: data.runnerCollege ? String(data.runnerCollege) : undefined,
     canteenCollege: data.canteenCollege ? String(data.canteenCollege) : undefined,
-    paymentReceived: Boolean(data.paymentReceived),
+    // Strict true only — Boolean("false") would wrongly treat capture as settled.
+    paymentReceived: data.paymentReceived === true,
     paymentMethod: data.paymentMethod as Order["paymentMethod"],
     paymentProvider: data.paymentProvider
       ? String(data.paymentProvider)

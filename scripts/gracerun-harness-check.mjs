@@ -365,6 +365,8 @@ if (branch === "test/payment-before-delivery") {
     /Pay-before: missing field means customer-funded/.test(ordersSrc) &&
     /This order is not paid yet/.test(ordersSrc) &&
     /paymentReceived !== true/.test(ordersSrc) &&
+    /paymentReceived: data\.paymentReceived === true/.test(ordersSrc) &&
+    /Boolean\("false"\) would wrongly treat capture/.test(ordersSrc) &&
     /function assertPrepaidDeliveryAllowed/.test(ordersSrc) &&
     /assertPrepaidDeliveryAllowed\(\{/.test(ordersSrc) &&
     /function adminForceApprovePriceIncrease/.test(ordersSrc) &&

@@ -105,6 +105,7 @@ jobs:
           grep -q needsConfirm apps/mobile/app/track.tsx
           grep -q 'where("status", "==", "paid")' packages/shared/src/orders.ts
           grep -q 'where("paymentReceived", "==", true)' packages/shared/src/orders.ts
+          grep -q 'paymentReceived: data.paymentReceived === true' packages/shared/src/orders.ts
           grep -q isVisibleOnRunnerBoard packages/shared/src/orders.ts
           grep -q '"paymentReceived"' firestore.indexes.json
           grep -q awaiting_checkout_payment apps/web/src/app/api/email/order-placed/route.ts
