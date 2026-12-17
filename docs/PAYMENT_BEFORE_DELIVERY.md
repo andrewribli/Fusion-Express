@@ -6,6 +6,8 @@ This branch restores **pay at checkout** via Airwallex. Production `main` remain
 
 Do **not** merge to `main` or deploy production `www.gracerun.fit` unless Andrew asks.
 
+Do **not** deploy this branch’s `firestore.rules` with raw `firebase deploy`. Use `npm run deploy:firestore-rules` — it refuses on this tip unless `ALLOW_PAY_BEFORE_RULES_DEPLOY=1` after an explicit promote.
+
 ## Flow
 
 1. Customer places an order at web/mobile checkout.

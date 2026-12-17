@@ -231,6 +231,34 @@ if (branch === "test/payment-before-delivery") {
   } else {
     fail("mobile notifications.ts not listening for paid-only orders");
   }
+
+  const guard = readFileSync(
+    join(root, "scripts/guard-firestore-rules-deploy.mjs"),
+    "utf8",
+  );
+  const pkg = readFileSync(join(root, "package.json"), "utf8");
+  if (
+    /ALLOW_PAY_BEFORE_RULES_DEPLOY/.test(guard) &&
+    /deploy:firestore-rules/.test(pkg)
+  ) {
+    ok("firestore rules deploy guard script wired (npm run deploy:firestore-rules)");
+  } else {
+    fail("missing guard-firestore-rules-deploy / deploy:firestore-rules script");
+  }
+
+  // Dry-run: guard must refuse without ALLOW flag (do not invoke firebase).
+  const refuse = spawnSync(process.execPath, [
+    join(root, "scripts/guard-firestore-rules-deploy.mjs"),
+  ], {
+    cwd: root,
+    encoding: "utf8",
+    env: { ...process.env, ALLOW_PAY_BEFORE_RULES_DEPLOY: "" },
+  });
+  if (refuse.status !== 0 && /REFUSED/.test(refuse.stderr || refuse.stdout || "")) {
+    ok("deploy guard refuses pay-before tip without ALLOW flag");
+  } else {
+    fail("deploy guard did not refuse experimental tip (status=" + refuse.status + ")");
+  }
 } else {
   warn("skip pay-before file rails (not on test/payment-before-delivery)");
 }

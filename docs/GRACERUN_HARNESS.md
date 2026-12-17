@@ -8,7 +8,7 @@ Operating notes for the agent that keeps GraceRun shipping without wrecking prod
 | --- | --- |
 | Production payments | `main` / `www.gracerun.fit` = **pay after delivery** until Andrew says otherwise |
 | Pay-before experiment | Branch `test/payment-before-delivery` only — see `PAYMENT_BEFORE_DELIVERY.md` |
-| Firestore rules | Never deploy this branch’s `firestore.rules` to the live project without an explicit promote ask |
+| Firestore rules | Never deploy this branch’s `firestore.rules` to the live project without an explicit promote ask. Use `npm run deploy:firestore-rules` (blocked on this tip unless `ALLOW_PAY_BEFORE_RULES_DEPLOY=1`) |
 | App Store | Never reuse closed version trains; bump before submit |
 | Android | Only build when Andrew asks |
 
