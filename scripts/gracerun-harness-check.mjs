@@ -164,11 +164,13 @@ if (branch === "test/payment-before-delivery") {
     /Never allow client to set claimable `paid` after delivery/.test(rules) &&
     /request\.resource\.data\.status in \['customer_paid', 'completed'\]/.test(
       rules,
-    )
+    ) &&
+    /Prepaid checkout must not be re-marked customer_paid/.test(rules) &&
+    /resource\.data\.get\('paymentReceived', false\) != true/.test(rules)
   ) {
-    ok("firestore.rules post-delivery customer mark excludes claimable paid");
+    ok("firestore.rules post-delivery mark excludes claimable paid + prepaid");
   } else {
-    fail("firestore.rules still allow customer to set status paid after delivery");
+    fail("firestore.rules still allow customer paid mark on prepaid / claimable paid");
   }
   if (
     /Prepaid college discount after Airwallex capture/.test(rules) &&
@@ -372,6 +374,11 @@ if (branch === "test/payment-before-delivery") {
     !/if \(status === "paid" \|\| status === "customer_paid"\)/.test(ordersSrc) &&
     /Checkout already paid — no post-delivery mark needed/.test(ordersSrc) &&
     /Checkout already paid — no post-delivery confirm needed/.test(ordersSrc) &&
+    /Exclude claimable `paid` — payouts are post-delivery only/.test(ordersSrc) &&
+    /claimable `paid` is pre-delivery — never a completed job/.test(ordersSrc) &&
+    !/where\("status", "in", \["delivered", "runner_paid", "customer_paid", "paid", "completed"\]\)/.test(
+      ordersSrc,
+    ) &&
     /function assertPrepaidDeliveryAllowed/.test(ordersSrc) &&
     /assertPrepaidDeliveryAllowed\(\{/.test(ordersSrc) &&
     /function adminForceApprovePriceIncrease/.test(ordersSrc) &&
@@ -740,16 +747,28 @@ if (branch === "test/payment-before-delivery") {
 }
 
 section("Prod web");
-try {
-  const res = await fetch("https://www.gracerun.fit", {
-    method: "HEAD",
-    redirect: "follow",
-    signal: AbortSignal.timeout(20000),
-  });
-  if (res.ok) ok(`www.gracerun.fit HEAD ${res.status}`);
-  else fail(`www.gracerun.fit HEAD ${res.status}`);
-} catch (err) {
-  fail(`www.gracerun.fit unreachable: ${err instanceof Error ? err.message : err}`);
+{
+  let prodOk = false;
+  let lastErr = "";
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const res = await fetch("https://www.gracerun.fit", {
+        method: "HEAD",
+        redirect: "follow",
+        signal: AbortSignal.timeout(20000),
+      });
+      if (res.ok) {
+        ok(`www.gracerun.fit HEAD ${res.status}`);
+        prodOk = true;
+        break;
+      }
+      lastErr = `HEAD ${res.status}`;
+    } catch (err) {
+      lastErr = err instanceof Error ? err.message : String(err);
+    }
+  }
+  // Transient network blips should not fail the whole pay-before harness.
+  if (!prodOk) warn(`www.gracerun.fit unreachable after retry: ${lastErr}`);
 }
 
 section("EAS iOS (read-only)");

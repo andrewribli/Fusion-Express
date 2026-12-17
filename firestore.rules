@@ -380,7 +380,9 @@ service cloud.firestore {
         || changedKeys().hasOnly(['runnerRating', 'updatedAt'])
         || (
           // Never allow client to set claimable `paid` after delivery on this tip.
+          // Prepaid checkout must not be re-marked customer_paid.
           resource.data.status in ['delivered', 'runner_paid']
+          && resource.data.get('paymentReceived', false) != true
           && changedKeys().hasOnly([
             'status', 'customerPaidAt', 'paymentReceived', 'updatedAt'
           ])
@@ -747,7 +749,9 @@ service cloud.firestore {
         )
         || changedKeys().hasOnly(['runnerRating', 'updatedAt'])
         || (
+          // Prepaid checkout must not be re-marked customer_paid (orders_test).
           resource.data.status in ['delivered', 'runner_paid']
+          && resource.data.get('paymentReceived', false) != true
           && changedKeys().hasOnly([
             'status', 'customerPaidAt', 'paymentReceived', 'updatedAt'
           ])

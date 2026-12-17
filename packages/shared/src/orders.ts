@@ -1126,7 +1126,13 @@ export async function fetchDeliveredOrdersByRunner(
         query(
           collection(getDb(), ORDERS_COLLECTION),
           where("runnerUid", "==", runnerUid),
-          where("status", "in", ["delivered", "runner_paid", "customer_paid", "paid", "completed"]),
+          // Pay-before: claimable `paid` is pre-delivery — never a completed job.
+          where("status", "in", [
+            "delivered",
+            "runner_paid",
+            "customer_paid",
+            "completed",
+          ]),
           limit(ORDER_PAGE_SIZE),
         ),
       );
@@ -2653,11 +2659,11 @@ export async function fetchAdminReviewOrders(): Promise<Order[]> {
     const snap = await getDocs(
       query(
         collection(getDb(), ORDERS_COLLECTION),
+        // Exclude claimable `paid` — payouts are post-delivery only.
         where("status", "in", [
           "delivered",
           "runner_paid",
           "customer_paid",
-          "paid",
           "completed",
         ]),
         limit(ORDER_PAGE_SIZE),
