@@ -15,6 +15,7 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import * as WebBrowser from "expo-web-browser";
 import { doc, getDoc } from "firebase/firestore";
 import {
+  approvePriceIncrease,
   cancelOrder,
   canCustomerCancelOrder,
   customerAmountDue,
@@ -150,6 +151,7 @@ export default function TrackScreen() {
   const [payMode, setPayMode] = useState<"choose" | "fps">("choose");
   const [cancelling, setCancelling] = useState(false);
   const [cancelError, setCancelError] = useState("");
+  const [priceActing, setPriceActing] = useState(false);
   const [zoom, setZoom] = useState<{ uri: string; label: string } | null>(null);
   const [runnerLabel, setRunnerLabel] = useState<string | null>(null);
   const [runnerStudentId, setRunnerStudentId] = useState<string | null>(null);
@@ -547,7 +549,78 @@ export default function TrackScreen() {
               </Card>
             ) : null}
 
-            {canCustomerCancelOrder(order) ? (
+            {order.priceAdjustmentStatus === "approved" &&
+            order.paymentReceived &&
+            (order.priceDifference ?? 0) > 0 ? (
+              <Card className="mt-3 border-amber-200 bg-amber-50">
+                <Text className="text-sm font-bold text-amber-950">
+                  Top-up pending
+                </Text>
+                <Text className="mt-1 text-sm text-amber-900">
+                  You approved a higher till total (+${order.priceDifference}).
+                  Checkout already paid the estimate — GraceRun will collect the
+                  top-up separately.
+                </Text>
+              </Card>
+            ) : null}
+
+            {order.priceAdjustmentStatus === "pending_customer" && user ? (
+              <Card className="mt-3 border-amber-200 bg-amber-50">
+                <Text className="text-sm font-bold text-amber-950">
+                  Till total is higher
+                </Text>
+                <Text className="mt-1 text-sm text-amber-900">
+                  {order.paymentReceived
+                    ? `New total $${
+                        order.actualSubtotal != null
+                          ? order.actualSubtotal +
+                            order.deliveryFee +
+                            (order.tip ?? 0)
+                          : order.total
+                      }. You already paid the estimate — approve to continue (top-up $${order.priceDifference ?? 0}), or cancel for a full refund.`
+                    : `New total $${
+                        order.actualSubtotal != null
+                          ? order.actualSubtotal +
+                            order.deliveryFee +
+                            (order.tip ?? 0)
+                          : order.total
+                      }. Approve to continue, or cancel.`}
+                </Text>
+                <PrimaryButton
+                  label={priceActing ? "Saving…" : "Approve new total"}
+                  busy={priceActing}
+                  disabled={priceActing || cancelling}
+                  className="mt-3"
+                  onPress={() => {
+                    void (async () => {
+                      setPriceActing(true);
+                      setCancelError("");
+                      try {
+                        await approvePriceIncrease(order.id, user.uid);
+                        await load();
+                      } catch (err) {
+                        setCancelError(
+                          err instanceof Error
+                            ? err.message
+                            : "Could not approve price.",
+                        );
+                      } finally {
+                        setPriceActing(false);
+                      }
+                    })();
+                  }}
+                />
+                <OutlineDangerButton
+                  label={cancelling ? "Cancelling…" : "Cancel order"}
+                  disabled={cancelling || priceActing}
+                  className="mt-2"
+                  onPress={confirmCancel}
+                />
+              </Card>
+            ) : null}
+
+            {canCustomerCancelOrder(order) &&
+            order.priceAdjustmentStatus !== "pending_customer" ? (
               <View className="mt-3">
                 <OutlineDangerButton
                   label={cancelling ? "Cancelling…" : "Cancel Order"}
