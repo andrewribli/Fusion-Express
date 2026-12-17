@@ -346,6 +346,68 @@ export function orderGrandTotal(
   return round2(subtotal + deliveryFee + tip);
 }
 
+/**
+ * Pay-before till variance (grocery): compare estimated vs actual subtotal.
+ * - Under + prepaid → refund_pending for admin
+ * - Over → pending_customer approval (then admin top-up)
+ * - Equal → lock totals, no adjustment
+ * Legacy unpaid under: rewrite totals quietly (customer pays receipt later).
+ */
+export function computeTillPriceAdjustment(opts: {
+  estimatedSubtotal: number;
+  actualSubtotal: number;
+  deliveryFee: number;
+  tip?: number;
+  paymentReceived: boolean;
+}): {
+  priceDifference: number;
+  priceAdjustmentStatus: PriceAdjustmentStatus;
+  refundAmount: number | undefined;
+  subtotal: number;
+  total: number;
+} {
+  const tip = opts.tip ?? 0;
+  const priceDifference = round2(opts.actualSubtotal - opts.estimatedSubtotal);
+  if (priceDifference < 0) {
+    const subtotal = opts.actualSubtotal;
+    const total = orderGrandTotal(subtotal, opts.deliveryFee, tip);
+    if (opts.paymentReceived) {
+      return {
+        priceDifference,
+        priceAdjustmentStatus: "refund_pending",
+        refundAmount: round2(-priceDifference),
+        subtotal,
+        total,
+      };
+    }
+    return {
+      priceDifference,
+      priceAdjustmentStatus: "none",
+      refundAmount: undefined,
+      subtotal,
+      total,
+    };
+  }
+  if (priceDifference > 0) {
+    return {
+      priceDifference,
+      priceAdjustmentStatus: "pending_customer",
+      refundAmount: undefined,
+      subtotal: opts.estimatedSubtotal,
+      total: orderGrandTotal(opts.estimatedSubtotal, opts.deliveryFee, tip),
+    };
+  }
+  const subtotal = opts.actualSubtotal;
+  const total = orderGrandTotal(subtotal, opts.deliveryFee, tip);
+  return {
+    priceDifference: 0,
+    priceAdjustmentStatus: "none",
+    refundAmount: undefined,
+    subtotal,
+    total,
+  };
+}
+
 function serializeOrderItemForFirestore(item: OrderItem): Record<string, unknown> {
   return omitUndefined({
     itemId: item.itemId,
@@ -1276,32 +1338,23 @@ export async function submitTillPrices(
 
   const estimatedSubtotal = order.estimatedSubtotal ?? order.subtotal;
   const actualSubtotal = orderActualSubtotal(items);
-  const priceDifference = round2(actualSubtotal - estimatedSubtotal);
   const tip = order.tip ?? 0;
   const now = new Date();
-
-  let priceAdjustmentStatus: PriceAdjustmentStatus = "none";
-  let refundAmount: number | undefined;
-  let subtotal = order.subtotal;
-  let total = order.total;
-  let status = order.status;
-
-  if (priceDifference < 0) {
-    subtotal = actualSubtotal;
-    total = orderGrandTotal(actualSubtotal, order.deliveryFee, tip);
-    if (order.paymentReceived) {
-      priceAdjustmentStatus = "refund_pending";
-      refundAmount = round2(-priceDifference);
-    } else {
-      priceAdjustmentStatus = "none";
-      refundAmount = undefined;
-    }
-  } else if (priceDifference > 0) {
-    priceAdjustmentStatus = "pending_customer";
-  } else {
-    subtotal = actualSubtotal;
-    total = orderGrandTotal(actualSubtotal, order.deliveryFee, tip);
-  }
+  const adj = computeTillPriceAdjustment({
+    estimatedSubtotal,
+    actualSubtotal,
+    deliveryFee: order.deliveryFee,
+    tip,
+    paymentReceived: Boolean(order.paymentReceived),
+  });
+  const {
+    priceDifference,
+    priceAdjustmentStatus,
+    refundAmount,
+    subtotal,
+    total,
+  } = adj;
+  const status = order.status;
 
   const firestoreUpdates: Record<string, unknown> = {
     items,

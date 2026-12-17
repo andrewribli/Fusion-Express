@@ -12,6 +12,7 @@ import {
   isVisibleOnRunnerBoard,
   needsCheckoutPayment,
 } from "../src/order-status.ts";
+import { computeTillPriceAdjustment } from "../src/orders.ts";
 
 let failed = 0;
 function assert(cond, msg) {
@@ -124,6 +125,66 @@ assert(
     !countsTowardCustomerOrderPlacementCap("delivered"),
   "placement cap covers unpaid checkout + paid in-flight, not delivered",
 );
+
+// Prepaid grocery till variance (estimate → actual).
+{
+  const under = computeTillPriceAdjustment({
+    estimatedSubtotal: 100,
+    actualSubtotal: 90,
+    deliveryFee: 10,
+    tip: 5,
+    paymentReceived: true,
+  });
+  assert(
+    under.priceAdjustmentStatus === "refund_pending" &&
+      under.refundAmount === 10 &&
+      under.total === 105,
+    "prepaid till under → refund_pending for $10, new total 105",
+  );
+
+  const over = computeTillPriceAdjustment({
+    estimatedSubtotal: 100,
+    actualSubtotal: 112,
+    deliveryFee: 10,
+    tip: 5,
+    paymentReceived: true,
+  });
+  assert(
+    over.priceAdjustmentStatus === "pending_customer" &&
+      over.priceDifference === 12 &&
+      over.refundAmount == null &&
+      over.total === 115,
+    "prepaid till over → pending_customer, keep estimate total until approve",
+  );
+
+  const legacyUnder = computeTillPriceAdjustment({
+    estimatedSubtotal: 100,
+    actualSubtotal: 90,
+    deliveryFee: 10,
+    tip: 0,
+    paymentReceived: false,
+  });
+  assert(
+    legacyUnder.priceAdjustmentStatus === "none" &&
+      legacyUnder.refundAmount == null &&
+      legacyUnder.total === 100,
+    "legacy unpaid till under rewrites totals without refund_pending",
+  );
+
+  const equal = computeTillPriceAdjustment({
+    estimatedSubtotal: 50,
+    actualSubtotal: 50,
+    deliveryFee: 8,
+    tip: 2,
+    paymentReceived: true,
+  });
+  assert(
+    equal.priceAdjustmentStatus === "none" &&
+      equal.priceDifference === 0 &&
+      equal.total === 60,
+    "till match locks totals with no adjustment",
+  );
+}
 
 if (failed) {
   console.error(`smoke-pay-before-delivery: ${failed} failed`);

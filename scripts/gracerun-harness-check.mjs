@@ -189,13 +189,17 @@ if (branch === "test/payment-before-delivery") {
   const paidQueries = (
     ordersSrc.match(/where\("status",\s*"==",\s*"paid"\)/g) || []
   ).length;
-  if (paidQueries >= 2 && /isVisibleOnRunnerBoard/.test(ordersSrc)) {
+  if (
+    paidQueries >= 2 &&
+    /isVisibleOnRunnerBoard/.test(ordersSrc) &&
+    /function computeTillPriceAdjustment/.test(ordersSrc)
+  ) {
     ok(
-      `orders.ts board queries status==paid (${paidQueries}x) + isVisibleOnRunnerBoard`,
+      `orders.ts board queries status==paid (${paidQueries}x) + board filter + till variance helper`,
     );
   } else {
     fail(
-      "orders.ts missing paid board query and/or isVisibleOnRunnerBoard filter",
+      "orders.ts missing paid board query, isVisibleOnRunnerBoard, and/or computeTillPriceAdjustment",
     );
   }
 
