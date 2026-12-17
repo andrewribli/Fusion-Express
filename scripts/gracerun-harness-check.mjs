@@ -190,6 +190,15 @@ if (branch === "test/payment-before-delivery") {
     fail("firestore.rules missing prepaid deliver gate for pending_customer");
   }
   if (
+    /function runnerMayAdvanceStatus/.test(rules) &&
+    /runnerMayAdvanceStatus\(\)/.test(rules) &&
+    /Blocks jumping to/.test(rules)
+  ) {
+    ok("firestore.rules lock runner status to accepted→purchased→delivered");
+  } else {
+    fail("firestore.rules missing runnerMayAdvanceStatus progression lock");
+  }
+  if (
     /'heavyBagSurcharge', 'topUpCollectedAt', 'topUpCollectedAmount'/.test(
       rules,
     ) &&

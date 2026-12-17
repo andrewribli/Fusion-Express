@@ -98,6 +98,27 @@ service cloud.firestore {
       return request.resource.data.diff(resource.data).affectedKeys();
     }
 
+    /**
+     * Assigned runners may only advance accepted → purchased → delivered
+     * (or rewrite fields without changing status). Blocks jumping to
+     * runner_paid / completed / cancelled / claimable paid.
+     */
+    function runnerMayAdvanceStatus() {
+      return !changedKeys().has('status')
+        || (
+          resource.data.status in ['accepted', 'assigned', 'runner_assigned']
+          && request.resource.data.status in ['accepted', 'purchased']
+        )
+        || (
+          resource.data.status == 'purchased'
+          && request.resource.data.status in ['purchased', 'delivered']
+        )
+        || (
+          resource.data.status == 'delivered'
+          && request.resource.data.status == 'delivered'
+        );
+    }
+
     // ---------------------------------------------------------------- catalog
 
     // The store catalog is public so browse pages render without waiting on
@@ -420,7 +441,7 @@ service cloud.firestore {
           'discountApplied', 'discountAmount', 'runnerCollege', 'canteenCollege',
           'heavyBagSurcharge', 'topUpCollectedAt', 'topUpCollectedAmount'
         ])
-        && !(request.resource.data.status in ['pending', 'paid'])
+        && runnerMayAdvanceStatus()
         && (
           !changedKeys().has('topUpCollectedAt')
           || !request.resource.data.keys().has('topUpCollectedAt')
@@ -773,7 +794,7 @@ service cloud.firestore {
           'discountApplied', 'discountAmount', 'runnerCollege', 'canteenCollege',
           'heavyBagSurcharge', 'topUpCollectedAt', 'topUpCollectedAmount'
         ])
-        && !(request.resource.data.status in ['pending', 'paid'])
+        && runnerMayAdvanceStatus()
         && (
           !changedKeys().has('topUpCollectedAt')
           || !request.resource.data.keys().has('topUpCollectedAt')

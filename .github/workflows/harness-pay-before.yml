@@ -81,6 +81,8 @@ jobs:
           grep -q topUpCollectedAmount firestore.rules
           grep -q "refundedAt" firestore.rules
           grep -q "'heavyBagSurcharge', 'topUpCollectedAt', 'topUpCollectedAmount'" firestore.rules
+          grep -q runnerMayAdvanceStatus firestore.rules
+          grep -q 'Blocks jumping to' firestore.rules
           grep -q adminForceApprovePriceIncrease apps/web/src/app/admin/refunds/page.tsx
           grep -q "below order total" apps/web/src/lib/airwallex-order-paid.ts
           grep -q "Checkout amount mismatch" apps/web/src/app/api/payments/create-intent/route.ts
