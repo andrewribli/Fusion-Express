@@ -80,19 +80,55 @@ export function isActiveCustomerOrderStatus(status: OrderStatus): boolean {
   );
 }
 
+/** Unpaid checkout holds that never cleared Airwallex — drop from placement cap. */
+export const UNPAID_CHECKOUT_ABANDON_MS = 2 * 60 * 60 * 1000;
+
+export function isAbandonedUnpaidCheckout(
+  order: {
+    status: OrderStatus;
+    paymentReceived?: boolean;
+    createdAt?: Date;
+  },
+  now = Date.now(),
+): boolean {
+  if (order.status !== "pending") return false;
+  if (order.paymentReceived === true) return false;
+  const created = order.createdAt?.getTime();
+  if (created == null || Number.isNaN(created)) return false;
+  return now - created >= UNPAID_CHECKOUT_ABANDON_MS;
+}
+
 /**
  * In-flight delivery + unpaid checkout. Payment-due delivered tickets must not
- * permanently block new grocery orders.
+ * permanently block new grocery orders. Stale unpaid checkouts (no Airwallex
+ * after UNPAID_CHECKOUT_ABANDON_MS) also drop out of the cap.
  */
 export function countsTowardCustomerOrderPlacementCap(
   status: OrderStatus,
+  order?: {
+    paymentReceived?: boolean;
+    createdAt?: Date;
+  },
+  now = Date.now(),
 ): boolean {
-  return (
-    status === "pending" ||
-    status === "paid" ||
-    status === "accepted" ||
-    status === "purchased"
-  );
+  if (
+    status !== "pending" &&
+    status !== "paid" &&
+    status !== "accepted" &&
+    status !== "purchased"
+  ) {
+    return false;
+  }
+  if (
+    order &&
+    isAbandonedUnpaidCheckout(
+      { status, paymentReceived: order.paymentReceived, createdAt: order.createdAt },
+      now,
+    )
+  ) {
+    return false;
+  }
+  return true;
 }
 
 export const MAX_ACTIVE_CUSTOMER_ORDERS = 2;

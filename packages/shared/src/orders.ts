@@ -19,6 +19,7 @@ import {
   CUSTOMER_PAY_WINDOW_MS,
   customerDeadlineOf,
   countsTowardCustomerOrderPlacementCap,
+  isAbandonedUnpaidCheckout,
   isActiveCustomerOrderStatus,
   canCustomerCancelOrder,
   isClaimableOrderStatus,
@@ -524,10 +525,11 @@ export async function createOrder(
     customerEmail: order.customerEmail,
   });
   if (order.customerId) {
-    // Placement cap: in-flight delivery only (pending|accepted|purchased).
-    // Delivered / runner_paid still need payment UI but must not lock out
-    // new grocery orders when paymentReceived stays false.
+    // Placement cap: in-flight delivery only (pending|paid|accepted|purchased).
+    // Clear stale unpaid checkouts first so abandoned Airwallex attempts do not
+    // permanently burn the 2-order cap. Delivered tickets never count.
     try {
+      await cancelAbandonedUnpaidCheckouts(order.customerId);
       const inFlight = await fetchInFlightCustomerOrders(order.customerId);
       if (inFlight.length >= MAX_ACTIVE_CUSTOMER_ORDERS) {
         throw new Error(ACTIVE_ORDER_LIMIT_MESSAGE);
@@ -832,9 +834,34 @@ export async function fetchInFlightCustomerOrders(
   customerId: string,
 ): Promise<Order[]> {
   const orders = await fetchOrdersByCustomer(customerId);
+  const now = Date.now();
   return orders.filter((order) =>
-    countsTowardCustomerOrderPlacementCap(order.status),
+    countsTowardCustomerOrderPlacementCap(order.status, order, now),
   );
+}
+
+/**
+ * Auto-cancel stale unpaid checkouts so Track/banners clear and the placement
+ * cap is not permanently burned by abandoned Airwallex attempts.
+ */
+export async function cancelAbandonedUnpaidCheckouts(
+  customerId: string,
+  now = Date.now(),
+): Promise<string[]> {
+  const orders = await fetchOrdersByCustomer(customerId);
+  const abandoned = orders.filter((order) =>
+    isAbandonedUnpaidCheckout(order, now),
+  );
+  const cancelled: string[] = [];
+  for (const order of abandoned) {
+    try {
+      await cancelOrder(order.id, customerId);
+      cancelled.push(order.id);
+    } catch (err) {
+      console.warn("cancelAbandonedUnpaidCheckouts failed", order.id, err);
+    }
+  }
+  return cancelled;
 }
 
 /** Live list of the signed-in runner's in-progress jobs. */

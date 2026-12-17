@@ -143,6 +143,16 @@ if (branch === "test/payment-before-delivery") {
     fail("firestore.rules missing paid-only claim/list gates on test branch");
   }
   if (
+    /Never allow client to set claimable `paid` after delivery/.test(rules) &&
+    /request\.resource\.data\.status in \['customer_paid', 'completed'\]/.test(
+      rules,
+    )
+  ) {
+    ok("firestore.rules post-delivery customer mark excludes claimable paid");
+  } else {
+    fail("firestore.rules still allow customer to set status paid after delivery");
+  }
+  if (
     /priceAdjustmentStatus == 'pending_customer'/.test(rules) &&
     /request\.resource\.data\.priceAdjustmentStatus == 'approved'/.test(rules)
   ) {

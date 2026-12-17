@@ -348,11 +348,12 @@ service cloud.firestore {
         )
         || changedKeys().hasOnly(['runnerRating', 'updatedAt'])
         || (
+          // Never allow client to set claimable `paid` after delivery on this tip.
           resource.data.status in ['delivered', 'runner_paid']
           && changedKeys().hasOnly([
             'status', 'customerPaidAt', 'paymentReceived', 'updatedAt'
           ])
-          && request.resource.data.status in ['customer_paid', 'paid', 'completed']
+          && request.resource.data.status in ['customer_paid', 'completed']
           && request.resource.data.paymentReceived == true
         )
       );

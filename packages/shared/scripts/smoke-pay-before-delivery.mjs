@@ -7,12 +7,14 @@
 import {
   canCustomerCancelOrder,
   countsTowardCustomerOrderPlacementCap,
+  isAbandonedUnpaidCheckout,
   isClaimableOrderStatus,
   isCustomerPaymentOpen,
   isVisibleOnRunnerBoard,
   needsCheckoutPayment,
   runnerEarningsForOrder,
   runnerReimburseTotal,
+  UNPAID_CHECKOUT_ABANDON_MS,
 } from "../src/order-status.ts";
 import {
   buildCreateOrderFirestorePayload,
@@ -139,6 +141,41 @@ assert(
     !countsTowardCustomerOrderPlacementCap("delivered"),
   "placement cap covers unpaid checkout + paid in-flight, not delivered",
 );
+
+// Stale unpaid checkout (no Airwallex) drops out of the placement cap.
+{
+  const staleCreated = new Date(Date.now() - UNPAID_CHECKOUT_ABANDON_MS - 60_000);
+  assert(
+    isAbandonedUnpaidCheckout({
+      status: "pending",
+      paymentReceived: false,
+      createdAt: staleCreated,
+    }),
+    "unpaid checkout older than abandon window is abandoned",
+  );
+  assert(
+    !countsTowardCustomerOrderPlacementCap(
+      "pending",
+      { paymentReceived: false, createdAt: staleCreated },
+    ),
+    "abandoned unpaid checkout does not burn placement cap",
+  );
+  assert(
+    countsTowardCustomerOrderPlacementCap(
+      "pending",
+      { paymentReceived: false, createdAt: new Date() },
+    ),
+    "fresh unpaid checkout still counts toward placement cap",
+  );
+  assert(
+    !isAbandonedUnpaidCheckout({
+      status: "pending",
+      paymentReceived: true,
+      createdAt: staleCreated,
+    }),
+    "paid pending is never treated as abandoned unpaid checkout",
+  );
+}
 
 // Prepaid grocery till variance (estimate → actual).
 {
