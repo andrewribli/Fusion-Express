@@ -66,15 +66,25 @@ export default function SubmitPaymentPage({
   const mine = Boolean(
     user && order && getUserAccountId(user) === order.customerId,
   );
+  // Pay-before: checkout already cleared — do not accept post-delivery proofs.
+  const prepaid = order?.paymentReceived === true;
   const payable =
     order &&
+    !prepaid &&
     (order.status === "delivered" || order.status === "runner_paid");
   const pending = existing?.status === "pending";
-  const confirmed = existing?.status === "confirmed" || order?.status === "customer_paid";
+  const confirmed =
+    existing?.status === "confirmed" ||
+    order?.status === "customer_paid" ||
+    prepaid;
 
   async function submit() {
     if (!user?.uid || !order || !file) {
       setError("Upload a screenshot of your PayMe or FPS transfer.");
+      return;
+    }
+    if (order.paymentReceived === true) {
+      setError("Checkout already paid — no post-delivery proof needed.");
       return;
     }
     setSaving(true);
@@ -119,7 +129,9 @@ export default function SubmitPaymentPage({
                 <div>
                   <h1 className="text-lg font-bold text-gray-900">Payment received</h1>
                   <p className="mt-2 text-sm text-gray-600">
-                    GraceRun has confirmed payment for this order. Thank you.
+                    {prepaid
+                      ? "This order was paid at checkout. No further payment proof is needed."
+                      : "GraceRun has confirmed payment for this order. Thank you."}
                   </p>
                   <Link
                     href={`/track?orderId=${order.id}`}

@@ -656,6 +656,33 @@ if (branch === "test/payment-before-delivery") {
     fail("status email missing prepaid skip or paid+paymentReceived runner gate");
   }
 
+  const payPage = readFileSync(
+    join(root, "apps/web/src/app/pay/[orderId]/page.tsx"),
+    "utf8",
+  );
+  if (
+    /Pay-before: checkout already cleared/.test(payPage) &&
+    /!prepaid/.test(payPage) &&
+    /Checkout already paid — no post-delivery proof needed/.test(payPage)
+  ) {
+    ok("web /pay page refuses prepaid post-delivery proof upload");
+  } else {
+    fail("web /pay page missing prepaid post-delivery proof gate");
+  }
+
+  const fpsPay = readFileSync(
+    join(root, "apps/mobile/src/fps-payment.ts"),
+    "utf8",
+  );
+  if (
+    /paymentReceived === true/.test(fpsPay) &&
+    /no post-delivery FPS proof needed/.test(fpsPay)
+  ) {
+    ok("mobile FPS submit refuses prepaid post-delivery proof");
+  } else {
+    fail("mobile FPS submit missing prepaid post-delivery proof gate");
+  }
+
   const placeOrder = readFileSync(
     join(root, "apps/web/src/lib/use-place-order.ts"),
     "utf8",

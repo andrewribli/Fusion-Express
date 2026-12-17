@@ -2,6 +2,7 @@ import {
   addDoc,
   collection,
   doc,
+  getDoc,
   Timestamp,
   updateDoc,
 } from "firebase/firestore";
@@ -23,6 +24,13 @@ export async function submitFpsScreenshot(opts: {
 }): Promise<string> {
   if (!isFirebaseConfigured()) {
     throw new Error("Firebase is not configured on this build.");
+  }
+  // Pay-before: refuse FPS proof when checkout already captured.
+  const orderSnap = await getDoc(
+    doc(getDb(), collectionName("orders"), opts.orderId),
+  );
+  if (orderSnap.exists() && orderSnap.data()?.paymentReceived === true) {
+    throw new Error("Checkout already paid — no post-delivery FPS proof needed.");
   }
   const storageRef = ref(
     getFirebaseStorage(),

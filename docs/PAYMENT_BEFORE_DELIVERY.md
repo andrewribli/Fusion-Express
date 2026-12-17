@@ -94,6 +94,8 @@ Mobile: point `webAssetOrigin()` at a staging/local web API that has Airwallex +
 - `packages/shared/src/order-status.ts` — claimable = `paid`; tracking steps; `needsCheckoutPayment`
 - `packages/shared/src/orders.ts` — runner board queries `status == paid` **and** `paymentReceived == true`; parseOrder uses `=== true`; `updateOrderStatus` never stamps capture on claimable `paid`; post-delivery mark/confirm refuse when already prepaid; payout/delivered queries exclude claimable `paid`
 - `firestore.rules` — runner list/get/claim require `paid` + `paymentReceived`; customer post-delivery mark/FPS refuse when already prepaid
+- `apps/web/src/app/pay/[orderId]/page.tsx` — prepaid orders cannot submit post-delivery PayMe/FPS proof
+- `apps/mobile/src/fps-payment.ts` — prepaid orders refuse FPS screenshot upload client-side
 - `apps/web/src/lib/use-place-order.ts` — create → intent → redirect
 - `apps/web/src/app/api/payments/create-intent/route.ts` — pending checkout amount
 - `apps/web/src/lib/airwallex-order-paid.ts` — pending → paid + runner notify
