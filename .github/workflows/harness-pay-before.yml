@@ -105,10 +105,15 @@ jobs:
           grep -q 'Blocks jumping to' firestore.rules
           grep -q adminForceApprovePriceIncrease apps/web/src/app/admin/refunds/page.tsx
           grep -q "below order total" apps/web/src/lib/airwallex-order-paid.ts
+          grep -q airwallexDuplicateIntentId apps/web/src/lib/airwallex-order-paid.ts
           grep -q "Checkout amount mismatch" apps/web/src/app/api/payments/create-intent/route.ts
           grep -q isAbandonedUnpaidCheckout apps/web/src/app/api/payments/create-intent/route.ts
           grep -q "unpaid checkout expired" apps/web/src/app/api/payments/create-intent/route.ts
           grep -q 'needsConfirm: true' apps/web/src/app/api/payments/create-intent/route.ts
+          grep -q retrievePaymentIntent apps/web/src/app/api/payments/create-intent/route.ts
+          grep -q refundQueued apps/web/src/app/api/payments/create-intent/route.ts
+          grep -q prepaidCancelRefundCeiling firestore.rules
+          grep -q canteenRestaurantId firestore.rules
           grep -q needsConfirm apps/web/src/app/track/page.tsx
           grep -q needsConfirm apps/mobile/app/track.tsx
           grep -q 'where("status", "==", "paid")' packages/shared/src/orders.ts

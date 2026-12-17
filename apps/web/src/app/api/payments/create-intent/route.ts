@@ -4,6 +4,7 @@ import {
   hostedCardCheckoutUrl,
   createPaymentIntent,
   getAirwallexEnv,
+  retrievePaymentIntent,
 } from "@/lib/airwallex";
 import {
   customerAmountDue,
@@ -120,6 +121,7 @@ export async function POST(request: NextRequest) {
 
     // Expired unpaid checkout: cancel server-side and refuse a new intent so
     // abandoned holds cannot restart Airwallex after the 2h window.
+    // If a prior intent already SUCCEEDED, queue refund instead of silent cancel.
     if (
       checkoutPay &&
       isAbandonedUnpaidCheckout({
@@ -128,6 +130,43 @@ export async function POST(request: NextRequest) {
         createdAt: createdAtDate(order.createdAt),
       })
     ) {
+      const priorIntentId =
+        typeof order.airwallexPaymentIntentId === "string"
+          ? order.airwallexPaymentIntentId.trim()
+          : "";
+      if (priorIntentId) {
+        try {
+          const prior = await retrievePaymentIntent(priorIntentId);
+          if (
+            String(prior.status).toUpperCase() === "SUCCEEDED" &&
+            Number(prior.amount) > 0
+          ) {
+            const amt = Math.round(Number(prior.amount) * 100) / 100;
+            await patchOrderRest(orderId, {
+              status: "cancelled",
+              paymentReceived: true,
+              awaitingOnlinePayment: false,
+              airwallexPaidAmount: amt,
+              airwallexPaidCurrency: prior.currency,
+              priceAdjustmentStatus: "refund_pending",
+              refundAmount: amt,
+              paymentProvider: "airwallex",
+              updatedAt: new Date(),
+            });
+            return NextResponse.json(
+              {
+                error:
+                  "This checkout expired after payment succeeded. A refund has been queued.",
+                abandoned: true,
+                refundQueued: true,
+              },
+              { status: 409 },
+            );
+          }
+        } catch (err) {
+          console.error("create-intent abandon prior-intent check failed", err);
+        }
+      }
       try {
         await patchOrderRest(orderId, {
           status: "cancelled",
@@ -199,6 +238,66 @@ export async function POST(request: NextRequest) {
     const currency = (body.currency ?? "HKD").toUpperCase();
     const origin = new URL(request.url).origin;
     const returnUrl = `${origin}/checkout/payment-return?orderId=${encodeURIComponent(orderId)}`;
+    const env = airwallexJsEnv(getAirwallexEnv());
+
+    // Reuse an open PaymentIntent when present — avoids a second capture if the
+    // customer taps Resume Pay before the first webhook lands.
+    const existingIntentId =
+      typeof order.airwallexPaymentIntentId === "string"
+        ? order.airwallexPaymentIntentId.trim()
+        : "";
+    if (existingIntentId && checkoutPay) {
+      try {
+        const existing = await retrievePaymentIntent(existingIntentId);
+        const st = String(existing.status).toUpperCase();
+        if (st === "SUCCEEDED") {
+          return NextResponse.json(
+            {
+              error:
+                "Payment capture is still confirming. Open tracking to finish.",
+              needsConfirm: true,
+            },
+            { status: 409 },
+          );
+        }
+        const open =
+          st === "REQUIRES_PAYMENT_METHOD" ||
+          st === "REQUIRES_CUSTOMER_ACTION" ||
+          st === "PENDING" ||
+          st === "REQUIRES_CAPTURE";
+        if (
+          open &&
+          existing.clientSecret &&
+          Math.abs(Number(existing.amount) - amount) <= 0.01
+        ) {
+          await patchOrderRest(orderId, {
+            awaitingOnlinePayment: true,
+            paymentProvider: "airwallex",
+            updatedAt: new Date(),
+          });
+          return NextResponse.json({
+            ok: true,
+            intentId: existing.id,
+            clientSecret: existing.clientSecret,
+            amount: existing.amount,
+            currency: existing.currency,
+            status: existing.status,
+            env,
+            orderId,
+            reused: true,
+            checkoutUrl: hostedCardCheckoutUrl({
+              env,
+              intentId: existing.id,
+              clientSecret: existing.clientSecret,
+              currency: existing.currency,
+              successUrl: returnUrl,
+            }),
+          });
+        }
+      } catch (err) {
+        console.error("create-intent reuse existing intent failed", err);
+      }
+    }
 
     const intent = await createPaymentIntent(
       orderId,
@@ -211,7 +310,11 @@ export async function POST(request: NextRequest) {
         phone:
           typeof order.customerPhone === "string" ? order.customerPhone : undefined,
       },
-      { returnUrl },
+      {
+        returnUrl,
+        // Idempotent per order so retries do not mint a second capturable intent.
+        requestId: `gracerun-${orderId}-checkout`,
+      },
     );
 
     await patchOrderRest(orderId, {
@@ -221,7 +324,6 @@ export async function POST(request: NextRequest) {
       updatedAt: new Date(),
     });
 
-    const env = airwallexJsEnv(getAirwallexEnv());
     return NextResponse.json({
       ok: true,
       intentId: intent.id,

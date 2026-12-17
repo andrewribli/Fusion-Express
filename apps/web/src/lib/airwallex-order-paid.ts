@@ -62,8 +62,43 @@ export async function markOrderPaidFromAirwallex(opts: {
   if (!data) throw new Error("Order not found");
 
   const prevStatus = String(data.status ?? "");
+  const now = new Date();
+  const round2 = (n: number) => Math.round(n * 100) / 100;
+
   // Capture stamp is the source of truth — status alone is not enough.
+  // A second succeeded intent must not be ignored: queue it as refund_pending.
   if (data.paymentReceived === true) {
+    const priorIntent = String(data.airwallexPaymentIntentId ?? "");
+    const dupAmount = Number(opts.amount);
+    if (
+      opts.intentId &&
+      priorIntent &&
+      opts.intentId !== priorIntent &&
+      Number.isFinite(dupAmount) &&
+      dupAmount > 0
+    ) {
+      const priorRefund =
+        String(data.priceAdjustmentStatus ?? "") === "refund_pending"
+          ? Number(data.refundAmount ?? 0)
+          : 0;
+      const queued = round2(
+        (Number.isFinite(priorRefund) && priorRefund > 0 ? priorRefund : 0) +
+          dupAmount,
+      );
+      await patchOrderRest(opts.orderId, {
+        priceAdjustmentStatus: "refund_pending",
+        refundAmount: queued,
+        airwallexDuplicateIntentId: opts.intentId,
+        airwallexDuplicatePaidAmount: dupAmount,
+        updatedAt: now,
+      });
+      return {
+        updated: true,
+        notified: false,
+        prevStatus,
+        nextStatus: prevStatus,
+      };
+    }
     return {
       updated: false,
       notified: false,
@@ -80,10 +115,35 @@ export async function markOrderPaidFromAirwallex(opts: {
     };
   }
 
+  // Capture after cancel (abandon race): keep cancelled, stamp capture + refund queue.
   if (prevStatus === "cancelled") {
-    throw new Error(
-      "Refusing to mark paid: order was cancelled. Manual refund/reconcile if Airwallex captured funds.",
-    );
+    const amount = Number(opts.amount);
+    if (!(Number.isFinite(amount) && amount > 0)) {
+      throw new Error(
+        "Refusing to mark paid: order was cancelled and capture amount is missing.",
+      );
+    }
+    await patchOrderRest(opts.orderId, {
+      paymentReceived: true,
+      awaitingOnlinePayment: false,
+      customerPaidAt: now,
+      airwallexPaymentIntentId: opts.intentId,
+      airwallexPaidAmount: amount,
+      airwallexPaidCurrency: opts.currency,
+      priceAdjustmentStatus: "refund_pending",
+      refundAmount: round2(amount),
+      paymentProvider: "airwallex",
+      ...(opts.webhookEventId
+        ? { airwallexWebhookEventId: opts.webhookEventId }
+        : {}),
+      updatedAt: now,
+    });
+    return {
+      updated: true,
+      notified: false,
+      prevStatus,
+      nextStatus: "cancelled",
+    };
   }
 
   // Recovery: claimable status without capture stamp (do not leave orphans).
@@ -120,7 +180,6 @@ export async function markOrderPaidFromAirwallex(opts: {
       ? "paid"
       : "customer_paid";
 
-  const now = new Date();
   await patchOrderRest(opts.orderId, {
     status: nextStatus,
     paymentReceived: true,

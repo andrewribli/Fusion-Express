@@ -110,6 +110,13 @@ service cloud.firestore {
         : (tot is number && tot > 0 ? tot : 0);
     }
 
+    /** Card capture + any admin-collected PayMe/FPS top-up (cancel must cover both). */
+    function prepaidCancelRefundCeiling(orderData) {
+      let topUp = orderData.get('topUpCollectedAmount', 0);
+      let extra = topUp is number && topUp > 0 ? topUp : 0;
+      return prepaidCaptureAmount(orderData) + extra;
+    }
+
     function prepaidRefundWithinCapture(orderData) {
       return request.resource.data.refundAmount is number
         && request.resource.data.refundAmount >= 0
@@ -119,9 +126,10 @@ service cloud.firestore {
     /**
      * Prepaid cancel after a settled partial refund may only queue the
      * remainder (capture − prior refundAmount), not the full capture again.
+     * Ceiling includes collected top-up so cancel does not strand cash.
      */
     function prepaidCancelRefundAmountOk(orderData) {
-      let capture = prepaidCaptureAmount(orderData);
+      let ceiling = prepaidCancelRefundCeiling(orderData);
       let prior = orderData.get('refundAmount', 0);
       let priorSettled = orderData.get('priceAdjustmentStatus', '') == 'refunded'
         || orderData.keys().has('refundedAt');
@@ -129,14 +137,14 @@ service cloud.firestore {
         && request.resource.data.refundAmount >= 0
         && (
           !priorSettled
-            ? request.resource.data.refundAmount <= capture
+            ? request.resource.data.refundAmount <= ceiling
             : (
               // Prior must still be a positive settled payout — if wiped to 0,
               // refuse re-queuing the full capture.
               prior is number
               && prior > 0
               && request.resource.data.refundAmount
-                <= capture - prior + 0.011
+                <= ceiling - prior + 0.011
             )
         );
     }
@@ -190,7 +198,24 @@ service cloud.firestore {
         // Checkout must freeze the grocery quote for till variance.
         && data.keys().has('estimatedSubtotal')
         && data.estimatedSubtotal is number
-        && data.estimatedSubtotal == data.subtotal;
+        && data.estimatedSubtotal == data.subtotal
+        // Canteen channel requires create-time restaurant + college stamps —
+        // blocks Fusion baskets posing as canteen for the 10% discount.
+        && (
+          data.get('orderChannel', '') != 'canteen'
+          || (
+            data.keys().has('canteenRestaurantId')
+            && data.canteenRestaurantId is string
+            && data.canteenRestaurantId.size() > 0
+            && data.keys().has('canteenCollege')
+            && data.canteenCollege is string
+            && data.canteenCollege.size() > 0
+          )
+        )
+        && (
+          data.get('orderChannel', '') == 'canteen'
+          || !data.keys().has('canteenCollege')
+        );
     }
 
     /** Frozen checkout grocery quote — never the runner-rewritten subtotal. */
@@ -802,6 +827,19 @@ service cloud.firestore {
               < resource.data.topUpCollectedAmount
           )
         )
+        // After admin collects a top-up, freeze till/money fields so a later
+        // lower till cannot strand the collected cash (admin adjusts only).
+        && !(
+          resource.data.keys().has('topUpCollectedAmount')
+          && resource.data.topUpCollectedAmount is number
+          && resource.data.topUpCollectedAmount > 0
+          && changedKeys().hasAny([
+            'actualSubtotal', 'priceDifference', 'amountPaidByRunner',
+            'finalTotal', 'subtotal', 'total', 'refundAmount',
+            'priceAdjustmentStatus', 'heavyBagSurcharge',
+            'discountAmount', 'discountApplied', 'estimatedSubtotal'
+          ])
+        )
         && (
           !changedKeys().has('refundAmount')
           || !request.resource.data.keys().has('refundAmount')
@@ -1208,6 +1246,17 @@ service cloud.firestore {
             || request.resource.data.topUpCollectedAmount
               < resource.data.topUpCollectedAmount
           )
+        )
+        && !(
+          resource.data.keys().has('topUpCollectedAmount')
+          && resource.data.topUpCollectedAmount is number
+          && resource.data.topUpCollectedAmount > 0
+          && changedKeys().hasAny([
+            'actualSubtotal', 'priceDifference', 'amountPaidByRunner',
+            'finalTotal', 'subtotal', 'total', 'refundAmount',
+            'priceAdjustmentStatus', 'heavyBagSurcharge',
+            'discountAmount', 'discountApplied', 'estimatedSubtotal'
+          ])
         )
         && (
           !changedKeys().has('refundAmount')

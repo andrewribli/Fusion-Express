@@ -352,6 +352,9 @@ if (branch === "test/payment-before-delivery") {
     /!data\.keys\(\)\.has\('topUpCollectedAmount'\)/.test(rules) &&
     /data\.keys\(\)\.has\('estimatedSubtotal'\)/.test(rules) &&
     /orderChannel', ''\) == 'canteen'/.test(rules) &&
+    /function prepaidCancelRefundCeiling/.test(rules) &&
+    /canteenRestaurantId/.test(rules) &&
+    /freeze till\/money fields/.test(rules) &&
     /request\.resource\.data\.canteenCollege == resource\.data\.canteenCollege/.test(
       rules,
     )
@@ -470,12 +473,18 @@ if (branch === "test/payment-before-delivery") {
     "utf8",
   );
   if (
-    /Airwallex amount .+ is below order total/.test(paidLib) ||
-    /below order total/.test(paidLib)
+    (/Airwallex amount .+ is below order total/.test(paidLib) ||
+      /below order total/.test(paidLib)) &&
+    /airwallexDuplicateIntentId/.test(paidLib) &&
+    /Capture after cancel/.test(paidLib)
   ) {
-    ok("airwallex-order-paid refuses underpay vs order.total");
+    ok(
+      "airwallex-order-paid refuses underpay + queues duplicate/cancelled captures",
+    );
   } else {
-    fail("airwallex-order-paid missing underpay refuse vs order.total");
+    fail(
+      "airwallex-order-paid missing underpay refuse or duplicate/cancelled capture queue",
+    );
   }
 
   const intent = readFileSync(
@@ -488,14 +497,17 @@ if (branch === "test/payment-before-delivery") {
     /isAbandonedUnpaidCheckout/.test(intent) &&
     /unpaid checkout expired/i.test(intent) &&
     /needsConfirm: true/.test(intent) &&
-    /status==paid alone is not alreadyPaid/.test(intent)
+    /status==paid alone is not alreadyPaid/.test(intent) &&
+    /retrievePaymentIntent/.test(intent) &&
+    /gracerun-\$\{orderId\}-checkout/.test(intent) &&
+    /refundQueued/.test(intent)
   ) {
     ok(
-      "create-intent: server total + abandon refuse + paid-without-stamp needsConfirm",
+      "create-intent: server total + abandon refuse + reuse/idempotent intent",
     );
   } else {
     fail(
-      "create-intent missing server-total / abandon / needsConfirm recovery gate",
+      "create-intent missing server-total / abandon / reuse / idempotent gate",
     );
   }
 

@@ -1636,6 +1636,7 @@ export function refundAmountOnPrepaidCancel(order: {
   total?: number;
   priceAdjustmentStatus?: PriceAdjustmentStatus;
   refundAmount?: number;
+  topUpCollectedAmount?: number;
 }): number {
   const captured = Number(order.airwallexPaidAmount);
   const total = Number(order.total);
@@ -1645,14 +1646,17 @@ export function refundAmountOnPrepaidCancel(order: {
       : Number.isFinite(total) && total > 0
         ? round2(total)
         : 0;
-  if (base <= 0) return 0;
+  const topUp = round2(Math.max(0, Number(order.topUpCollectedAmount ?? 0)));
+  if (base <= 0 && topUp <= 0) return 0;
 
-  if (order.priceAdjustmentStatus !== "refunded") return base;
+  if (order.priceAdjustmentStatus !== "refunded") {
+    return round2(base + topUp);
+  }
 
   const prior = round2(Number(order.refundAmount ?? 0));
   // Settled refund with wiped/missing prior — do not re-queue full capture.
-  if (!(prior > 0)) return 0;
-  return round2(Math.max(0, base - prior));
+  if (!(prior > 0)) return round2(topUp);
+  return round2(Math.max(0, base - prior) + topUp);
 }
 
 /**

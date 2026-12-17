@@ -333,6 +333,24 @@ assert(
   }) === 0,
   "prepaid cancel after settled refund with wiped prior queues 0 (not full capture)",
 );
+assert(
+  refundAmountOnPrepaidCancel({
+    airwallexPaidAmount: 115,
+    total: 115,
+    topUpCollectedAmount: 20,
+  }) === 135,
+  "prepaid cancel refunds card capture plus collected top-up",
+);
+assert(
+  refundAmountOnPrepaidCancel({
+    airwallexPaidAmount: 110,
+    total: 100,
+    priceAdjustmentStatus: "refunded",
+    refundAmount: 10,
+    topUpCollectedAmount: 15,
+  }) === 115,
+  "prepaid cancel after settled discount refunds remainder + collected top-up",
+);
 
 // Live runner receipt total → prepaid variance (submitTillPrices is unused by UI).
 {

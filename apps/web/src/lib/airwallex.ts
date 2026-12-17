@@ -236,6 +236,7 @@ export async function retrievePaymentIntent(intentId: string): Promise<{
   status: string;
   amount: number;
   currency: string;
+  clientSecret?: string;
   merchantOrderId?: string;
 }> {
   const data = await airwallexFetch<{
@@ -243,6 +244,7 @@ export async function retrievePaymentIntent(intentId: string): Promise<{
     status: string;
     amount: number;
     currency: string;
+    client_secret?: string;
     merchant_order_id?: string;
   }>(`/api/v1/pa/payment_intents/${encodeURIComponent(intentId)}`, {
     method: "GET",
@@ -252,6 +254,7 @@ export async function retrievePaymentIntent(intentId: string): Promise<{
     status: data.status,
     amount: data.amount,
     currency: data.currency,
+    clientSecret: data.client_secret,
     merchantOrderId: data.merchant_order_id,
   };
 }
