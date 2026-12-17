@@ -96,6 +96,8 @@ jobs:
           grep -q 'where("status", "==", "paid")' packages/shared/src/orders.ts
           grep -q isVisibleOnRunnerBoard packages/shared/src/orders.ts
           grep -q awaiting_checkout_payment apps/web/src/app/api/email/order-placed/route.ts
+          grep -q 'Require capture stamp' apps/web/src/app/api/email/order-placed/route.ts
+          ! grep -q 'order.status === "paid" ||' apps/web/src/app/api/email/order-placed/route.ts
           grep -q 'where("status", "==", "paid")' apps/mobile/src/notifications.ts
           grep -q 'paymentReceived !== true' apps/mobile/src/notifications.ts
           grep -q 'order.status !== "paid" || order.paymentReceived !== true' apps/web/src/lib/expo-push.ts

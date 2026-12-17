@@ -100,4 +100,5 @@ Mobile: point `webAssetOrigin()` at a staging/local web API that has Airwallex +
 - `apps/web/src/lib/expo-push.ts` — `created` push only when `paid` **and** `paymentReceived`
 - `apps/mobile/src/notifications.ts` — runner buzz on `paid` and skips docs without `paymentReceived`
 - `apps/web/src/app/api/runner/pending-count/route.ts` — public queue count requires `paymentReceived`
+- `apps/web/src/app/api/email/order-placed/route.ts` — fan-out requires `paymentReceived` (not `status==paid` alone)
 - `apps/mobile/app/checkout.tsx`, `canteen-checkout.tsx`, `src/checkout-payment.ts`

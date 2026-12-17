@@ -101,7 +101,11 @@ export function getMockOrderById(orderId: string): Order | undefined {
 }
 
 export function getMockPendingOrders(): Order[] {
-  return MOCK_ORDERS.filter((o) => o.status === "paid" && !o.runnerId);
+  // Match live board: claimable paid + paymentReceived (not status alone).
+  return MOCK_ORDERS.filter(
+    (o) =>
+      o.status === "paid" && o.paymentReceived === true && !o.runnerId,
+  );
 }
 
 export function getMockRunnerOrders(

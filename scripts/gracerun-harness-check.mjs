@@ -412,10 +412,14 @@ if (branch === "test/payment-before-delivery") {
     join(root, "apps/web/src/app/api/email/order-placed/route.ts"),
     "utf8",
   );
-  if (/awaiting_checkout_payment/.test(orderPlaced)) {
-    ok("order-placed skips fan-out until checkout payment");
+  if (
+    /awaiting_checkout_payment/.test(orderPlaced) &&
+    /Require capture stamp/.test(orderPlaced) &&
+    !/order\.status === "paid" \|\|/.test(orderPlaced)
+  ) {
+    ok("order-placed skips fan-out until paymentReceived (not status alone)");
   } else {
-    fail("order-placed missing awaiting_checkout_payment skip");
+    fail("order-placed missing paymentReceived-only fan-out gate");
   }
 
   const expoPush = readFileSync(

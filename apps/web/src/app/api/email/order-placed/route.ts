@@ -83,9 +83,9 @@ export async function POST(request: Request) {
 
     // Pay-before-delivery: do not fan-out until Airwallex has cleared.
     // markOrderPaidFromAirwallex owns the paid-path alerts.
+    // Require capture stamp — status==paid alone must not alert runners.
     const paid =
       order.paymentReceived === true ||
-      order.status === "paid" ||
       order.status === "customer_paid" ||
       order.status === "completed";
     if (!paid) {
