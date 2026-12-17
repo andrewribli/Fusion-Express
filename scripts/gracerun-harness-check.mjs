@@ -446,6 +446,19 @@ if (branch === "test/payment-before-delivery") {
     fail("mobile runner buzz missing paid/paymentReceived gates");
   }
 
+  const pendingCount = readFileSync(
+    join(root, "apps/web/src/app/api/runner/pending-count/route.ts"),
+    "utf8",
+  );
+  if (
+    /fieldBool\(fields,\s*"paymentReceived"\)/.test(pendingCount) &&
+    /status==paid alone is not claimable/.test(pendingCount)
+  ) {
+    ok("pending-count API requires paymentReceived");
+  } else {
+    fail("pending-count API missing paymentReceived filter");
+  }
+
   const unpaidBanner = readFileSync(
     join(root, "apps/mobile/src/UnpaidCheckoutBanner.tsx"),
     "utf8",

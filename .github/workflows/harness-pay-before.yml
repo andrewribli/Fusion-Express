@@ -99,6 +99,7 @@ jobs:
           grep -q 'where("status", "==", "paid")' apps/mobile/src/notifications.ts
           grep -q 'paymentReceived !== true' apps/mobile/src/notifications.ts
           grep -q 'order.status !== "paid" || order.paymentReceived !== true' apps/web/src/lib/expo-push.ts
+          grep -q 'fieldBool(fields, "paymentReceived")' apps/web/src/app/api/runner/pending-count/route.ts
           grep -q 'checkout tips pass through 100%' packages/shared/src/order-status.ts
           grep -q 'Number(order.tip' packages/shared/src/order-status.ts
           grep -q 'paymentReceived !== true' apps/web/src/app/api/email/status/route.ts

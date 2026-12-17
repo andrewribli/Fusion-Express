@@ -89,6 +89,8 @@ export async function GET(request: Request) {
       const fields = row.document?.fields;
       if (!fields) continue;
       if (fieldBool(fields, "isTest")) continue;
+      // Pay-before: status==paid alone is not claimable without capture.
+      if (!fieldBool(fields, "paymentReceived")) continue;
       const runnerId = fieldString(fields, "runnerId");
       const runnerUid = fieldString(fields, "runnerUid");
       if (runnerId || runnerUid) continue;
