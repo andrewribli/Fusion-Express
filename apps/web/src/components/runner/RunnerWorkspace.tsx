@@ -925,6 +925,15 @@ export function RunnerWorkspace({ view }: { view: RunnerView }) {
       setDeliverError("A lobby photo is required before you mark delivered.");
       return false;
     }
+    if (
+      order.paymentReceived &&
+      order.priceAdjustmentStatus === "pending_customer"
+    ) {
+      setDeliverError(
+        "Customer must approve the higher till/heavy-bag total in Track before you mark delivered.",
+      );
+      return false;
+    }
 
     setPurchasingId(orderId);
     try {

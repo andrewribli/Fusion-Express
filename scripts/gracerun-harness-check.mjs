@@ -246,16 +246,17 @@ if (branch === "test/payment-before-delivery") {
     /function composePrepaidPriceAdjustment/.test(ordersSrc) &&
     /function describePrepaidRefundPending/.test(ordersSrc) &&
     /function assertPrepaidDeliveryAllowed/.test(ordersSrc) &&
+    /assertPrepaidDeliveryAllowed\(\{/.test(ordersSrc) &&
     /function prepaidHeavyBagAdjustmentFields/.test(ordersSrc) &&
     /function prepaidCollegeDiscountRefundFields/.test(ordersSrc) &&
     /skipCustomerPayDeadline/.test(ordersSrc)
   ) {
     ok(
-      `orders.ts board queries status==paid (${paidQueries}x) + prepaid compose + deliver gate + refund copy + deadline skip`,
+      `orders.ts board queries status==paid (${paidQueries}x) + prepaid compose + deliver gate in updateOrderStatus + refund copy`,
     );
   } else {
     fail(
-      "orders.ts missing paid board query, prepaid compose/deliver gate/refund copy, and/or skipCustomerPayDeadline",
+      "orders.ts missing paid board query, prepaid compose/deliver gate in updateOrderStatus, and/or skipCustomerPayDeadline",
     );
   }
 

@@ -1256,15 +1256,33 @@ export async function updateOrderStatus(
   if (isFirebaseConfigured()) {
     try {
       let skipPayDeadline = Boolean(extras?.skipCustomerPayDeadline);
-      if (status === "delivered" && !skipPayDeadline) {
-        // Auto-detect prepaid so callers cannot accidentally start a pay chase.
+      if (status === "delivered") {
+        // Single read: prepaid deadline skip + pending_customer deliver gate.
         try {
           const snap = await getDoc(doc(getDb(), ORDERS_COLLECTION, orderId));
-          if (snap.exists() && snap.data()?.paymentReceived === true) {
-            skipPayDeadline = true;
+          if (snap.exists()) {
+            const data = snap.data() ?? {};
+            const prepaid = data.paymentReceived === true;
+            if (prepaid) skipPayDeadline = true;
+            assertPrepaidDeliveryAllowed({
+              paymentReceived: prepaid,
+              priceAdjustmentStatus:
+                (extras?.priceAdjustmentStatus as
+                  | PriceAdjustmentStatus
+                  | undefined) ??
+                (data.priceAdjustmentStatus as
+                  | PriceAdjustmentStatus
+                  | undefined),
+            });
           }
-        } catch {
-          // Fall through; prefer setting deadline only when unsure.
+        } catch (err) {
+          if (
+            err instanceof Error &&
+            /approve the higher total/i.test(err.message)
+          ) {
+            throw err;
+          }
+          // Fall through on read errors; prefer setting deadline only when unsure.
         }
       }
       const updates: Record<string, unknown> = {
@@ -1368,6 +1386,13 @@ export async function updateOrderStatus(
 
   const order = getMockOrderById(orderId);
   if (order) {
+    if (status === "delivered") {
+      assertPrepaidDeliveryAllowed({
+        paymentReceived: order.paymentReceived,
+        priceAdjustmentStatus:
+          extras?.priceAdjustmentStatus ?? order.priceAdjustmentStatus,
+      });
+    }
     order.status = status;
     order.updatedAt = now;
     if (status === "accepted") order.acceptedAt = now;
