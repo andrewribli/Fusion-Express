@@ -154,11 +154,11 @@ if (branch === "test/payment-before-delivery") {
   }
   if (
     /Prepaid college discount after Airwallex capture/.test(rules) &&
-    /'priceAdjustmentStatus', 'refundAmount'/.test(rules)
+    /refundAmount == request\.resource\.data\.discountAmount/.test(rules)
   ) {
-    ok("firestore.rules claim allows prepaid college-discount refund fields");
+    ok("firestore.rules claim hardens prepaid college-discount refund fields");
   } else {
-    fail("firestore.rules claim missing priceAdjustmentStatus/refundAmount for discount");
+    fail("firestore.rules claim missing hardened discount refundAmount == discountAmount");
   }
   if (
     /priceAdjustmentStatus == 'pending_customer'/.test(rules) &&

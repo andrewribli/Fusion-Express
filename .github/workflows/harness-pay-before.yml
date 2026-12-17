@@ -54,6 +54,7 @@ jobs:
           grep -q "Never allow client to set claimable \`paid\` after delivery" firestore.rules
           grep -q "status in \['customer_paid', 'completed'\]" firestore.rules
           grep -q "Prepaid college discount after Airwallex capture" firestore.rules
+          grep -q "refundAmount == request.resource.data.discountAmount" firestore.rules
           grep -q "priceAdjustmentStatus == 'pending_customer'" firestore.rules
           grep -q UNPAID_CHECKOUT_ABANDON_MS packages/shared/src/order-status.ts
           grep -q isAbandonedUnpaidCheckout packages/shared/src/order-status.ts

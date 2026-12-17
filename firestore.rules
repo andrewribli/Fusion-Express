@@ -367,6 +367,8 @@ service cloud.firestore {
         && request.resource.data.fpsReceiptUrl.size() < 2000;
 
       // Claiming a paid order only (pay-before-delivery).
+      // Prepaid college discount after Airwallex capture may set refund_pending
+      // only when refundAmount equals the applied discountAmount.
       allow update: if isRunner()
         && resource.data.status == 'paid'
         && resource.data.customerId != uid()
@@ -377,11 +379,22 @@ service cloud.firestore {
           'runnerStudentId', 'runnerAvatarId', 'runnerPhotoURL',
           'discountApplied', 'discountAmount', 'runnerCollege',
           'canteenCollege', 'subtotal', 'total',
-          // Prepaid college discount after Airwallex capture → refund_pending.
           'priceAdjustmentStatus', 'refundAmount'
         ])
         && request.resource.data.status in ['accepted', 'assigned']
-        && request.resource.data.runnerUid == uid();
+        && request.resource.data.runnerUid == uid()
+        && (
+          !changedKeys().hasAny(['priceAdjustmentStatus', 'refundAmount'])
+          || (
+            resource.data.get('paymentReceived', false) == true
+            && request.resource.data.discountApplied == true
+            && request.resource.data.discountAmount is number
+            && request.resource.data.discountAmount > 0
+            && request.resource.data.priceAdjustmentStatus == 'refund_pending'
+            && request.resource.data.refundAmount is number
+            && request.resource.data.refundAmount == request.resource.data.discountAmount
+          )
+        );
 
       // The assigned runner drives the order to delivery.
       allow update: if isOrderRunner(resource.data)
