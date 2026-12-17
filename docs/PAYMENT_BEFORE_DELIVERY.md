@@ -28,7 +28,7 @@ Do **not** deploy this branch’s `firestore.rules` with raw `firebase deploy`. 
 `POST /api/payments/create-intent` always charges the **server** `order.total` for pending checkout (client amount must match or be omitted). Webhook/confirm refuse to mark paid if Airwallex captured less than that total.
 
 **Grocery receipt variance** (till total ≠ estimate; `computeTillPriceAdjustment` / `prepaidReceiptVarianceFields`):
-- Applied when the runner saves the Fusion **receipt total** (`finalTotal`) on the live path (web/mobile runner). Legacy `submitTillPrices` helper remains but is unused by UI.
+- Applied when the runner saves the Fusion **receipt total** (`finalTotal`) on the live path (web/mobile runner). Legacy `submitTillPrices` helper remains unused by UI but now uses the same `composePrepaidPriceAdjustment` netting if called.
 - Till **lower** + prepaid → `refund_pending` (admin `/admin/refunds`)
 - Till **higher** + prepaid → customer approves; admin collects top-up on `/admin/refunds` (Track shows a notice until `topUpCollectedAt`). Auto Airwallex top-up is deferred on this branch. Runner **cannot mark delivered** while `pending_customer` (`assertPrepaidDeliveryAllowed` + `firestore.rules`). Re-saving the same receipt after approve keeps `approved` (does not reopen the gate). Track only offers cancel on till-over while `canCustomerCancelOrder` is still true (pre-purchase); after `purchased` the UI is approve-only so it cannot promise a cancel that rules reject. Admin `/admin/refunds` can **force-approve** stuck `pending_customer` rows (`adminForceApprovePriceIncrease`) to unblock the runner, then still collect the top-up.
 

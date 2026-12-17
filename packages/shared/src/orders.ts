@@ -1823,13 +1823,28 @@ export async function submitTillPrices(
   const actualSubtotal = orderActualSubtotal(items);
   const tip = order.tip ?? 0;
   const now = new Date();
-  const adj = computeTillPriceAdjustment({
-    estimatedSubtotal,
-    actualSubtotal,
-    deliveryFee: order.deliveryFee,
-    tip,
-    paymentReceived: Boolean(order.paymentReceived),
-  });
+  // Same netting as live receipt path — do not use till-only computeTillPriceAdjustment
+  // here or a legacy caller can erase college-discount / heavy-bag rails.
+  const adj = order.paymentReceived
+    ? composePrepaidPriceAdjustment({
+        estimatedSubtotal,
+        actualSubtotal,
+        deliveryFee: order.deliveryFee,
+        tip,
+        heavyBagSurcharge: order.heavyBagSurcharge,
+        discountApplied: order.discountApplied,
+        discountAmount: order.discountAmount,
+        previousStatus: order.priceAdjustmentStatus,
+        previousPriceDifference: order.priceDifference,
+        topUpCollectedAt: order.topUpCollectedAt,
+      })
+    : computeTillPriceAdjustment({
+        estimatedSubtotal,
+        actualSubtotal,
+        deliveryFee: order.deliveryFee,
+        tip,
+        paymentReceived: false,
+      });
   const {
     priceDifference,
     priceAdjustmentStatus,

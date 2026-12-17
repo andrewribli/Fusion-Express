@@ -260,14 +260,18 @@ if (branch === "test/payment-before-delivery") {
     /function fetchOrdersAwaitingCustomerPriceApproval/.test(ordersSrc) &&
     /function prepaidHeavyBagAdjustmentFields/.test(ordersSrc) &&
     /function prepaidCollegeDiscountRefundFields/.test(ordersSrc) &&
-    /skipCustomerPayDeadline/.test(ordersSrc)
+    /skipCustomerPayDeadline/.test(ordersSrc) &&
+    /async function submitTillPrices/.test(ordersSrc) &&
+    /composePrepaidPriceAdjustment\(\{[\s\S]*?heavyBagSurcharge: order\.heavyBagSurcharge/.test(
+      ordersSrc,
+    )
   ) {
     ok(
-      `orders.ts board queries status==paid (${paidQueries}x) + prepaid compose + deliver gate + admin force-approve`,
+      `orders.ts board queries status==paid (${paidQueries}x) + prepaid compose (incl submitTillPrices) + deliver gate + admin force-approve`,
     );
   } else {
     fail(
-      "orders.ts missing paid board query, prepaid compose/deliver gate/admin force-approve, and/or skipCustomerPayDeadline",
+      "orders.ts missing paid board query, prepaid compose/submitTillPrices/deliver gate/admin force-approve, and/or skipCustomerPayDeadline",
     );
   }
 
