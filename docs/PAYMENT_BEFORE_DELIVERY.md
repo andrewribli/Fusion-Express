@@ -97,6 +97,6 @@ Mobile: point `webAssetOrigin()` at a staging/local web API that has Airwallex +
 - `apps/web/src/lib/use-place-order.ts` — create → intent → redirect
 - `apps/web/src/app/api/payments/create-intent/route.ts` — pending checkout amount
 - `apps/web/src/lib/airwallex-order-paid.ts` — pending → paid + runner notify
-- `apps/mobile/src/notifications.ts` — local runner buzz on `paid` (not unpaid pending)
-- `apps/web/src/lib/expo-push.ts` — `created` push only when paid
+- `apps/web/src/lib/expo-push.ts` — `created` push only when `paid` **and** `paymentReceived`
+- `apps/mobile/src/notifications.ts` — runner buzz on `paid` and skips docs without `paymentReceived`
 - `apps/mobile/app/checkout.tsx`, `canteen-checkout.tsx`, `src/checkout-payment.ts`

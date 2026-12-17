@@ -97,6 +97,8 @@ jobs:
           grep -q isVisibleOnRunnerBoard packages/shared/src/orders.ts
           grep -q awaiting_checkout_payment apps/web/src/app/api/email/order-placed/route.ts
           grep -q 'where("status", "==", "paid")' apps/mobile/src/notifications.ts
+          grep -q 'paymentReceived !== true' apps/mobile/src/notifications.ts
+          grep -q 'order.status !== "paid" || order.paymentReceived !== true' apps/web/src/lib/expo-push.ts
           grep -q 'checkout tips pass through 100%' packages/shared/src/order-status.ts
           grep -q 'Number(order.tip' packages/shared/src/order-status.ts
           grep -q 'paymentReceived !== true' apps/web/src/app/api/email/status/route.ts

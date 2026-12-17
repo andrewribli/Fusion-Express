@@ -146,8 +146,11 @@ export function subscribeRunnerOrderAlerts(
           customerName?: string;
           customerId?: string;
           isTest?: boolean;
+          paymentReceived?: boolean;
         };
         if (data.isTest === true) continue;
+        // Defense in depth: status==paid alone is not enough on pay-before.
+        if (data.paymentReceived !== true) continue;
         if (data.customerId && data.customerId === currentUid) continue;
         void Notifications.scheduleNotificationAsync({
           content: {

@@ -423,22 +423,27 @@ if (branch === "test/payment-before-delivery") {
     "utf8",
   );
   if (
-    /order\.status !== "paid"/.test(expoPush) &&
-    /paymentReceived !== true/.test(expoPush)
+    /order\.status !== "paid" \|\| order\.paymentReceived !== true/.test(
+      expoPush,
+    ) &&
+    /Require both claimable status and capture stamp/.test(expoPush)
   ) {
-    ok("expo-push created event gated on paid/paymentReceived");
+    ok("expo-push created event requires paid AND paymentReceived");
   } else {
-    fail("expo-push created event missing paid gate");
+    fail("expo-push created event missing paid AND paymentReceived gate");
   }
 
   const mobilePush = readFileSync(
     join(root, "apps/mobile/src/notifications.ts"),
     "utf8",
   );
-  if (/where\("status",\s*"==",\s*"paid"\)/.test(mobilePush)) {
-    ok("mobile runner buzz listens for paid only");
+  if (
+    /where\("status",\s*"==",\s*"paid"\)/.test(mobilePush) &&
+    /paymentReceived !== true/.test(mobilePush)
+  ) {
+    ok("mobile runner buzz listens for paid + paymentReceived");
   } else {
-    fail("mobile notifications.ts not listening for paid-only orders");
+    fail("mobile runner buzz missing paid/paymentReceived gates");
   }
 
   const unpaidBanner = readFileSync(
