@@ -108,12 +108,18 @@ export function RunnerOrderDetails({
         )}
         <p className="text-xs text-amber-900">
           {isCanteen ? (
-            "Pay this at the canteen counter, then deliver to the lobby."
+            order.paymentReceived
+              ? "Customer already paid at checkout. Pay this at the canteen counter, then deliver to the lobby."
+              : "Pay this at the canteen counter, then deliver to the lobby."
           ) : (
             <>
+              {order.paymentReceived
+                ? "Customer already paid the checkout estimate. "
+                : null}
               Pay this at {store} <span className="font-bold">yourself first</span>.
-              GraceRun reimburses you after delivery. Write the customer&apos;s
-              full name on the receipt.
+              GraceRun reimburses you after delivery
+              {(order.tip ?? 0) > 0 ? " (including tip)" : ""}. Write the
+              customer&apos;s full name on the receipt.
             </>
           )}
         </p>
