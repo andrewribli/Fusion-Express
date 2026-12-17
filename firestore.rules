@@ -3,6 +3,15 @@ rules_version = '2';
 /**
  * GraceRun Firestore rules.
  *
+ * ⚠️  BRANCH WARNING (`test/payment-before-delivery`):
+ * These rules make the runner job board claimable only for status == 'paid'
+ * (pay-before-delivery). Production `main` uses pay-AFTER-delivery and allows
+ * claiming unpaid `pending` orders.
+ *
+ * DO NOT `firebase deploy --only firestore:rules` from this branch onto the
+ * live project unless Andrew explicitly promotes pay-before-delivery. Doing so
+ * would hide all unpaid pending jobs from runners in production.
+ *
  * Default is deny: there is deliberately no `match /{document=**}` catch-all.
  * Every collection the app touches is listed here, so a new collection is
  * locked until someone adds a rule for it on purpose.
