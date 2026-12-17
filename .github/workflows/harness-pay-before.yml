@@ -63,6 +63,8 @@ jobs:
           grep -q composePrepaidPriceAdjustment packages/shared/src/orders.ts
           grep -q assertPrepaidDeliveryAllowed packages/shared/src/orders.ts
           grep -q "cannot mark delivered while a prepaid top-up" firestore.rules
+          grep -q "must mirror pay-before gates" firestore.rules
+          grep -q "match /orders_test/{orderId}" firestore.rules
           grep -q adminForceApprovePriceIncrease packages/shared/src/orders.ts
           grep -q adminForceApprovePriceIncrease apps/web/src/app/admin/refunds/page.tsx
           grep -q "below order total" apps/web/src/lib/airwallex-order-paid.ts

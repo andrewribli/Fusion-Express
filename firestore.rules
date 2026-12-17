@@ -632,8 +632,152 @@ service cloud.firestore {
       allow read, write: if signedIn();
     }
 
+    // Staging (`orders_test`) must mirror pay-before gates — open write would
+    // let runners claim unpaid pending / deliver while pending_customer.
     match /orders_test/{orderId} {
-      allow read, write: if signedIn();
+      allow get: if isOrderCustomer(resource.data)
+        || isOrderRunner(resource.data)
+        || (isRunner() && resource.data.status == 'paid')
+        || isAdmin();
+
+      allow list: if resource.data.customerId == uid()
+        || resource.data.runnerUid == uid()
+        || (isRunner() && resource.data.status == 'paid')
+        || isAdmin();
+
+      allow create: if signedIn()
+        && request.resource.data.customerId == uid()
+        && request.resource.data.status == 'pending'
+        && request.resource.data.get('runnerId', '') == ''
+        && request.resource.data.get('runnerUid', '') == ''
+        && request.resource.data.subtotal is number
+        && request.resource.data.subtotal <= 200;
+
+      allow update: if isOrderCustomer(resource.data)
+        && resource.data.status in ['delivered', 'runner_paid']
+        && changedKeys().hasOnly([
+          'customerDeadline', 'customerOverdueAt', 'customerWarningCount',
+          'customerReminderSentAt', 'adminMissedNotifiedAt', 'updatedAt'
+        ]);
+
+      allow update: if isOrderCustomer(resource.data) && (
+        (
+          resource.data.status in ['pending', 'paid', 'accepted']
+          && request.resource.data.status == 'cancelled'
+          && (
+            (
+              resource.data.get('paymentReceived', false) != true
+              && changedKeys().hasOnly([
+                'status', 'updatedAt', 'awaitingOnlinePayment'
+              ])
+              && request.resource.data.awaitingOnlinePayment == false
+            )
+            || (
+              resource.data.get('paymentReceived', false) == true
+              && changedKeys().hasOnly([
+                'status', 'updatedAt', 'awaitingOnlinePayment',
+                'priceAdjustmentStatus', 'refundAmount'
+              ])
+              && request.resource.data.priceAdjustmentStatus == 'refund_pending'
+              && request.resource.data.awaitingOnlinePayment == false
+              && request.resource.data.refundAmount is number
+              && request.resource.data.refundAmount >= 0
+            )
+          )
+        )
+        || (
+          resource.data.priceAdjustmentStatus == 'pending_customer'
+          && changedKeys().hasOnly([
+            'subtotal', 'total', 'priceAdjustmentStatus',
+            'customerApprovedPriceAt', 'updatedAt'
+          ])
+          && request.resource.data.priceAdjustmentStatus == 'approved'
+        )
+        || changedKeys().hasOnly(['runnerRating', 'updatedAt'])
+        || (
+          resource.data.status in ['delivered', 'runner_paid']
+          && changedKeys().hasOnly([
+            'status', 'customerPaidAt', 'paymentReceived', 'updatedAt'
+          ])
+          && request.resource.data.status in ['customer_paid', 'completed']
+          && request.resource.data.paymentReceived == true
+        )
+      );
+
+      allow update: if isOrderCustomer(resource.data)
+        && resource.data.status in ['delivered', 'runner_paid']
+        && changedKeys().hasOnly(['fpsReceiptUrl', 'updatedAt'])
+        && request.resource.data.fpsReceiptUrl is string
+        && request.resource.data.fpsReceiptUrl.size() > 8
+        && request.resource.data.fpsReceiptUrl.size() < 2000;
+
+      allow update: if isRunner()
+        && resource.data.status == 'paid'
+        && resource.data.customerId != uid()
+        && changedKeys().hasOnly([
+          'status', 'runnerId', 'runnerUid', 'runnerName', 'updatedAt',
+          'acceptedAt', 'runnerDeadline', 'runnerPaymentMethod',
+          'runnerPaymentId', 'runnerEmail',
+          'runnerStudentId', 'runnerAvatarId', 'runnerPhotoURL',
+          'discountApplied', 'discountAmount', 'runnerCollege',
+          'canteenCollege', 'subtotal', 'total',
+          'priceAdjustmentStatus', 'refundAmount'
+        ])
+        && request.resource.data.status in ['accepted', 'assigned']
+        && request.resource.data.runnerUid == uid()
+        && (
+          !changedKeys().hasAny(['priceAdjustmentStatus', 'refundAmount'])
+          || (
+            resource.data.get('paymentReceived', false) == true
+            && request.resource.data.discountApplied == true
+            && request.resource.data.discountAmount is number
+            && request.resource.data.discountAmount > 0
+            && request.resource.data.priceAdjustmentStatus == 'refund_pending'
+            && request.resource.data.refundAmount is number
+            && request.resource.data.refundAmount == request.resource.data.discountAmount
+          )
+        );
+
+      allow update: if isOrderRunner(resource.data)
+        && changedKeys().hasOnly([
+          'status', 'updatedAt', 'pickedUpAt', 'deliveredAt',
+          'acceptedAt', 'purchasedAt', 'receiptUrl', 'bankStatementUrl',
+          'finalTotal', 'amountPaidByRunner', 'runnerVerified',
+          'deliveryPhotoUrl', 'runnerNote', 'runnerName', 'runnerLocation',
+          'items', 'estimatedSubtotal', 'actualSubtotal', 'priceDifference',
+          'priceAdjustmentStatus', 'refundAmount', 'subtotal', 'total',
+          'tillPricesSubmittedAt', 'runnerDeadline', 'customerDeadline',
+          'runnerExpiredAt', 'runnerWarningCount', 'runnerReminderSentAt',
+          'adminMissedNotifiedAt',
+          'discountApplied', 'discountAmount', 'runnerCollege', 'canteenCollege',
+          'heavyBagSurcharge'
+        ])
+        && !(request.resource.data.status in ['pending', 'paid'])
+        && !(
+          request.resource.data.status == 'delivered'
+          && resource.data.get('paymentReceived', false) == true
+          && (
+            resource.data.get('priceAdjustmentStatus', '') == 'pending_customer'
+            || request.resource.data.get('priceAdjustmentStatus', '') == 'pending_customer'
+          )
+        );
+
+      allow update: if isAdmin()
+        && changedKeys().hasOnly([
+          'priceAdjustmentStatus', 'customerApprovedPriceAt',
+          'refundedAt', 'topUpCollectedAt', 'updatedAt',
+          'status', 'runnerPaidAt', 'adminVerified', 'customerNameOnReceipt',
+          'runnerDeadline', 'customerDeadline', 'runnerWarningCount',
+          'customerWarningCount', 'runnerExpiredAt', 'customerOverdueAt',
+          'runnerReminderSentAt', 'customerReminderSentAt',
+          'adminMissedNotifiedAt', 'lastEscalatedAt',
+          'customerPaidAt', 'paymentReceived', 'awaitingOnlinePayment',
+          'airwallexPaymentIntentId', 'airwallexPaidAmount',
+          'airwallexPaidCurrency', 'airwallexWebhookEventId',
+          'airwallexPaidNotifiedAt', 'paymentProvider'
+        ]);
+
+      allow delete: if false;
     }
 
     match /notifications_test/{notifId} {

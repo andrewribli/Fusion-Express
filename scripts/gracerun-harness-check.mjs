@@ -177,6 +177,23 @@ if (branch === "test/payment-before-delivery") {
   } else {
     fail("firestore.rules missing prepaid deliver gate for pending_customer");
   }
+  {
+    const testOrdersBlock = /match \/orders_test\/\{orderId\} \{([\s\S]*?)\n    match \//.exec(
+      rules,
+    )?.[1];
+    if (
+      testOrdersBlock &&
+      /isRunner\(\) && resource\.data\.status == 'paid'/.test(testOrdersBlock) &&
+      /pending_customer/.test(testOrdersBlock) &&
+      !/allow read, write: if signedIn\(\);/.test(testOrdersBlock)
+    ) {
+      ok("firestore.rules orders_test mirrors pay-before gates (not open write)");
+    } else {
+      fail(
+        "firestore.rules orders_test still open write or missing pay-before mirror",
+      );
+    }
+  }
   if (
     /customerApprovedPriceAt/.test(rules) &&
     /force-approve prepaid till/.test(rules)

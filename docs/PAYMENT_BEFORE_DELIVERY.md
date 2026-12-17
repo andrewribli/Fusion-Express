@@ -54,6 +54,7 @@ Prefer staging so you do not write to production `orders`:
 
 - Set `NEXT_PUBLIC_APP_ENV=staging` (or `EXPO_PUBLIC_APP_ENV=staging`).
 - Shared `collectionName("orders")` resolves to **`orders_test`**.
+- `firestore.rules` for `orders_test` mirrors pay-before claim/deliver/cancel gates (not open `signedIn` write).
 - Staging host heuristic also treats `*staging*` hostnames as staging (see `packages/shared/src/app-env.ts`).
 - Use Airwallex **demo** keys when `AIRWALLEX` env is demo.
 
