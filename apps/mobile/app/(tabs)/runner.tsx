@@ -716,6 +716,9 @@ export default function RunnerScreen() {
 
                     <Text className="mt-1 text-xs font-semibold text-gray-500">
                       2. {orderShopLabel(order)} receipt total (HKD)
+                      {order.paymentReceived
+                        ? " · prepaid — variance queues refund/top-up"
+                        : ""}
                     </Text>
                     <View className="flex-row gap-2">
                       <TextInput

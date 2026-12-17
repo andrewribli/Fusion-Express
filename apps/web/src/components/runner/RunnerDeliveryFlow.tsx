@@ -73,6 +73,7 @@ export function RunnerDeliveryFlow({
   const hasLobby = Boolean(order.deliveryPhotoUrl || photoFile);
   const totalOk = Number(finalTotal) > 0;
   const blocked = busy || uploading !== "";
+  const prepaid = Boolean(order.paymentReceived);
 
   useEffect(() => {
     setStep(runnerFlowStartStep(order));
@@ -227,7 +228,9 @@ export function RunnerDeliveryFlow({
           {step === 3 && (
             <div className="space-y-3">
               <p className="text-sm text-[#f5f5f5]">
-                Enter the exact {store} receipt total. The customer pays this plus delivery.
+                {prepaid
+                  ? `Enter the exact ${store} till receipt total. Checkout is already paid — any difference queues an admin refund or top-up.`
+                  : `Enter the exact ${store} receipt total. The customer pays this plus delivery.`}
               </p>
               <label className="block text-sm font-semibold text-white" htmlFor="final-total">
                 Final {store} total (HK$)
@@ -240,13 +243,20 @@ export function RunnerDeliveryFlow({
                 inputMode="decimal"
                 value={finalTotal}
                 onChange={(event) => onFinalTotal(event.target.value)}
-                placeholder={String(order.subtotal)}
+                placeholder={String(order.estimatedSubtotal ?? order.subtotal)}
                 className="min-h-12 w-full rounded-xl border border-white/15 bg-[#2a2a2a] px-4 text-lg font-bold text-white"
               />
               {uploading === "total" ? (
                 <p className="text-xs text-[#c4c4c4]">Saving total…</p>
               ) : order.finalTotal != null && Number(finalTotal) === order.finalTotal ? (
-                <p className="text-xs text-green-300">Total saved</p>
+                <p className="text-xs text-green-300">
+                  Total saved
+                  {order.priceAdjustmentStatus === "refund_pending"
+                    ? " · refund queued"
+                    : order.priceAdjustmentStatus === "pending_customer"
+                      ? " · waiting on customer top-up approve"
+                      : ""}
+                </p>
               ) : null}
             </div>
           )}
@@ -261,7 +271,9 @@ export function RunnerDeliveryFlow({
                 Final total: {totalOk ? `$${finalTotal}` : "missing"}
               </p>
               <p className="text-xs text-[#c4c4c4]">
-                Marking delivered starts the customer&apos;s 24-hour payment timer.
+                {prepaid
+                  ? "Checkout was prepaid — marking delivered does not start a second customer charge."
+                  : "Marking delivered starts the customer's 24-hour payment timer."}
               </p>
             </div>
           )}
