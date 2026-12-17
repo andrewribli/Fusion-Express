@@ -112,12 +112,12 @@ function itemsTable(items: OrderEmailItem[]): string {
 
 const STATUS_COPY: Record<string, { heading: string; body: string }> = {
   pending: {
-    heading: "We received your order",
-    body: "A runner can accept it now. You pay the exact receipt total after delivery.",
+    heading: "Finish checkout payment",
+    body: "Pay online so a campus runner can claim your order.",
   },
   paid: {
-    heading: "Payment received",
-    body: "Thanks — GraceRun has your payment for this delivery.",
+    heading: "Payment received — finding a runner",
+    body: "Thanks — GraceRun has your checkout payment. A runner can accept this order now.",
   },
   accepted: {
     heading: "A runner accepted your order",
@@ -128,8 +128,8 @@ const STATUS_COPY: Record<string, { heading: string; body: string }> = {
     body: "Your groceries are on the way to your dorm lobby.",
   },
   delivered: {
-    heading: "Order delivered — receipt ready",
-    body: "The runner uploaded the {store} receipt. Reimburse them via PayMe/FPS, then mark runner paid.",
+    heading: "Order delivered",
+    body: "Your order is at the lobby. Checkout was already paid — if the till differed from the estimate, we will settle the variance separately.",
   },
   runner_paid: {
     heading: "GraceRun reimbursed you",

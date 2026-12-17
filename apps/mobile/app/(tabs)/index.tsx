@@ -498,8 +498,8 @@ export default function HomeScreen() {
                     Apply a voucher at checkout!
                   </Text>
                   <Text style={styles.promoBody}>
-                    Groceries from Fusion to your CUHK hall lobby. Pay nothing
-                    until after delivery.
+                    Groceries from Fusion to your CUHK hall lobby. Pay at
+                    checkout — runners claim only after payment clears.
                   </Text>
                 </View>
 

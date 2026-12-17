@@ -79,7 +79,7 @@ export function CampusSelector() {
             <h2 className="mt-2 text-2xl font-bold">Fusion</h2>
             <p className="mt-2 text-sm leading-relaxed text-zinc-400">
               Browse Fusion groceries and get them to your hall lobby. Pay the
-              exact receipt after delivery.
+              estimated total at checkout.
             </p>
             <span className="mt-6 inline-flex rounded-xl bg-[#ED1C24] px-4 py-2.5 text-sm font-bold text-white group-hover:bg-[#c9171e]">
               Shop Fusion

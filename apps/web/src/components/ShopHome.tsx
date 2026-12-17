@@ -612,8 +612,8 @@ export function ShopHome() {
                     Apply a voucher at checkout!
                   </h2>
                   <p className="mt-1 max-w-xl text-sm text-white/90">
-                    Groceries from Fusion to your CUHK hall lobby. Pay nothing
-                    until after delivery.
+                    Groceries from Fusion to your CUHK hall lobby. Pay at
+                    checkout — runners claim only after payment clears.
                   </p>
                 </section>
 
