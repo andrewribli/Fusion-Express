@@ -131,6 +131,63 @@ if (!runNode("packages/shared/scripts/smoke-pay-before-delivery.mjs")) {
   ok("smoke-pay-before-delivery passed");
 }
 
+section("Pay-before file rails (no deploy)");
+if (branch === "test/payment-before-delivery") {
+  const rules = readFileSync(join(root, "firestore.rules"), "utf8");
+  // Claim gate must be paid-only on this branch (never pending).
+  if (
+    /\/\/ Claiming a paid order only[\s\S]*?resource\.data\.status == 'paid'/.test(
+      rules,
+    ) &&
+    /isRunner\(\) && resource\.data\.status == 'paid'/.test(rules)
+  ) {
+    ok("firestore.rules claim/list = paid-only (test branch)");
+  } else {
+    fail("firestore.rules missing paid-only claim/list gates on test branch");
+  }
+  try {
+    const mainRules = git(["show", "origin/main:firestore.rules"]);
+    if (
+      /resource\.data\.status in \['pending', 'paid'\]/.test(mainRules) ||
+      /resource\.data\.status == 'pending'/.test(mainRules)
+    ) {
+      ok("origin/main firestore.rules still allow pending claim (do not deploy test rules)");
+    } else {
+      fail("origin/main firestore.rules no longer look pay-after — investigate before any rules deploy");
+    }
+  } catch {
+    warn("could not read origin/main firestore.rules");
+  }
+
+  const paidLib = readFileSync(
+    join(root, "apps/web/src/lib/airwallex-order-paid.ts"),
+    "utf8",
+  );
+  if (
+    /Airwallex amount .+ is below order total/.test(paidLib) ||
+    /below order total/.test(paidLib)
+  ) {
+    ok("airwallex-order-paid refuses underpay vs order.total");
+  } else {
+    fail("airwallex-order-paid missing underpay refuse vs order.total");
+  }
+
+  const intent = readFileSync(
+    join(root, "apps/web/src/app/api/payments/create-intent/route.ts"),
+    "utf8",
+  );
+  if (
+    /Always charge the server-side order total/.test(intent) &&
+    /Checkout amount mismatch/.test(intent)
+  ) {
+    ok("create-intent charges server order.total (client mismatch 409)");
+  } else {
+    fail("create-intent missing server-total / mismatch gate");
+  }
+} else {
+  warn("skip pay-before file rails (not on test/payment-before-delivery)");
+}
+
 section("Prod web");
 try {
   const res = await fetch("https://www.gracerun.fit", {

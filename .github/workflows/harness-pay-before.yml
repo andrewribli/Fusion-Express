@@ -39,3 +39,22 @@ jobs:
           set -e
           grep -A2 'function isClaimableOrderStatus' packages/shared/src/order-status.ts | grep -q 'return status === "paid"'
           echo "OK test branch claimable = paid"
+
+      - name: Assert firestore claim paid-only + underpay rails
+        run: |
+          set -e
+          grep -q "resource.data.status == 'paid'" firestore.rules
+          grep -q "Claiming a paid order only" firestore.rules
+          grep -q "below order total" apps/web/src/lib/airwallex-order-paid.ts
+          grep -q "Checkout amount mismatch" apps/web/src/app/api/payments/create-intent/route.ts
+          echo "OK firestore paid-only + underpay / server-total rails"
+
+      - name: Assert origin/main firestore still pay-after (if available)
+        run: |
+          set -e
+          if git rev-parse --verify origin/main >/dev/null 2>&1; then
+            git show origin/main:firestore.rules | grep -q "status in \['pending', 'paid'\]"
+            echo "OK origin/main firestore still allows pending claim — do not deploy test rules"
+          else
+            echo "WARN origin/main not fetched; skip main rules assert"
+          fi

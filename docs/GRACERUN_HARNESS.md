@@ -56,7 +56,7 @@ Open Automations from the **Agents Window** to save the schedule — chat alone 
 | ASC 1.0.25 (build 164) | EAS submits **canceled**; IPA finished | Andrew: ask to resubmit if still wanted; do not auto-submit |
 | Cloud Automation timer | Not armed from chat | Create hourly Automation in Agents Window (draft above) |
 | GitHub Actions smoke | Workflow `harness-pay-before` on this branch | Runs after **push** to `test/payment-before-delivery` |
-| Prod pay-after | Intact (`origin/main` claimable = `pending`) | Leave alone |
+| Prod pay-after | Intact (`origin/main` claimable = `pending`; main rules still allow pending claim) | Never deploy this branch’s `firestore.rules` |
 
 ## Promote pay-before (only on ask)
 
