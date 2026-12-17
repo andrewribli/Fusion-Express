@@ -124,8 +124,18 @@ section("Smoke: pay-before invariants");
   );
   if (smoke.stdout) process.stdout.write(smoke.stdout);
   if (smoke.stderr) process.stderr.write(smoke.stderr);
-  if (smoke.status === 0) ok("smoke-pay-before-delivery passed");
-  else fail("smoke-pay-before-delivery failed");
+  if (smoke.status === 0) {
+    ok("smoke-pay-before-delivery passed");
+  } else {
+    const hint = String(smoke.stderr || smoke.stdout || "")
+      .split("\n")
+      .filter(Boolean)
+      .slice(-3)
+      .join(" | ");
+    fail(
+      `smoke-pay-before-delivery failed${hint ? ` (${hint})` : ""} — if modules missing locally, free disk + npm install; CI is source of truth when pushed`,
+    );
+  }
 }
 
 {

@@ -64,11 +64,12 @@ Open Automations from the **Agents Window** to save the schedule — chat alone 
 
 | Item | Status | Action |
 | --- | --- | --- |
-| Pay-before branch tip | published at `c202a5d` (preflight + prepaid rails); not merged | Do not merge to `main` / deploy test `firestore.rules` until promote ask |
+| Pay-before branch tip | published at `04aefbe` (preflight + prepaid rails + CI fixes); not merged | Do not merge to `main` / deploy test `firestore.rules` until promote ask |
 | ASC 1.0.25 (build 164) | EAS submits **canceled**; IPA finished (no prepay — safe for prod pay-after) | Andrew: ask to resubmit if still wanted. Command: `cd apps/mobile && npx eas-cli submit --platform ios --id <164-build-id> --profile production` (ascAppId `6819612841`). Do not auto-submit. |
 | Cloud Automation timer | Not armed from chat | Create hourly Automation in Agents Window (draft above); also run `npm run preflight` before pushes |
-| GitHub Actions smoke | Workflow `harness-pay-before` now on origin after push | Confirm Actions run on `test/payment-before-delivery`; `workflow_dispatch` available |
+| GitHub Actions smoke | `harness-pay-before` **green** on tip `04aefbe` | Keep green on push; `workflow_dispatch` available |
 | Prod pay-after | Intact (`origin/main` claimable = `pending`; main rules still allow pending claim) | Never deploy this branch’s `firestore.rules` |
+| Local node_modules | May be incomplete after disk-full installs | If `npm run smoke:pay-before` fails locally with missing modules, free disk + `npm install` |
 
 ## Promote pay-before (only on ask)
 
