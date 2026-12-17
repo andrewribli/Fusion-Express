@@ -323,7 +323,8 @@ function parseOrder(id: string, data: Record<string, unknown>): Order {
     customerApprovedPriceAt: data.customerApprovedPriceAt
       ? toDate(data.customerApprovedPriceAt)
       : undefined,
-    fusionPaidByPlatform: data.fusionPaidByPlatform !== false,
+    // Pay-before: missing field means customer-funded checkout (not platform float).
+    fusionPaidByPlatform: data.fusionPaidByPlatform === true,
     runnerLocation:
       loc && typeof loc.lat === "number" && typeof loc.lng === "number"
         ? {

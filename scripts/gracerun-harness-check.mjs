@@ -331,6 +331,10 @@ if (branch === "test/payment-before-delivery") {
     /topUpCollectedAmount/.test(ordersSrc) &&
     /function canAdminReimburseRunner/.test(ordersSrc) &&
     /claimable `paid` is pre-delivery/.test(ordersSrc) &&
+    /fusionPaidByPlatform: data\.fusionPaidByPlatform === true/.test(
+      ordersSrc,
+    ) &&
+    /Pay-before: missing field means customer-funded/.test(ordersSrc) &&
     /function assertPrepaidDeliveryAllowed/.test(ordersSrc) &&
     /assertPrepaidDeliveryAllowed\(\{/.test(ordersSrc) &&
     /function adminForceApprovePriceIncrease/.test(ordersSrc) &&
@@ -378,6 +382,19 @@ if (branch === "test/payment-before-delivery") {
     ok("admin payouts reimburses prepaid delivered (not claimable paid)");
   } else {
     fail("admin payouts missing prepaid delivered reimburse gate");
+  }
+
+  const acceptModal = readFileSync(
+    join(root, "apps/web/src/components/RunnerAcceptConfirmModal.tsx"),
+    "utf8",
+  );
+  if (
+    /paymentReceived \|\| !order\.fusionPaidByPlatform/.test(acceptModal) &&
+    /Customer already paid the checkout estimate/.test(acceptModal)
+  ) {
+    ok("runner accept modal prefers prepaid copy when paymentReceived");
+  } else {
+    fail("runner accept modal still defaults to platform-float grocery copy");
   }
 
   const orderPlaced = readFileSync(

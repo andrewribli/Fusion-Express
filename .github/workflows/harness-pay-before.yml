@@ -77,6 +77,8 @@ jobs:
           grep -q topUpCollectedAmount packages/shared/src/orders.ts
           grep -q canAdminReimburseRunner packages/shared/src/orders.ts
           grep -q canAdminReimburseRunner apps/web/src/app/admin/payouts/page.tsx
+          grep -q 'fusionPaidByPlatform: data.fusionPaidByPlatform === true' packages/shared/src/orders.ts
+          grep -q 'paymentReceived || !order.fusionPaidByPlatform' apps/web/src/components/RunnerAcceptConfirmModal.tsx
           grep -q 'topUpCollectedAt: deleteField()' packages/shared/src/orders.ts
           grep -q topUpCollectedAmount firestore.rules
           grep -q "refundedAt" firestore.rules

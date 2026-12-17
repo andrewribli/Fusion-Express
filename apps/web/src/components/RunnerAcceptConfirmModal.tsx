@@ -54,9 +54,9 @@ export function RunnerAcceptConfirmModal({
         <p className="mt-2 text-sm text-gray-600">
           {isCanteen
             ? "Pick up at the canteen, then deliver to the lobby and take a photo."
-            : order.fusionPaidByPlatform
-              ? `You pick up at ${store} without paying — GraceRun settles the grocery bill. Then deliver to the lobby and take a photo.`
-              : `Customer already paid the checkout estimate. You pay at ${store} yourself; GraceRun reimburses grocery + delivery${(order.tip ?? 0) > 0 ? ` + $${order.tip} tip` : ""} after delivery. Write the customer's name on the receipt, deliver to the lobby, and take a photo.`}
+            : order.paymentReceived || !order.fusionPaidByPlatform
+              ? `Customer already paid the checkout estimate. You pay at ${store} yourself; GraceRun reimburses grocery + delivery${(order.tip ?? 0) > 0 ? ` + $${order.tip} tip` : ""} after delivery. Write the customer's name on the receipt, deliver to the lobby, and take a photo.`
+              : `You pick up at ${store} without paying — GraceRun settles the grocery bill. Then deliver to the lobby and take a photo.`}
         </p>
         <div className="mt-3">
           <CollegeDiscountRunnerBadge
