@@ -1386,14 +1386,9 @@ export function prepaidCollegeDiscountRefundFields(
   ) {
     return {};
   }
-  const captured = Number(order.airwallexPaidAmount);
-  const paid =
-    Number.isFinite(captured) && captured > 0
-      ? captured
-      : Number(order.total);
-  const nextTotal = Number(discount.total);
-  if (!(Number.isFinite(paid) && Number.isFinite(nextTotal))) return {};
-  const refund = round2(paid - nextTotal);
+  // Use the applied discountAmount (not paid-nextTotal) so claim rules and
+  // floating cent rounding cannot reject a legitimate accept.
+  const refund = round2(Number(discount.discountAmount));
   if (!(refund > 0)) return {};
   return {
     priceAdjustmentStatus: "refund_pending",

@@ -370,6 +370,19 @@ assert(
       refund.refundAmount === 10,
     "prepaid college discount queues refund_pending for $10",
   );
+  // Rounding-safe: refund follows discountAmount even if totals differ by a cent.
+  const odd = prepaidCollegeDiscountRefundFields(
+    {
+      paymentReceived: true,
+      total: 45.33,
+      airwallexPaidAmount: 45.33,
+    },
+    { discountApplied: true, discountAmount: 3.33, total: 42.01 },
+  );
+  assert(
+    odd.refundAmount === 3.33,
+    "prepaid college discount refund uses discountAmount (not paid−total)",
+  );
   assert(
     Object.keys(
       prepaidCollegeDiscountRefundFields(
