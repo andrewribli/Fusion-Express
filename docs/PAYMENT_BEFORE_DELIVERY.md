@@ -25,7 +25,9 @@ Do **not** merge to `main` or deploy production `www.gracerun.fit` unless Andrew
 
 `POST /api/payments/create-intent` always charges the **server** `order.total` for pending checkout (client amount must match or be omitted). Webhook/confirm refuse to mark paid if Airwallex captured less than that total.
 
-**Grocery receipt variance** (till total ≠ estimate) is intentionally deferred: admin adjust / partial refund / top-up. This branch ships the pay-before gate; it does not block on perfect variance settlement.
+**Grocery receipt variance** (till total ≠ estimate):
+- Till **lower** + prepaid → `refund_pending` (admin `/admin/refunds`)
+- Till **higher** + prepaid → customer approves; top-up collected manually afterward (Track shows a notice). Auto Airwallex top-up is deferred on this branch.
 
 After a pre-paid order is delivered, track does **not** require a second primary payment. Tips / adjustments remain a careful follow-up.
 

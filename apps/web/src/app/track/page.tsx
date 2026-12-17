@@ -373,6 +373,16 @@ function TrackContent() {
                 Refund of ${order.refundAmount} has been marked complete.
               </p>
             )}
+            {order.priceAdjustmentStatus === "approved" &&
+              order.paymentReceived &&
+              (order.priceDifference ?? 0) > 0 && (
+              <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                You approved a higher till total (+${order.priceDifference}).
+                Checkout already paid the estimate — GraceRun will collect the
+                top-up separately (no second full charge here).
+              </p>
+            )}
+
             {order.priceAdjustmentStatus === "pending_customer" &&
               user &&
               getUserAccountId(user) === order.customerId && (
@@ -382,8 +392,9 @@ function TrackContent() {
                     {order.actualSubtotal != null
                       ? order.actualSubtotal + order.deliveryFee + (order.tip ?? 0)
                       : order.total}
-                    . Approve to continue, or cancel for a full refund of anything already
-                    paid.
+                    {order.paymentReceived
+                      ? `. You already paid the estimate online — approve to continue (top-up $${order.priceDifference ?? 0} collected separately), or cancel for a full refund.`
+                      : ". Approve to continue, or cancel for a full refund of anything already paid."}
                   </p>
                   <div className="flex gap-2">
                     <button
