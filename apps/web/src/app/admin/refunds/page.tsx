@@ -142,7 +142,7 @@ export default function AdminRefundsPage() {
                           </p>
                           <p className="mt-1 text-xs text-gray-500">
                             {order.status === "cancelled"
-                              ? `Cancelled after checkout payment · full refund $${order.refundAmount ?? order.total}`
+                              ? `Cancelled after checkout payment · full refund $${order.refundAmount ?? order.airwallexPaidAmount ?? order.total}`
                               : `Estimate $${order.estimatedSubtotal ?? order.subtotal + (order.refundAmount ?? 0)} → till $${order.actualSubtotal}`}
                           </p>
                           <button

@@ -319,7 +319,10 @@ service cloud.firestore {
           && (
             (
               resource.data.get('paymentReceived', false) != true
-              && changedKeys().hasOnly(['status', 'updatedAt'])
+              && changedKeys().hasOnly([
+                'status', 'updatedAt', 'awaitingOnlinePayment'
+              ])
+              && request.resource.data.awaitingOnlinePayment == false
             )
             || (
               resource.data.get('paymentReceived', false) == true

@@ -1237,9 +1237,10 @@ export async function cancelOrder(orderId: string, customerId: string): Promise<
       });
       return;
     }
-    // Rules: unpaid cancel may only touch status + updatedAt.
+    // Unpaid: clear awaitingOnlinePayment so Track/banners stop prompting Pay.
     await updateDoc(doc(getDb(), ORDERS_COLLECTION, orderId), {
       status: "cancelled",
+      awaitingOnlinePayment: false,
       updatedAt: Timestamp.fromDate(now),
     });
     return;

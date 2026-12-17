@@ -150,6 +150,14 @@ if (branch === "test/payment-before-delivery") {
   } else {
     fail("firestore.rules missing pending_customer gate on price approve");
   }
+  if (
+    /awaitingOnlinePayment/.test(rules) &&
+    /request\.resource\.data\.awaitingOnlinePayment == false/.test(rules)
+  ) {
+    ok("firestore.rules unpaid cancel may clear awaitingOnlinePayment");
+  } else {
+    fail("firestore.rules missing awaitingOnlinePayment clear on unpaid cancel");
+  }
   try {
     const mainRules = git(["show", "origin/main:firestore.rules"]);
     if (
