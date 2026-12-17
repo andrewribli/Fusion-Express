@@ -1086,9 +1086,8 @@ export async function updateOrderStatus(
       | "actualSubtotal"
       | "priceDifference"
       | "priceAdjustmentStatus"
-      | "refundAmount"
     >
-  >,
+  > & { refundAmount?: number | null },
 ): Promise<void> {
   const now = new Date();
 
@@ -1177,8 +1176,8 @@ export async function updateOrderStatus(
       if (extras?.priceAdjustmentStatus != null) {
         updates.priceAdjustmentStatus = extras.priceAdjustmentStatus;
       }
-      if (extras?.refundAmount != null) {
-        updates.refundAmount = extras.refundAmount;
+      if (extras && "refundAmount" in extras) {
+        updates.refundAmount = extras.refundAmount ?? null;
       }
       await updateDoc(doc(getDb(), ORDERS_COLLECTION, orderId), orderPatch(updates));
       return;
@@ -1251,8 +1250,9 @@ export async function updateOrderStatus(
     if (extras?.priceAdjustmentStatus != null) {
       order.priceAdjustmentStatus = extras.priceAdjustmentStatus;
     }
-    if (extras?.refundAmount != null) {
-      order.refundAmount = extras.refundAmount;
+    if (extras && "refundAmount" in extras) {
+      order.refundAmount =
+        extras.refundAmount == null ? undefined : extras.refundAmount;
     }
   }
 }
@@ -1764,7 +1764,8 @@ export async function saveRunnerDeliveryProgress(
       updates.actualSubtotal = variance.actualSubtotal;
       updates.priceDifference = variance.priceDifference;
       updates.priceAdjustmentStatus = variance.priceAdjustmentStatus;
-      updates.refundAmount = variance.refundAmount;
+      // null clears a prior under-estimate refund if the runner corrects the total.
+      updates.refundAmount = variance.refundAmount ?? null;
       updates.subtotal = variance.subtotal;
       updates.total = variance.total;
     }
@@ -1865,7 +1866,7 @@ export async function markDeliveredWithTotal(
           actualSubtotal: variance.actualSubtotal,
           priceDifference: variance.priceDifference,
           priceAdjustmentStatus: variance.priceAdjustmentStatus,
-          refundAmount: variance.refundAmount,
+          refundAmount: variance.refundAmount ?? null,
           subtotal: variance.subtotal,
           total: variance.total,
         }
