@@ -432,8 +432,12 @@ function TrackContent() {
                             : order.total
                         }`}
                     {order.paymentReceived
-                      ? ` You already paid the estimate online — approve to continue (top-up $${order.priceDifference ?? 0} collected separately), or cancel for a full refund.`
-                      : " Approve to continue, or cancel for a full refund of anything already paid."}
+                      ? canCustomerCancelOrder(order)
+                        ? ` You already paid the estimate online — approve to continue (top-up $${order.priceDifference ?? 0} collected separately), or cancel for a full refund.`
+                        : ` You already paid the estimate online — approve to continue (top-up $${order.priceDifference ?? 0} collected separately). The runner has already purchased, so cancel is no longer available.`
+                      : canCustomerCancelOrder(order)
+                        ? " Approve to continue, or cancel for a full refund of anything already paid."
+                        : " Approve to continue. Cancel is no longer available after purchase."}
                   </p>
                   <div className="flex gap-2">
                     <button
@@ -444,14 +448,16 @@ function TrackContent() {
                     >
                       {priceActing ? "Saving…" : "Approve new total"}
                     </button>
-                    <button
-                      type="button"
-                      disabled={cancelling}
-                      onClick={() => setConfirmCancelOpen(true)}
-                      className="flex-1 rounded-xl border border-red-200 py-2.5 text-sm font-semibold text-red-600"
-                    >
-                      Cancel order
-                    </button>
+                    {canCustomerCancelOrder(order) ? (
+                      <button
+                        type="button"
+                        disabled={cancelling}
+                        onClick={() => setConfirmCancelOpen(true)}
+                        className="flex-1 rounded-xl border border-red-200 py-2.5 text-sm font-semibold text-red-600"
+                      >
+                        Cancel order
+                      </button>
+                    ) : null}
                   </div>
                 </div>
               )}

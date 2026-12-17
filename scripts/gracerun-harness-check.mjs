@@ -328,6 +328,16 @@ if (branch === "test/payment-before-delivery") {
   } else {
     fail("Track missing cancelAbandonedUnpaidCheckouts (zombie pending after 2h)");
   }
+  if (
+    /canCustomerCancelOrder\(order\)/.test(webTrack) &&
+    /canCustomerCancelOrder\(order\)/.test(mobileTrack) &&
+    /cancel is no longer available after purchase/i.test(webTrack) &&
+    /cancel is no longer available after purchase/i.test(mobileTrack)
+  ) {
+    ok("Track till-over cancel only offered while canCustomerCancelOrder");
+  } else {
+    fail("Track still offers dead-end cancel after purchased on till-over");
+  }
 
   const orderStatus = readFileSync(
     join(root, "packages/shared/src/order-status.ts"),

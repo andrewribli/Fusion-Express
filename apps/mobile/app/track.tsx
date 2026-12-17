@@ -616,25 +616,47 @@ export default function TrackScreen() {
                     ? (order.heavyBagSurcharge ?? 0) > 0 &&
                       (order.priceDifference ?? 0) ===
                         (order.heavyBagSurcharge ?? 0)
-                      ? `Heavy bag surcharge $${order.heavyBagSurcharge} was added after checkout. Approve the $${order.priceDifference ?? 0} top-up, or cancel for a full refund.`
+                      ? canCustomerCancelOrder(order)
+                        ? `Heavy bag surcharge $${order.heavyBagSurcharge} was added after checkout. Approve the $${order.priceDifference ?? 0} top-up, or cancel for a full refund.`
+                        : `Heavy bag surcharge $${order.heavyBagSurcharge} was added after checkout. Approve the $${order.priceDifference ?? 0} top-up — cancel is no longer available after purchase.`
+                      : canCustomerCancelOrder(order)
+                        ? `New total $${
+                            order.actualSubtotal != null
+                              ? order.actualSubtotal +
+                                order.deliveryFee +
+                                (order.tip ?? 0)
+                              : order.total
+                          }${
+                            (order.heavyBagSurcharge ?? 0) > 0
+                              ? ` (includes heavy bag $${order.heavyBagSurcharge})`
+                              : ""
+                          }. You already paid the estimate — approve to continue (top-up $${order.priceDifference ?? 0}), or cancel for a full refund.`
+                        : `New total $${
+                            order.actualSubtotal != null
+                              ? order.actualSubtotal +
+                                order.deliveryFee +
+                                (order.tip ?? 0)
+                              : order.total
+                          }${
+                            (order.heavyBagSurcharge ?? 0) > 0
+                              ? ` (includes heavy bag $${order.heavyBagSurcharge})`
+                              : ""
+                          }. You already paid the estimate — approve to continue (top-up $${order.priceDifference ?? 0}). Cancel is no longer available after purchase.`
+                    : canCustomerCancelOrder(order)
+                      ? `New total $${
+                          order.actualSubtotal != null
+                            ? order.actualSubtotal +
+                              order.deliveryFee +
+                              (order.tip ?? 0)
+                            : order.total
+                        }. Approve to continue, or cancel.`
                       : `New total $${
                           order.actualSubtotal != null
                             ? order.actualSubtotal +
                               order.deliveryFee +
                               (order.tip ?? 0)
                             : order.total
-                        }${
-                          (order.heavyBagSurcharge ?? 0) > 0
-                            ? ` (includes heavy bag $${order.heavyBagSurcharge})`
-                            : ""
-                        }. You already paid the estimate — approve to continue (top-up $${order.priceDifference ?? 0}), or cancel for a full refund.`
-                    : `New total $${
-                        order.actualSubtotal != null
-                          ? order.actualSubtotal +
-                            order.deliveryFee +
-                            (order.tip ?? 0)
-                          : order.total
-                      }. Approve to continue, or cancel.`}
+                        }. Approve to continue. Cancel is no longer available after purchase.`}
                 </Text>
                 <PrimaryButton
                   label={priceActing ? "Saving…" : "Approve new total"}
@@ -660,12 +682,14 @@ export default function TrackScreen() {
                     })();
                   }}
                 />
-                <OutlineDangerButton
-                  label={cancelling ? "Cancelling…" : "Cancel order"}
-                  disabled={cancelling || priceActing}
-                  className="mt-2"
-                  onPress={confirmCancel}
-                />
+                {canCustomerCancelOrder(order) ? (
+                  <OutlineDangerButton
+                    label={cancelling ? "Cancelling…" : "Cancel order"}
+                    disabled={cancelling || priceActing}
+                    className="mt-2"
+                    onPress={confirmCancel}
+                  />
+                ) : null}
               </Card>
             ) : null}
 
