@@ -1093,6 +1093,18 @@ export async function updateOrderStatus(
 
   if (isFirebaseConfigured()) {
     try {
+      let skipPayDeadline = Boolean(extras?.skipCustomerPayDeadline);
+      if (status === "delivered" && !skipPayDeadline) {
+        // Auto-detect prepaid so callers cannot accidentally start a pay chase.
+        try {
+          const snap = await getDoc(doc(getDb(), ORDERS_COLLECTION, orderId));
+          if (snap.exists() && snap.data()?.paymentReceived === true) {
+            skipPayDeadline = true;
+          }
+        } catch {
+          // Fall through; prefer setting deadline only when unsure.
+        }
+      }
       const updates: Record<string, unknown> = {
         status,
         updatedAt: Timestamp.fromDate(now),
@@ -1110,7 +1122,7 @@ export async function updateOrderStatus(
       if (status === "delivered") {
         updates.deliveredAt = Timestamp.fromDate(now);
         // Pay-before: checkout already paid — do not start 24h post-delivery chase.
-        if (!extras?.skipCustomerPayDeadline) {
+        if (!skipPayDeadline) {
           updates.customerDeadline = Timestamp.fromDate(
             new Date(now.getTime() + CUSTOMER_PAY_WINDOW_MS),
           );
@@ -1203,7 +1215,10 @@ export async function updateOrderStatus(
     }
     if (status === "delivered") {
       order.deliveredAt = now;
-      if (!extras?.skipCustomerPayDeadline) {
+      const skipPayDeadline =
+        Boolean(extras?.skipCustomerPayDeadline) ||
+        Boolean(order.paymentReceived);
+      if (!skipPayDeadline) {
         order.customerDeadline = new Date(
           now.getTime() + CUSTOMER_PAY_WINDOW_MS,
         );
