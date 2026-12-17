@@ -1200,6 +1200,21 @@ export async function fetchActiveOrders(): Promise<Order[]> {
   return getMockActiveOrders();
 }
 
+/**
+ * Full refund owed when a prepaid order is cancelled pre-purchase.
+ * Prefer Airwallex captured amount — `total` may already be lowered by till
+ * variance (`refund_pending` partial) and would under-refund the customer.
+ */
+export function refundAmountOnPrepaidCancel(order: {
+  airwallexPaidAmount?: number;
+  total?: number;
+}): number {
+  const captured = Number(order.airwallexPaidAmount);
+  if (Number.isFinite(captured) && captured > 0) return round2(captured);
+  const total = Number(order.total);
+  return Number.isFinite(total) && total > 0 ? round2(total) : 0;
+}
+
 export async function cancelOrder(orderId: string, customerId: string): Promise<void> {
   const order = await fetchOrder(orderId);
   if (!order) throw new Error("Order not found");
@@ -1217,7 +1232,7 @@ export async function cancelOrder(orderId: string, customerId: string): Promise<
         status: "cancelled",
         awaitingOnlinePayment: false,
         priceAdjustmentStatus: "refund_pending",
-        refundAmount: Number(order.total) || 0,
+        refundAmount: refundAmountOnPrepaidCancel(order),
         updatedAt: Timestamp.fromDate(now),
       });
       return;
@@ -1236,7 +1251,7 @@ export async function cancelOrder(orderId: string, customerId: string): Promise<
     mock.updatedAt = new Date();
     if (order.paymentReceived) {
       mock.priceAdjustmentStatus = "refund_pending";
-      mock.refundAmount = Number(order.total) || 0;
+      mock.refundAmount = refundAmountOnPrepaidCancel(order);
     }
   }
 }

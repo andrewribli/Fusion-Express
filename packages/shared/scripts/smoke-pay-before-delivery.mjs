@@ -12,7 +12,10 @@ import {
   isVisibleOnRunnerBoard,
   needsCheckoutPayment,
 } from "../src/order-status.ts";
-import { computeTillPriceAdjustment } from "../src/orders.ts";
+import {
+  computeTillPriceAdjustment,
+  refundAmountOnPrepaidCancel,
+} from "../src/orders.ts";
 
 let failed = 0;
 function assert(cond, msg) {
@@ -185,6 +188,19 @@ assert(
     "till match locks totals with no adjustment",
   );
 }
+
+// Cancel refund must use captured Airwallex amount if till already lowered total.
+assert(
+  refundAmountOnPrepaidCancel({
+    airwallexPaidAmount: 115,
+    total: 105,
+  }) === 115,
+  "prepaid cancel after till-under refunds captured 115 not lowered total 105",
+);
+assert(
+  refundAmountOnPrepaidCancel({ total: 88 }) === 88,
+  "prepaid cancel without airwallexPaidAmount falls back to total",
+);
 
 if (failed) {
   console.error(`smoke-pay-before-delivery: ${failed} failed`);

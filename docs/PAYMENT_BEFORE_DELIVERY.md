@@ -54,7 +54,7 @@ Prefer staging so you do not write to production `orders`:
 ## Cancel + refund (pre-purchase)
 
 - Unpaid `pending`: cancel freely (no money taken).
-- Paid `paid` / `accepted` (before purchase): cancel allowed; order becomes `cancelled` with `priceAdjustmentStatus: refund_pending` and `refundAmount = total` for admin to refund (`/admin/refunds`).
+- Paid `paid` / `accepted` (before purchase): cancel allowed; order becomes `cancelled` with `priceAdjustmentStatus: refund_pending` and `refundAmount` = Airwallex captured amount when present (else `total`) so till-under variance cannot under-refund.
 - After `purchased`: no customer cancel (same as prod).
 - Home/Orders banner chases unpaid checkout (`needsCheckoutPayment`) before post-delivery unpaid.
 
