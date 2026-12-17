@@ -611,6 +611,8 @@ export default function RunnerScreen() {
                 <Text className="mt-1 text-xs text-gray-500">
                   {order.items.length} item
                   {order.items.length === 1 ? "" : "s"}
+                  {(order.tip ?? 0) > 0 ? ` · tip $${order.tip}` : ""}
+                  {order.paymentReceived ? " · prepaid" : ""}
                   {order.canteenCollege
                     ? ` · college discount if you match ${order.canteenCollege}`
                     : ""}

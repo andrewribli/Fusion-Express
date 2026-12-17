@@ -254,6 +254,20 @@ if (branch === "test/payment-before-delivery") {
     fail("mobile notifications.ts not listening for paid-only orders");
   }
 
+  const orderStatus = readFileSync(
+    join(root, "packages/shared/src/order-status.ts"),
+    "utf8",
+  );
+  if (
+    /tipAmount/.test(orderStatus) &&
+    /checkout tips pass through 100%/.test(orderStatus) &&
+    /Number\(order\.tip/.test(orderStatus)
+  ) {
+    ok("runner earnings/reimburse pass checkout tip through 100%");
+  } else {
+    fail("order-status tip pass-through missing from runnerEarnings/reimburse");
+  }
+
   const guard = readFileSync(
     join(root, "scripts/guard-firestore-rules-deploy.mjs"),
     "utf8",

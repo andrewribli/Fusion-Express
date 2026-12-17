@@ -58,9 +58,11 @@ jobs:
           grep -q isVisibleOnRunnerBoard packages/shared/src/orders.ts
           grep -q awaiting_checkout_payment apps/web/src/app/api/email/order-placed/route.ts
           grep -q 'where("status", "==", "paid")' apps/mobile/src/notifications.ts
+          grep -q 'checkout tips pass through 100%' packages/shared/src/order-status.ts
+          grep -q 'Number(order.tip' packages/shared/src/order-status.ts
           test -f scripts/guard-firestore-rules-deploy.mjs
           grep -q ALLOW_PAY_BEFORE_RULES_DEPLOY scripts/guard-firestore-rules-deploy.mjs
-          echo "OK firestore/board/notify paid-only + underpay / server-total + deploy guard"
+          echo "OK firestore/board/notify paid-only + underpay / server-total + tip pass-through + deploy guard"
 
       - name: Assert origin/main firestore still pay-after
         run: |

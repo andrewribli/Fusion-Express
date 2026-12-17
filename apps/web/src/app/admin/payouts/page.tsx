@@ -109,8 +109,9 @@ export default function AdminPayoutsPage() {
                 Verify &amp; pay runners
               </h1>
               <p className="mt-1 text-sm text-gray-500">
-                Check the receipt and bank screenshot, reimburse the runner, then
-                collect from the customer.
+                Check the receipt and bank screenshot, then reimburse the runner
+                (grocery + delivery + tip). Prepaid orders are already charged at
+                checkout — settle till variance on Refunds, not here.
               </p>
               <p className="mt-2 text-xs">
                 <Link href="/admin/users" className="font-medium text-[#ED1C24] underline">
