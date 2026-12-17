@@ -153,6 +153,14 @@ if (branch === "test/payment-before-delivery") {
     fail("firestore.rules still allow customer to set status paid after delivery");
   }
   if (
+    /Prepaid college discount after Airwallex capture/.test(rules) &&
+    /'priceAdjustmentStatus', 'refundAmount'/.test(rules)
+  ) {
+    ok("firestore.rules claim allows prepaid college-discount refund fields");
+  } else {
+    fail("firestore.rules claim missing priceAdjustmentStatus/refundAmount for discount");
+  }
+  if (
     /priceAdjustmentStatus == 'pending_customer'/.test(rules) &&
     /request\.resource\.data\.priceAdjustmentStatus == 'approved'/.test(rules)
   ) {
@@ -220,14 +228,15 @@ if (branch === "test/payment-before-delivery") {
     /isVisibleOnRunnerBoard/.test(ordersSrc) &&
     /function computeTillPriceAdjustment/.test(ordersSrc) &&
     /function prepaidReceiptVarianceFields/.test(ordersSrc) &&
+    /function prepaidCollegeDiscountRefundFields/.test(ordersSrc) &&
     /skipCustomerPayDeadline/.test(ordersSrc)
   ) {
     ok(
-      `orders.ts board queries status==paid (${paidQueries}x) + board filter + till variance + prepaid deliver deadline skip`,
+      `orders.ts board queries status==paid (${paidQueries}x) + till variance + college-discount refund + prepaid deliver deadline skip`,
     );
   } else {
     fail(
-      "orders.ts missing paid board query, till variance helpers, and/or skipCustomerPayDeadline",
+      "orders.ts missing paid board query, till variance, college-discount refund, and/or skipCustomerPayDeadline",
     );
   }
 

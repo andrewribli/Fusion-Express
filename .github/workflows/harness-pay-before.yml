@@ -53,9 +53,11 @@ jobs:
           grep -q "Claiming a paid order only" firestore.rules
           grep -q "Never allow client to set claimable \`paid\` after delivery" firestore.rules
           grep -q "status in \['customer_paid', 'completed'\]" firestore.rules
+          grep -q "Prepaid college discount after Airwallex capture" firestore.rules
           grep -q "priceAdjustmentStatus == 'pending_customer'" firestore.rules
           grep -q UNPAID_CHECKOUT_ABANDON_MS packages/shared/src/order-status.ts
           grep -q isAbandonedUnpaidCheckout packages/shared/src/order-status.ts
+          grep -q prepaidCollegeDiscountRefundFields packages/shared/src/orders.ts
           grep -q "below order total" apps/web/src/lib/airwallex-order-paid.ts
           grep -q "Checkout amount mismatch" apps/web/src/app/api/payments/create-intent/route.ts
           grep -q 'where("status", "==", "paid")' packages/shared/src/orders.ts

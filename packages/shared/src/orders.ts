@@ -970,16 +970,6 @@ export async function acceptOrder(
     runnerPaymentId: payment?.id,
     runnerEmail: payment?.email,
   });
-  const discountFields = discount
-    ? omitUndefined({
-        discountApplied: discount.discountApplied,
-        discountAmount: discount.discountAmount,
-        runnerCollege: discount.runnerCollege,
-        canteenCollege: discount.canteenCollege,
-        subtotal: discount.subtotal,
-        total: discount.total,
-      })
-    : {};
   if (isFirebaseConfigured()) {
     const db = getDb();
     const orderRef = doc(db, ORDERS_COLLECTION, orderId);
@@ -997,6 +987,17 @@ export async function acceptOrder(
         if (order.runnerUid === runnerUid || order.runnerId === runnerId) return;
         throw new OrderAlreadyTakenError();
       }
+      const discountFields = discount
+        ? omitUndefined({
+            discountApplied: discount.discountApplied,
+            discountAmount: discount.discountAmount,
+            runnerCollege: discount.runnerCollege,
+            canteenCollege: discount.canteenCollege,
+            subtotal: discount.subtotal,
+            total: discount.total,
+            ...prepaidCollegeDiscountRefundFields(order, discount),
+          })
+        : {};
       let studentId = runnerStudentId?.trim() || "";
       if (!studentId && runnerId) {
         const runnerSnap = await tx.get(
@@ -1059,6 +1060,17 @@ export async function acceptOrder(
     if (order.runnerUid === runnerUid || order.runnerId === runnerId) return;
     throw new OrderAlreadyTakenError();
   }
+  const mockDiscountExtras = discount
+    ? {
+        discountApplied: discount.discountApplied,
+        discountAmount: discount.discountAmount,
+        runnerCollege: discount.runnerCollege,
+        canteenCollege: discount.canteenCollege,
+        subtotal: discount.subtotal,
+        total: discount.total,
+        ...prepaidCollegeDiscountRefundFields(order, discount),
+      }
+    : {};
   await updateOrderStatus(orderId, "accepted", {
     runnerId,
     runnerUid,
@@ -1069,16 +1081,7 @@ export async function acceptOrder(
     runnerPaymentMethod: payment?.method,
     runnerPaymentId: payment?.id,
     runnerEmail: payment?.email,
-    ...(discount
-      ? {
-          discountApplied: discount.discountApplied,
-          discountAmount: discount.discountAmount,
-          runnerCollege: discount.runnerCollege,
-          canteenCollege: discount.canteenCollege,
-          subtotal: discount.subtotal,
-          total: discount.total,
-        }
-      : {}),
+    ...mockDiscountExtras,
   });
 }
 
@@ -1357,6 +1360,51 @@ export function refundAmountOnPrepaidCancel(order: {
   if (Number.isFinite(captured) && captured > 0) return round2(captured);
   const total = Number(order.total);
   return Number.isFinite(total) && total > 0 ? round2(total) : 0;
+}
+
+/**
+ * College discount is applied when a matching runner accepts — after checkout
+ * Airwallex capture. Queue the difference as refund_pending for admin.
+ */
+export function prepaidCollegeDiscountRefundFields(
+  order: {
+    paymentReceived?: boolean;
+    total?: number;
+    airwallexPaidAmount?: number;
+    priceAdjustmentStatus?: PriceAdjustmentStatus;
+  },
+  discount: {
+    discountApplied: boolean;
+    discountAmount: number;
+    total: number;
+  },
+): {
+  priceAdjustmentStatus?: "refund_pending";
+  refundAmount?: number;
+} {
+  if (!order.paymentReceived) return {};
+  if (!discount.discountApplied || !(Number(discount.discountAmount) > 0)) {
+    return {};
+  }
+  if (
+    order.priceAdjustmentStatus === "refund_pending" ||
+    order.priceAdjustmentStatus === "refunded"
+  ) {
+    return {};
+  }
+  const captured = Number(order.airwallexPaidAmount);
+  const paid =
+    Number.isFinite(captured) && captured > 0
+      ? captured
+      : Number(order.total);
+  const nextTotal = Number(discount.total);
+  if (!(Number.isFinite(paid) && Number.isFinite(nextTotal))) return {};
+  const refund = round2(paid - nextTotal);
+  if (!(refund > 0)) return {};
+  return {
+    priceAdjustmentStatus: "refund_pending",
+    refundAmount: refund,
+  };
 }
 
 export async function cancelOrder(orderId: string, customerId: string): Promise<void> {

@@ -376,7 +376,9 @@ service cloud.firestore {
           'runnerPaymentId', 'runnerEmail',
           'runnerStudentId', 'runnerAvatarId', 'runnerPhotoURL',
           'discountApplied', 'discountAmount', 'runnerCollege',
-          'canteenCollege', 'subtotal', 'total'
+          'canteenCollege', 'subtotal', 'total',
+          // Prepaid college discount after Airwallex capture → refund_pending.
+          'priceAdjustmentStatus', 'refundAmount'
         ])
         && request.resource.data.status in ['accepted', 'assigned']
         && request.resource.data.runnerUid == uid();

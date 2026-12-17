@@ -59,6 +59,7 @@ Prefer staging so you do not write to production `orders`:
 - After `purchased`: no customer cancel (same as prod).
 - Home/Orders banner chases unpaid checkout (`needsCheckoutPayment`) before post-delivery unpaid.
 - Stale unpaid checkout (no Airwallex for `UNPAID_CHECKOUT_ABANDON_MS` = 2h) drops out of the 2-order placement cap / `needsCheckoutPayment`, and is auto-cancelled on `createOrder`, unpaid banner load, and mobile Orders refresh.
+- Canteen college discount is applied on runner accept (after Airwallex capture). Prepaid orders queue `refund_pending` for the discount via `prepaidCollegeDiscountRefundFields`.
 
 Invariant smoke (no network; loads real `@fusion-express/shared` gates via tsx):
 

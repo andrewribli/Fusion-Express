@@ -19,6 +19,7 @@ import {
 import {
   buildCreateOrderFirestorePayload,
   computeTillPriceAdjustment,
+  prepaidCollegeDiscountRefundFields,
   prepaidReceiptVarianceFields,
   refundAmountOnPrepaidCancel,
 } from "../src/orders.ts";
@@ -350,6 +351,33 @@ assert(
       payload.fusionPaidByPlatform === false &&
       payload.status === "pending",
     "createOrder payload stamps estimatedSubtotal and fusionPaidByPlatform false",
+  );
+}
+
+// Prepaid college discount after Airwallex capture → refund_pending.
+{
+  const refund = prepaidCollegeDiscountRefundFields(
+    {
+      paymentReceived: true,
+      total: 110,
+      airwallexPaidAmount: 110,
+      priceAdjustmentStatus: "none",
+    },
+    { discountApplied: true, discountAmount: 10, total: 100 },
+  );
+  assert(
+    refund.priceAdjustmentStatus === "refund_pending" &&
+      refund.refundAmount === 10,
+    "prepaid college discount queues refund_pending for $10",
+  );
+  assert(
+    Object.keys(
+      prepaidCollegeDiscountRefundFields(
+        { paymentReceived: false, total: 110 },
+        { discountApplied: true, discountAmount: 10, total: 100 },
+      ),
+    ).length === 0,
+    "unpaid (legacy) college discount does not invent prepaid refund",
   );
 }
 
