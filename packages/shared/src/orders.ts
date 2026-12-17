@@ -536,22 +536,29 @@ export function prepaidReceiptVarianceFields(
 } {
   if (!order.paymentReceived) return null;
   if (order.orderChannel === "canteen") return null;
-  // Cancelled / completed refunds must not be overwritten by till variance.
+  // Cancelled orders must not be overwritten by till variance.
   if (order.status === "cancelled") return null;
-  if (order.priceAdjustmentStatus === "refunded") return null;
   const estimatedSubtotal = order.estimatedSubtotal ?? order.subtotal;
   const actualSubtotal = round2(receiptSubtotal);
   if (!(actualSubtotal > 0)) return null;
+  // After admin already paid a prepaid refund, do not re-net that discount into
+  // a new till pass (would under-charge top-ups). Fresh till/heavy only.
+  const discountAlreadySettled =
+    order.priceAdjustmentStatus === "refunded";
   const adj = composePrepaidPriceAdjustment({
     estimatedSubtotal,
     actualSubtotal,
     deliveryFee: order.deliveryFee,
     tip: order.tip ?? 0,
     heavyBagSurcharge: order.heavyBagSurcharge,
-    discountApplied: order.discountApplied,
-    discountAmount: order.discountAmount,
-    previousStatus: order.priceAdjustmentStatus,
-    previousPriceDifference: order.priceDifference,
+    discountApplied: discountAlreadySettled ? false : order.discountApplied,
+    discountAmount: discountAlreadySettled ? 0 : order.discountAmount,
+    previousStatus: discountAlreadySettled
+      ? "none"
+      : order.priceAdjustmentStatus,
+    previousPriceDifference: discountAlreadySettled
+      ? 0
+      : order.priceDifference,
     topUpCollectedAt: order.topUpCollectedAt,
   });
   return {
@@ -1585,8 +1592,17 @@ export function prepaidHeavyBagAdjustmentFields(
   }
 
   const status = order.priceAdjustmentStatus ?? "none";
-  // Settled refunds stay settled; still stamp the surcharge for runner earnings.
+  // After admin settled a prepaid refund, adding heavy bag must still open a
+  // customer top-up — do not silently stamp the surcharge.
   if (status === "refunded") {
+    if (delta > 0) {
+      return {
+        heavyBagSurcharge: next,
+        priceDifference: delta,
+        priceAdjustmentStatus: "pending_customer",
+        refundAmount: null,
+      };
+    }
     return { heavyBagSurcharge: next };
   }
 

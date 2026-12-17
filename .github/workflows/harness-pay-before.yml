@@ -71,6 +71,7 @@ jobs:
           grep -q prepaidPriceApprovalFields packages/shared/src/orders.ts
           grep -q 'already settled a prepaid refund' packages/shared/src/orders.ts
           grep -q 'refundedAt: deleteField()' packages/shared/src/orders.ts
+          grep -q 'discountAlreadySettled' packages/shared/src/orders.ts
           grep -q "refundedAt" firestore.rules
           grep -q adminForceApprovePriceIncrease apps/web/src/app/admin/refunds/page.tsx
           grep -q "below order total" apps/web/src/lib/airwallex-order-paid.ts

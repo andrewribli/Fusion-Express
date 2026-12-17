@@ -693,6 +693,69 @@ assert(
       unpaid.priceDifference == null,
     "legacy unpaid heavy bag does not invent prepaid top-up",
   );
+  const afterRefunded = prepaidHeavyBagAdjustmentFields(
+    {
+      paymentReceived: true,
+      priceAdjustmentStatus: "refunded",
+      refundAmount: 10,
+      heavyBagSurcharge: 0,
+    },
+    5,
+  );
+  assert(
+    afterRefunded.priceAdjustmentStatus === "pending_customer" &&
+      afterRefunded.priceDifference === 5 &&
+      afterRefunded.refundAmount == null,
+    "prepaid heavy bag after settled refund still queues pending_customer top-up",
+  );
+}
+
+// After admin settled a prepaid refund, till variance must not re-net that
+// discount (would under-charge) and must not silently skip overages.
+{
+  const tillOverAfterRefund = prepaidReceiptVarianceFields(
+    {
+      paymentReceived: true,
+      status: "purchased",
+      estimatedSubtotal: 100,
+      subtotal: 100,
+      deliveryFee: 10,
+      tip: 0,
+      discountApplied: true,
+      discountAmount: 10,
+      priceAdjustmentStatus: "refunded",
+      refundAmount: 10,
+      heavyBagSurcharge: 0,
+    },
+    112,
+  );
+  assert(
+    tillOverAfterRefund != null &&
+      tillOverAfterRefund.priceAdjustmentStatus === "pending_customer" &&
+      tillOverAfterRefund.priceDifference === 12,
+    "till over after settled refund queues full top-up (does not re-subtract paid discount)",
+  );
+  const tillUnderAfterRefund = prepaidReceiptVarianceFields(
+    {
+      paymentReceived: true,
+      status: "purchased",
+      estimatedSubtotal: 100,
+      subtotal: 100,
+      deliveryFee: 10,
+      tip: 0,
+      discountApplied: true,
+      discountAmount: 10,
+      priceAdjustmentStatus: "refunded",
+      refundAmount: 10,
+    },
+    90,
+  );
+  assert(
+    tillUnderAfterRefund != null &&
+      tillUnderAfterRefund.priceAdjustmentStatus === "refund_pending" &&
+      tillUnderAfterRefund.refundAmount === 10,
+    "till under after settled refund queues a fresh refund_pending (not skipped)",
+  );
 }
 
 // Checkout tips pass through 100% to the runner (earn display + admin reimburse).

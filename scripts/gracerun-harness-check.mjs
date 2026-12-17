@@ -299,6 +299,8 @@ if (branch === "test/payment-before-delivery") {
     /function prepaidPriceApprovalFields/.test(ordersSrc) &&
     /already settled a prepaid refund/.test(ordersSrc) &&
     /refundedAt: deleteField\(\)/.test(ordersSrc) &&
+    /discountAlreadySettled/.test(ordersSrc) &&
+    /adding heavy bag must still open/.test(ordersSrc) &&
     /function assertPrepaidDeliveryAllowed/.test(ordersSrc) &&
     /assertPrepaidDeliveryAllowed\(\{/.test(ordersSrc) &&
     /function adminForceApprovePriceIncrease/.test(ordersSrc) &&
