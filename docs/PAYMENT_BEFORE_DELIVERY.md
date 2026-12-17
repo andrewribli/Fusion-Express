@@ -45,7 +45,7 @@ After a pre-paid order is delivered, track does **not** require a second primary
 | | `main` (prod) | This branch |
 | --- | --- | --- |
 | When customer pays | After delivery (receipt total) | At checkout (estimate / menu total) |
-| Claimable status | `pending` (unpaid OK) | `paid` only |
+| Claimable status | `pending` (unpaid OK) | `paid` **and** `paymentReceived` |
 | Runner notify | On order create | After Airwallex paid |
 | Checkout CTA | “Complete Order” / no charge now | “Pay & place order” → Airwallex |
 
@@ -92,7 +92,7 @@ Mobile: point `webAssetOrigin()` at a staging/local web API that has Airwallex +
 ## Key files
 
 - `packages/shared/src/order-status.ts` — claimable = `paid`; tracking steps; `needsCheckoutPayment`
-- `packages/shared/src/orders.ts` — runner board queries `status == paid` **and** `paymentReceived == true`; parseOrder uses `=== true`; `updateOrderStatus` never stamps capture on claimable `paid`
+- `packages/shared/src/orders.ts` — runner board queries `status == paid` **and** `paymentReceived == true`; parseOrder uses `=== true`; `updateOrderStatus` never stamps capture on claimable `paid`; post-delivery mark/confirm refuse when already prepaid
 - `firestore.rules` — runner list/get/claim require `paid` + `paymentReceived`
 - `apps/web/src/lib/use-place-order.ts` — create → intent → redirect
 - `apps/web/src/app/api/payments/create-intent/route.ts` — pending checkout amount

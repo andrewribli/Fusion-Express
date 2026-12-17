@@ -370,6 +370,8 @@ if (branch === "test/payment-before-delivery") {
     /awaitingOnlinePayment === true/.test(ordersSrc) &&
     /Never stamp paymentReceived for claimable `paid` here/.test(ordersSrc) &&
     !/if \(status === "paid" \|\| status === "customer_paid"\)/.test(ordersSrc) &&
+    /Checkout already paid — no post-delivery mark needed/.test(ordersSrc) &&
+    /Checkout already paid — no post-delivery confirm needed/.test(ordersSrc) &&
     /function assertPrepaidDeliveryAllowed/.test(ordersSrc) &&
     /assertPrepaidDeliveryAllowed\(\{/.test(ordersSrc) &&
     /function adminForceApprovePriceIncrease/.test(ordersSrc) &&

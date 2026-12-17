@@ -2580,6 +2580,10 @@ export async function markCustomerPaid(
   const order = await fetchOrder(orderId);
   if (!order) throw new Error("Order not found");
   if (order.customerId !== customerId) throw new Error("Not authorized");
+  // Pay-before: primary total already cleared at checkout.
+  if (order.paymentReceived === true) {
+    throw new Error("Checkout already paid — no post-delivery mark needed.");
+  }
   if (order.status !== "delivered" && order.status !== "runner_paid") {
     throw new Error("You can mark paid after delivery.");
   }
@@ -2589,6 +2593,10 @@ export async function markCustomerPaid(
 export async function confirmCustomerPayment(orderId: string): Promise<void> {
   const order = await fetchOrder(orderId);
   if (!order) throw new Error("Order not found");
+  // Pay-before: admin FPS confirm must not regress a prepaid delivery.
+  if (order.paymentReceived === true) {
+    throw new Error("Checkout already paid — no post-delivery confirm needed.");
+  }
   if (order.status !== "delivered" && order.status !== "runner_paid") {
     throw new Error("Payment can be confirmed after delivery.");
   }
