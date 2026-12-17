@@ -324,7 +324,10 @@ if (branch === "test/payment-before-delivery") {
     /!data\.keys\(\)\.has\('amountPaidByRunner'\)/.test(rules) &&
     /!data\.keys\(\)\.has\('actualSubtotal'\)/.test(rules) &&
     /!data\.keys\(\)\.has\('finalTotal'\)/.test(rules) &&
-    /!data\.keys\(\)\.has\('priceDifference'\)/.test(rules)
+    /!data\.keys\(\)\.has\('priceDifference'\)/.test(rules) &&
+    /function prepaidRunnerTillComposeOk/.test(rules) &&
+    /prepaidRunnerTillComposeOk\(\)/.test(rules) &&
+    /actual - est \+ heavy - disc/.test(rules)
   ) {
     ok("firestore.rules prepaid grocery/top-up/cancel/approve amount gates");
   } else {

@@ -174,7 +174,23 @@ service cloud.firestore {
         && !data.keys().has('amountPaidByRunner')
         && !data.keys().has('finalTotal')
         && !data.keys().has('actualSubtotal')
-        && !data.keys().has('priceDifference');
+        && !data.keys().has('priceDifference')
+        // No fake college discount / inflated estimate at create.
+        && (
+          !data.keys().has('discountApplied')
+          || data.discountApplied == false
+        )
+        && (
+          !data.keys().has('discountAmount')
+          || data.discountAmount == 0
+        )
+        && (
+          !data.keys().has('estimatedSubtotal')
+          || (
+            data.estimatedSubtotal is number
+            && data.estimatedSubtotal == data.subtotal
+          )
+        );
     }
 
     /**
@@ -220,6 +236,60 @@ service cloud.firestore {
             )
           )
         );
+    }
+
+    /**
+     * Prepaid till net must equal actual − checkout estimate + heavy − discount.
+     * Freezes estimatedSubtotal to the checkout quote; repeats the ≤10% discount
+     * cap on every runner write (not claim-only).
+     */
+    function prepaidRunnerTillComposeOk() {
+      let est = request.resource.data.keys().has('estimatedSubtotal')
+        ? request.resource.data.estimatedSubtotal
+        : resource.data.get('estimatedSubtotal', resource.data.subtotal);
+      let checkout = resource.data.subtotal;
+      let actual = request.resource.data.actualSubtotal;
+      let heavy = request.resource.data.get('heavyBagSurcharge', 0);
+      let disc = request.resource.data.get('discountApplied', false) == true
+        ? request.resource.data.get('discountAmount', 0)
+        : 0;
+      let net = actual - est + heavy - disc;
+      return (
+        // estimatedSubtotal may only equal the original checkout subtotal.
+        (
+          !changedKeys().has('estimatedSubtotal')
+          || (
+            request.resource.data.estimatedSubtotal is number
+            && request.resource.data.estimatedSubtotal == checkout
+          )
+        )
+        && (
+          !changedKeys().hasAny(['discountApplied', 'discountAmount'])
+          || (
+            request.resource.data.discountApplied == true
+            && request.resource.data.discountAmount is number
+            && request.resource.data.discountAmount > 0
+            && request.resource.data.canteenCollege is string
+            && request.resource.data.canteenCollege.size() > 0
+            && request.resource.data.discountAmount * 10 <= est + 1
+          )
+        )
+        && (
+          !changedKeys().hasAny([
+            'priceDifference', 'actualSubtotal', 'heavyBagSurcharge',
+            'discountAmount', 'discountApplied', 'refundAmount',
+            'priceAdjustmentStatus'
+          ])
+          || !request.resource.data.keys().has('actualSubtotal')
+          || !(actual is number)
+          || !(est is number)
+          || (
+            request.resource.data.priceDifference is number
+            && request.resource.data.priceDifference >= net - 0.02
+            && request.resource.data.priceDifference <= net + 0.02
+          )
+        )
+      );
     }
 
     /**
@@ -272,6 +342,7 @@ service cloud.firestore {
               && prepaidRefundWithinCapture(resource.data)
             )
           )
+          && prepaidRunnerTillComposeOk()
         );
     }
 
