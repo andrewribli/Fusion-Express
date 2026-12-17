@@ -299,14 +299,16 @@ if (branch === "test/payment-before-delivery") {
     /Always charge the server-side order total/.test(intent) &&
     /Checkout amount mismatch/.test(intent) &&
     /isAbandonedUnpaidCheckout/.test(intent) &&
-    /unpaid checkout expired/i.test(intent)
+    /unpaid checkout expired/i.test(intent) &&
+    /needsConfirm: true/.test(intent) &&
+    /status==paid alone is not alreadyPaid/.test(intent)
   ) {
     ok(
-      "create-intent charges server order.total + refuses abandoned unpaid checkout",
+      "create-intent: server total + abandon refuse + paid-without-stamp needsConfirm",
     );
   } else {
     fail(
-      "create-intent missing server-total / mismatch gate / abandon refuse",
+      "create-intent missing server-total / abandon / needsConfirm recovery gate",
     );
   }
 

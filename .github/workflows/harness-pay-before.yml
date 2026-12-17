@@ -96,6 +96,9 @@ jobs:
           grep -q "Checkout amount mismatch" apps/web/src/app/api/payments/create-intent/route.ts
           grep -q isAbandonedUnpaidCheckout apps/web/src/app/api/payments/create-intent/route.ts
           grep -q "unpaid checkout expired" apps/web/src/app/api/payments/create-intent/route.ts
+          grep -q 'needsConfirm: true' apps/web/src/app/api/payments/create-intent/route.ts
+          grep -q needsConfirm apps/web/src/app/track/page.tsx
+          grep -q needsConfirm apps/mobile/app/track.tsx
           grep -q 'where("status", "==", "paid")' packages/shared/src/orders.ts
           grep -q isVisibleOnRunnerBoard packages/shared/src/orders.ts
           grep -q awaiting_checkout_payment apps/web/src/app/api/email/order-placed/route.ts

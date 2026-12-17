@@ -83,12 +83,22 @@ export async function POST(request: NextRequest) {
         { status: 409 },
       );
     }
+    // Capture stamp is authoritative — status==paid alone is not alreadyPaid
+    // (confirm/webhook can still recover paymentReceived).
+    if (status === "paid" && order.paymentReceived !== true) {
+      return NextResponse.json(
+        {
+          error:
+            "Payment capture is still confirming. Open tracking to finish.",
+          needsConfirm: true,
+        },
+        { status: 409 },
+      );
+    }
     if (
-      status === "paid" ||
+      order.paymentReceived === true ||
       status === "customer_paid" ||
-      status === "runner_paid" ||
-      status === "completed" ||
-      order.paymentReceived === true
+      status === "completed"
     ) {
       return NextResponse.json(
         { error: "This order is already paid.", alreadyPaid: true },

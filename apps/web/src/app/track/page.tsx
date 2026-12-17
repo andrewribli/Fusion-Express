@@ -185,8 +185,32 @@ function TrackContent() {
         currency?: string;
         env?: "demo" | "prod";
         alreadyPaid?: boolean;
+        needsConfirm?: boolean;
       };
       if (data.alreadyPaid) {
+        await lookup(order.id);
+        return;
+      }
+      // status==paid without capture stamp — finish via confirm, not a new intent.
+      if (data.needsConfirm) {
+        const confirmRes = await fetch("/api/payments/confirm", {
+          method: "POST",
+          headers: await paymentAuthHeaders(),
+          body: JSON.stringify({ orderId: order.id }),
+        });
+        const confirmData = (await confirmRes.json().catch(() => ({}))) as {
+          error?: string;
+          paid?: boolean;
+          alreadyPaid?: boolean;
+        };
+        if (
+          !confirmRes.ok ||
+          !(confirmData.paid || confirmData.alreadyPaid)
+        ) {
+          throw new Error(
+            confirmData.error ?? data.error ?? "Could not confirm payment.",
+          );
+        }
         await lookup(order.id);
         return;
       }

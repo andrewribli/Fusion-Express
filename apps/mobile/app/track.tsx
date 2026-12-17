@@ -365,6 +365,7 @@ export default function TrackScreen() {
       const data = (await res.json().catch(() => ({}))) as {
         error?: string;
         alreadyPaid?: boolean;
+        needsConfirm?: boolean;
         checkoutUrl?: string;
         url?: string;
         intentId?: string;
@@ -374,6 +375,16 @@ export default function TrackScreen() {
       };
       if (data.alreadyPaid) {
         await load();
+        return;
+      }
+      // status==paid without capture stamp — finish via confirm, not a new intent.
+      if (data.needsConfirm) {
+        const ok = await confirmOnce();
+        if (!ok) {
+          throw new Error(
+            data.error || "Could not confirm payment capture.",
+          );
+        }
         return;
       }
       if (!res.ok) {
