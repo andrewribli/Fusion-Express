@@ -526,11 +526,13 @@ if (branch === "test/payment-before-delivery") {
   );
   if (
     /fieldBool\(fields,\s*"paymentReceived"\)/.test(pendingCount) &&
-    /status==paid alone is not claimable/.test(pendingCount)
+    /status==paid alone is not claimable/.test(pendingCount) &&
+    /fieldPath:\s*"paymentReceived"/.test(pendingCount) &&
+    /booleanValue:\s*true/.test(pendingCount)
   ) {
-    ok("pending-count API requires paymentReceived");
+    ok("pending-count API queries paid + paymentReceived");
   } else {
-    fail("pending-count API missing paymentReceived filter");
+    fail("pending-count API missing paymentReceived query filter");
   }
 
   const unpaidBanner = readFileSync(

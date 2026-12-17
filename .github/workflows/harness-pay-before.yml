@@ -116,6 +116,8 @@ jobs:
           grep -q "paymentReceived', false) == true" firestore.rules
           grep -q 'order.status !== "paid" || order.paymentReceived !== true' apps/web/src/lib/expo-push.ts
           grep -q 'fieldBool(fields, "paymentReceived")' apps/web/src/app/api/runner/pending-count/route.ts
+          grep -q 'fieldPath: "paymentReceived"' apps/web/src/app/api/runner/pending-count/route.ts
+          grep -q 'booleanValue: true' apps/web/src/app/api/runner/pending-count/route.ts
           grep -q 'checkout tips pass through 100%' packages/shared/src/order-status.ts
           grep -q 'Number(order.tip' packages/shared/src/order-status.ts
           grep -q 'paymentReceived !== true' apps/web/src/app/api/email/status/route.ts

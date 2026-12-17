@@ -53,10 +53,24 @@ export async function GET(request: Request) {
           structuredQuery: {
             from: [{ collectionId: col }],
             where: {
-              fieldFilter: {
-                field: { fieldPath: "status" },
-                op: "EQUAL",
-                value: { stringValue: "paid" },
+              compositeFilter: {
+                op: "AND",
+                filters: [
+                  {
+                    fieldFilter: {
+                      field: { fieldPath: "status" },
+                      op: "EQUAL",
+                      value: { stringValue: "paid" },
+                    },
+                  },
+                  {
+                    fieldFilter: {
+                      field: { fieldPath: "paymentReceived" },
+                      op: "EQUAL",
+                      value: { booleanValue: true },
+                    },
+                  },
+                ],
               },
             },
             limit: 40,

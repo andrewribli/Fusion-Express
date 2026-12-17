@@ -99,7 +99,7 @@ Mobile: point `webAssetOrigin()` at a staging/local web API that has Airwallex +
 - `apps/web/src/lib/airwallex-order-paid.ts` — pending → paid + runner notify
 - `apps/web/src/lib/expo-push.ts` — `created` push only when `paid` **and** `paymentReceived`
 - `apps/mobile/src/notifications.ts` — runner buzz on `paid` and skips docs without `paymentReceived`
-- `apps/web/src/app/api/runner/pending-count/route.ts` — public queue count requires `paymentReceived`
+- `apps/web/src/app/api/runner/pending-count/route.ts` — public queue queries `paid` + `paymentReceived`
 - `apps/web/src/app/api/email/order-placed/route.ts` — fan-out requires `paymentReceived` (not `status==paid` alone)
 - `isPrimaryPaymentSettled` — Track “marked paid” / mobile paid UI ignore `status==paid` without capture
 - `markOrderPaidFromAirwallex` / confirm / payment-return — recover or wait when `paid` lacks `paymentReceived`
