@@ -22,6 +22,7 @@ import {
   composePrepaidPriceAdjustment,
   computeTillPriceAdjustment,
   describePrepaidRefundPending,
+  prepaidAdjustedGrandTotal,
   prepaidCollegeDiscountRefundFields,
   prepaidHeavyBagAdjustmentFields,
   prepaidReceiptVarianceFields,
@@ -466,6 +467,17 @@ assert(
       /college discount −\$10/.test(copy) &&
       /refunded \$20/.test(copy),
     "refund pending copy lists till + college discount components",
+  );
+
+  assert(
+    prepaidAdjustedGrandTotal({
+      actualSubtotal: 112,
+      subtotal: 100,
+      deliveryFee: 10,
+      tip: 5,
+      heavyBagSurcharge: 5,
+    }) === 132,
+    "prepaidAdjustedGrandTotal includes till + delivery + tip + heavy bag",
   );
 
   // Re-saving the same till after approve must not reopen pending_customer.

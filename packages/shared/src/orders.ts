@@ -430,6 +430,25 @@ export function composePrepaidPriceAdjustment(opts: {
   };
 }
 
+/** Display total after till/heavy adjustments (includes tip + heavy bag). */
+export function prepaidAdjustedGrandTotal(order: {
+  actualSubtotal?: number;
+  estimatedSubtotal?: number;
+  subtotal: number;
+  deliveryFee: number;
+  tip?: number;
+  heavyBagSurcharge?: number;
+}): number {
+  const sub =
+    order.actualSubtotal ?? order.estimatedSubtotal ?? order.subtotal;
+  return round2(
+    Number(sub) +
+      Number(order.deliveryFee ?? 0) +
+      Math.max(0, Number(order.tip ?? 0)) +
+      Math.max(0, Math.round(Number(order.heavyBagSurcharge ?? 0) || 0)),
+  );
+}
+
 /**
  * Customer/admin-facing explanation for prepaid refund_pending after
  * till / heavy-bag / college-discount netting.
@@ -1859,7 +1878,14 @@ export async function approvePriceIncrease(
     throw new Error("This order is not waiting for a price approval");
   }
   const actualSubtotal = order.actualSubtotal ?? orderActualSubtotal(order.items);
-  const total = orderGrandTotal(actualSubtotal, order.deliveryFee, order.tip ?? 0);
+  // Include heavy bag so approved order.total matches what the customer saw.
+  const total = prepaidAdjustedGrandTotal({
+    actualSubtotal,
+    subtotal: actualSubtotal,
+    deliveryFee: order.deliveryFee,
+    tip: order.tip,
+    heavyBagSurcharge: order.heavyBagSurcharge,
+  });
   const now = new Date();
   await patchOrder(
     orderId,

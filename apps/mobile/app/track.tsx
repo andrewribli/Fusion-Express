@@ -22,6 +22,7 @@ import {
   customerAmountDue,
   describePrepaidRefundPending,
   fetchOrder,
+  prepaidAdjustedGrandTotal,
   getStepIndex,
   hasConfirmedGroceryTotal,
   isChatActive,
@@ -620,43 +621,19 @@ export default function TrackScreen() {
                         ? `Heavy bag surcharge $${order.heavyBagSurcharge} was added after checkout. Approve the $${order.priceDifference ?? 0} top-up, or cancel for a full refund.`
                         : `Heavy bag surcharge $${order.heavyBagSurcharge} was added after checkout. Approve the $${order.priceDifference ?? 0} top-up — cancel is no longer available after purchase.`
                       : canCustomerCancelOrder(order)
-                        ? `New total $${
-                            order.actualSubtotal != null
-                              ? order.actualSubtotal +
-                                order.deliveryFee +
-                                (order.tip ?? 0)
-                              : order.total
-                          }${
+                        ? `New total $${prepaidAdjustedGrandTotal(order)}${
                             (order.heavyBagSurcharge ?? 0) > 0
                               ? ` (includes heavy bag $${order.heavyBagSurcharge})`
                               : ""
                           }. You already paid the estimate — approve to continue (top-up $${order.priceDifference ?? 0}), or cancel for a full refund.`
-                        : `New total $${
-                            order.actualSubtotal != null
-                              ? order.actualSubtotal +
-                                order.deliveryFee +
-                                (order.tip ?? 0)
-                              : order.total
-                          }${
+                        : `New total $${prepaidAdjustedGrandTotal(order)}${
                             (order.heavyBagSurcharge ?? 0) > 0
                               ? ` (includes heavy bag $${order.heavyBagSurcharge})`
                               : ""
                           }. You already paid the estimate — approve to continue (top-up $${order.priceDifference ?? 0}). Cancel is no longer available after purchase.`
                     : canCustomerCancelOrder(order)
-                      ? `New total $${
-                          order.actualSubtotal != null
-                            ? order.actualSubtotal +
-                              order.deliveryFee +
-                              (order.tip ?? 0)
-                            : order.total
-                        }. Approve to continue, or cancel.`
-                      : `New total $${
-                          order.actualSubtotal != null
-                            ? order.actualSubtotal +
-                              order.deliveryFee +
-                              (order.tip ?? 0)
-                            : order.total
-                        }. Approve to continue. Cancel is no longer available after purchase.`}
+                      ? `New total $${prepaidAdjustedGrandTotal(order)}. Approve to continue, or cancel.`
+                      : `New total $${prepaidAdjustedGrandTotal(order)}. Approve to continue. Cancel is no longer available after purchase.`}
                 </Text>
                 <PrimaryButton
                   label={priceActing ? "Saving…" : "Approve new total"}

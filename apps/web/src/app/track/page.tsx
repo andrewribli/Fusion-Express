@@ -23,6 +23,7 @@ import {
   describePrepaidRefundPending,
   fetchOrder,
   approvePriceIncrease,
+  prepaidAdjustedGrandTotal,
 } from "@/lib/orders";
 import {
   canCustomerCancelOrder,
@@ -424,13 +425,7 @@ function TrackContent() {
                           (order.heavyBagSurcharge ?? 0) > 0
                             ? ` (includes heavy bag $${order.heavyBagSurcharge})`
                             : ""
-                        }. New total $${
-                          order.actualSubtotal != null
-                            ? order.actualSubtotal +
-                              order.deliveryFee +
-                              (order.tip ?? 0)
-                            : order.total
-                        }`}
+                        }. New total $${prepaidAdjustedGrandTotal(order)}`}
                     {order.paymentReceived
                       ? canCustomerCancelOrder(order)
                         ? ` You already paid the estimate online — approve to continue (top-up $${order.priceDifference ?? 0} collected separately), or cancel for a full refund.`
