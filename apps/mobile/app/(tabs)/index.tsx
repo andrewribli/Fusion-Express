@@ -40,6 +40,7 @@ import {
   type Restaurant,
 } from "../../src/canteen/restaurants";
 import { ProductImage } from "../../src/ProductImage";
+import { UnpaidCheckoutBanner } from "../../src/UnpaidCheckoutBanner";
 import { colors } from "../../src/theme";
 import type { RootStackParamList, TabsParamList } from "../../src/navigation";
 
@@ -340,6 +341,8 @@ export default function HomeScreen() {
           </View>
         ) : null}
       </View>
+
+      <UnpaidCheckoutBanner />
 
       {channel === "canteens" ? (
         <FlatList
