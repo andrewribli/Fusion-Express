@@ -25,6 +25,7 @@ import {
   prepaidAdjustedGrandTotal,
   prepaidCollegeDiscountRefundFields,
   prepaidHeavyBagAdjustmentFields,
+  prepaidPriceApprovalFields,
   prepaidReceiptVarianceFields,
   refundAmountOnPrepaidCancel,
 } from "../src/orders.ts";
@@ -479,6 +480,20 @@ assert(
     }) === 132,
     "prepaidAdjustedGrandTotal includes till + delivery + tip + heavy bag",
   );
+
+  {
+    const approved = prepaidPriceApprovalFields({
+      items: [{ itemId: "i1", name: "Milk", price: 20, quantity: 1 }],
+      actualSubtotal: 112,
+      deliveryFee: 10,
+      tip: 5,
+      heavyBagSurcharge: 5,
+    });
+    assert(
+      approved.subtotal === 112 && approved.total === 132,
+      "prepaidPriceApprovalFields rewrites grand total (till+delivery+tip+heavy) for customer+admin approve",
+    );
+  }
 
   // Re-saving the same till after approve must not reopen pending_customer.
   const keepApproved = prepaidReceiptVarianceFields(

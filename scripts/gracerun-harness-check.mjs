@@ -128,6 +128,18 @@ section("Smoke: pay-before invariants");
   else fail("smoke-pay-before-delivery failed");
 }
 
+{
+  const wf = readFileSync(
+    join(root, ".github/workflows/harness-pay-before.yml"),
+    "utf8",
+  );
+  if (/workflow_dispatch:/.test(wf) && /smoke:pay-before/.test(wf)) {
+    ok("CI harness-pay-before supports workflow_dispatch + smoke");
+  } else {
+    fail("CI harness-pay-before missing workflow_dispatch and/or smoke step");
+  }
+}
+
 section("Pay-before file rails (no deploy)");
 if (branch === "test/payment-before-delivery") {
   const rules = readFileSync(join(root, "firestore.rules"), "utf8");
@@ -196,11 +208,16 @@ if (branch === "test/payment-before-delivery") {
   }
   if (
     /customerApprovedPriceAt/.test(rules) &&
-    /force-approve prepaid till/.test(rules)
+    /force-approve prepaid till/.test(rules) &&
+    /'subtotal', 'total'/.test(rules)
   ) {
-    ok("firestore.rules admin may force-approve prepaid pending_customer");
+    ok(
+      "firestore.rules admin may force-approve prepaid pending_customer (incl subtotal/total rewrite)",
+    );
   } else {
-    fail("firestore.rules missing admin force-approve keys for pending_customer");
+    fail(
+      "firestore.rules missing admin force-approve keys for pending_customer (need subtotal/total)",
+    );
   }
   if (
     /awaitingOnlinePayment/.test(rules) &&
@@ -271,9 +288,11 @@ if (branch === "test/payment-before-delivery") {
     /function composePrepaidPriceAdjustment/.test(ordersSrc) &&
     /function describePrepaidRefundPending/.test(ordersSrc) &&
     /function prepaidAdjustedGrandTotal/.test(ordersSrc) &&
+    /function prepaidPriceApprovalFields/.test(ordersSrc) &&
     /function assertPrepaidDeliveryAllowed/.test(ordersSrc) &&
     /assertPrepaidDeliveryAllowed\(\{/.test(ordersSrc) &&
     /function adminForceApprovePriceIncrease/.test(ordersSrc) &&
+    /prepaidPriceApprovalFields\(order\)/.test(ordersSrc) &&
     /function fetchOrdersAwaitingCustomerPriceApproval/.test(ordersSrc) &&
     /function prepaidHeavyBagAdjustmentFields/.test(ordersSrc) &&
     /function prepaidCollegeDiscountRefundFields/.test(ordersSrc) &&
@@ -284,11 +303,11 @@ if (branch === "test/payment-before-delivery") {
     )
   ) {
     ok(
-      `orders.ts board queries status==paid (${paidQueries}x) + prepaid compose (incl submitTillPrices) + deliver gate + admin force-approve`,
+      `orders.ts board queries status==paid (${paidQueries}x) + prepaid compose (incl submitTillPrices) + deliver gate + admin force-approve totals`,
     );
   } else {
     fail(
-      "orders.ts missing paid board query, prepaid compose/submitTillPrices/deliver gate/admin force-approve, and/or skipCustomerPayDeadline",
+      "orders.ts missing paid board query, prepaid compose/submitTillPrices/deliver gate/admin force-approve totals, and/or skipCustomerPayDeadline",
     );
   }
 

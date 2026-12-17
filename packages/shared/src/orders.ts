@@ -1882,6 +1882,32 @@ export async function submitTillPrices(
   return fetchOrder(orderId);
 }
 
+/**
+ * Shared approve/force-approve totals so admin escape hatch cannot leave
+ * order.total stuck on the pre-till estimate while priceDifference still
+ * expects a top-up against the adjusted grand total.
+ */
+export function prepaidPriceApprovalFields(order: {
+  items: OrderItem[];
+  actualSubtotal?: number;
+  deliveryFee: number;
+  tip?: number;
+  heavyBagSurcharge?: number;
+}): { subtotal: number; total: number } {
+  const actualSubtotal =
+    order.actualSubtotal ?? orderActualSubtotal(order.items);
+  return {
+    subtotal: actualSubtotal,
+    total: prepaidAdjustedGrandTotal({
+      actualSubtotal,
+      subtotal: actualSubtotal,
+      deliveryFee: order.deliveryFee,
+      tip: order.tip,
+      heavyBagSurcharge: order.heavyBagSurcharge,
+    }),
+  };
+}
+
 export async function approvePriceIncrease(
   orderId: string,
   customerId: string,
@@ -1892,26 +1918,18 @@ export async function approvePriceIncrease(
   if (order.priceAdjustmentStatus !== "pending_customer") {
     throw new Error("This order is not waiting for a price approval");
   }
-  const actualSubtotal = order.actualSubtotal ?? orderActualSubtotal(order.items);
-  // Include heavy bag so approved order.total matches what the customer saw.
-  const total = prepaidAdjustedGrandTotal({
-    actualSubtotal,
-    subtotal: actualSubtotal,
-    deliveryFee: order.deliveryFee,
-    tip: order.tip,
-    heavyBagSurcharge: order.heavyBagSurcharge,
-  });
+  const { subtotal, total } = prepaidPriceApprovalFields(order);
   const now = new Date();
   await patchOrder(
     orderId,
     {
-      subtotal: actualSubtotal,
+      subtotal,
       total,
       priceAdjustmentStatus: "approved",
       customerApprovedPriceAt: Timestamp.fromDate(now),
     },
     (mock) => {
-      mock.subtotal = actualSubtotal;
+      mock.subtotal = subtotal;
       mock.total = total;
       mock.priceAdjustmentStatus = "approved";
       mock.customerApprovedPriceAt = now;
@@ -1922,7 +1940,8 @@ export async function approvePriceIncrease(
 /**
  * Admin escape hatch: prepaid till/heavy top-up stuck on pending_customer
  * (customer unreachable) — flip to approved so the runner can deliver.
- * Top-up collection remains on /admin/refunds after delivery.
+ * Rewrites subtotal/total the same way as customer approve so ledger +
+ * top-up collection stay consistent. Top-up still collected on /admin/refunds.
  */
 export async function adminForceApprovePriceIncrease(
   orderId: string,
@@ -1932,14 +1951,19 @@ export async function adminForceApprovePriceIncrease(
   if (order.priceAdjustmentStatus !== "pending_customer") {
     throw new Error("This order is not waiting for a price approval");
   }
+  const { subtotal, total } = prepaidPriceApprovalFields(order);
   const now = new Date();
   await patchOrder(
     orderId,
     {
+      subtotal,
+      total,
       priceAdjustmentStatus: "approved",
       customerApprovedPriceAt: Timestamp.fromDate(now),
     },
     (mock) => {
+      mock.subtotal = subtotal;
+      mock.total = total;
       mock.priceAdjustmentStatus = "approved";
       mock.customerApprovedPriceAt = now;
     },

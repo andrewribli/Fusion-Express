@@ -424,10 +424,12 @@ service cloud.firestore {
         );
 
       // Admin may force-approve prepaid till/heavy top-ups stuck on pending_customer
-      // (unblocks runner deliver) and mark refunds/top-ups collected.
+      // (unblocks runner deliver; may rewrite subtotal/total like customer approve)
+      // and mark refunds/top-ups collected.
       allow update: if isAdmin()
         && changedKeys().hasOnly([
           'priceAdjustmentStatus', 'customerApprovedPriceAt',
+          'subtotal', 'total',
           'refundedAt', 'topUpCollectedAt', 'updatedAt',
           'status', 'runnerPaidAt', 'adminVerified', 'customerNameOnReceipt',
           'runnerDeadline', 'customerDeadline', 'runnerWarningCount',
@@ -762,9 +764,11 @@ service cloud.firestore {
           )
         );
 
+      // Same admin force-approve + refund/top-up keys as live orders.
       allow update: if isAdmin()
         && changedKeys().hasOnly([
           'priceAdjustmentStatus', 'customerApprovedPriceAt',
+          'subtotal', 'total',
           'refundedAt', 'topUpCollectedAt', 'updatedAt',
           'status', 'runnerPaidAt', 'adminVerified', 'customerNameOnReceipt',
           'runnerDeadline', 'customerDeadline', 'runnerWarningCount',

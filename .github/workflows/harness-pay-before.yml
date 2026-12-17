@@ -7,6 +7,8 @@ on:
     branches: [test/payment-before-delivery]
   pull_request:
     branches: [test/payment-before-delivery]
+  # After the workflow file is on origin, Andrew can re-run without a new push.
+  workflow_dispatch:
 
 jobs:
   smoke:
@@ -66,6 +68,7 @@ jobs:
           grep -q "must mirror pay-before gates" firestore.rules
           grep -q "match /orders_test/{orderId}" firestore.rules
           grep -q adminForceApprovePriceIncrease packages/shared/src/orders.ts
+          grep -q prepaidPriceApprovalFields packages/shared/src/orders.ts
           grep -q adminForceApprovePriceIncrease apps/web/src/app/admin/refunds/page.tsx
           grep -q "below order total" apps/web/src/lib/airwallex-order-paid.ts
           grep -q "Checkout amount mismatch" apps/web/src/app/api/payments/create-intent/route.ts
