@@ -682,8 +682,15 @@ assert(
     matchAfterCollected != null &&
       matchAfterCollected.priceAdjustmentStatus === "none" &&
       matchAfterCollected.topUpCollectedAt === null &&
-      matchAfterCollected.topUpCollectedAmount === null,
-    "till match after collected top-up clears collection amount so a later overage starts fresh",
+      matchAfterCollected.topUpCollectedAmount !== null,
+    "till match after collected top-up clears At but keeps sticky collected amount",
+  );
+  assert(
+    prepaidTopUpOutstanding({
+      priceDifference: 20,
+      topUpCollectedAmount: 12,
+    }) === 8,
+    "later till-over after sticky collect only asks for the delta (20−12)",
   );
 
   try {

@@ -279,18 +279,16 @@ if (branch === "test/payment-before-delivery") {
     /'heavyBagSurcharge', 'topUpCollectedAt', 'topUpCollectedAmount'/.test(
       rules,
     ) &&
-    /May clear topUpCollectedAt \/ topUpCollectedAmount/.test(rules) &&
-    /Never erase collected top-up while a positive top-up net remains/.test(
-      rules,
-    ) &&
-    /priceDifference > 0/.test(rules)
+    /Collected amount is sticky for runners/.test(rules) &&
+    /topUpCollectedAmount > 0/.test(rules) &&
+    /!data\.keys\(\)\.has\('topUpCollectedAmount'\)/.test(rules)
   ) {
     ok(
-      "firestore.rules runner may clear topUpCollectedAt/Amount when leaving top-up rail",
+      "firestore.rules ban create-time top-up stamp and keep collected amount sticky",
     );
   } else {
     fail(
-      "firestore.rules missing runner topUpCollectedAt/Amount clear on till/heavy",
+      "firestore.rules missing sticky topUpCollectedAmount / create ban",
     );
   }
   if (
@@ -337,10 +335,17 @@ if (branch === "test/payment-before-delivery") {
     /!data\.keys\(\)\.has\('priceDifference'\)/.test(rules) &&
     /function prepaidRunnerTillComposeOk/.test(rules) &&
     /function prepaidCheckoutEstimate/.test(rules) &&
+    /function prepaidCollegeDiscountOk/.test(rules) &&
+    /prepaidCollegeDiscountOk\(\)/.test(rules) &&
     /prepaidRunnerTillComposeOk\(\)/.test(rules) &&
     /actual - est \+ heavy - disc/.test(rules) &&
     /tillTouched/.test(rules) &&
-    /runnerCollege\s*==\s*request\.resource\.data\.canteenCollege/.test(rules)
+    /!data\.keys\(\)\.has\('topUpCollectedAmount'\)/.test(rules) &&
+    /data\.keys\(\)\.has\('estimatedSubtotal'\)/.test(rules) &&
+    /orderChannel', ''\) == 'canteen'/.test(rules) &&
+    /request\.resource\.data\.canteenCollege == resource\.data\.canteenCollege/.test(
+      rules,
+    )
   ) {
     ok("firestore.rules prepaid grocery/top-up/cancel/approve amount gates");
   } else {

@@ -383,6 +383,8 @@ export function composePrepaidPriceAdjustment(opts: {
   previousStatus?: PriceAdjustmentStatus;
   previousPriceDifference?: number;
   topUpCollectedAt?: Date | null;
+  /** Sticky once > 0 — rules reject runner deletes of collected amount. */
+  topUpCollectedAmount?: number;
 }): {
   priceDifference: number;
   priceAdjustmentStatus: PriceAdjustmentStatus;
@@ -391,7 +393,7 @@ export function composePrepaidPriceAdjustment(opts: {
   total: number;
   /** Cleared when reopening a top-up gate after admin already collected. */
   topUpCollectedAt?: null;
-  /** Cleared when net leaves the top-up rail (match / refund) so a later overage starts fresh. */
+  /** Cleared only when no collected amount was stamped (rules keep amount sticky). */
   topUpCollectedAmount?: null;
 } {
   const tip = opts.tip ?? 0;
@@ -437,6 +439,10 @@ export function composePrepaidPriceAdjustment(opts: {
       ...(opts.topUpCollectedAt != null ? { topUpCollectedAt: null } : {}),
     };
   }
+  const collectedAmt = round2(
+    Math.max(0, Number(opts.topUpCollectedAmount ?? 0)),
+  );
+  // Rules keep collected amount sticky once > 0 — only clear At / unused stamps.
   if (net < 0) {
     return {
       priceDifference: net,
@@ -445,7 +451,7 @@ export function composePrepaidPriceAdjustment(opts: {
       subtotal,
       total,
       topUpCollectedAt: null,
-      topUpCollectedAmount: null,
+      ...(collectedAmt > 0 ? {} : { topUpCollectedAmount: null }),
     };
   }
   return {
@@ -455,7 +461,7 @@ export function composePrepaidPriceAdjustment(opts: {
     subtotal,
     total,
     topUpCollectedAt: null,
-    topUpCollectedAmount: null,
+    ...(collectedAmt > 0 ? {} : { topUpCollectedAmount: null }),
   };
 }
 
@@ -560,6 +566,7 @@ export function prepaidReceiptVarianceFields(
     priceAdjustmentStatus?: PriceAdjustmentStatus;
     priceDifference?: number;
     topUpCollectedAt?: Date | null;
+    topUpCollectedAmount?: number;
   },
   receiptSubtotal: number,
 ): null | {
@@ -601,6 +608,7 @@ export function prepaidReceiptVarianceFields(
       ? 0
       : order.priceDifference,
     topUpCollectedAt: order.topUpCollectedAt,
+    topUpCollectedAmount: order.topUpCollectedAmount,
   });
   return {
     estimatedSubtotal,
@@ -1707,13 +1715,16 @@ export function prepaidHeavyBagAdjustmentFields(
         };
       }
       if (delta === refund) {
+        const collected = round2(
+          Math.max(0, Number(order.topUpCollectedAmount ?? 0)),
+        );
         return {
           heavyBagSurcharge: next,
           refundAmount: null,
           priceDifference: 0,
           priceAdjustmentStatus: "none",
           topUpCollectedAt: null,
-          topUpCollectedAmount: null,
+          ...(collected > 0 ? {} : { topUpCollectedAmount: null }),
         };
       }
       return {
@@ -1748,13 +1759,16 @@ export function prepaidHeavyBagAdjustmentFields(
           status === "approved" ? "approved" : "pending_customer",
       };
     }
+    const collected = round2(
+      Math.max(0, Number(order.topUpCollectedAmount ?? 0)),
+    );
     return {
       heavyBagSurcharge: next,
       priceDifference: 0,
       priceAdjustmentStatus: "none",
       refundAmount: null,
       topUpCollectedAt: null,
-      topUpCollectedAmount: null,
+      ...(collected > 0 ? {} : { topUpCollectedAmount: null }),
     };
   }
   if (status === "refund_pending") {

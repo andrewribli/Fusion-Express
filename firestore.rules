@@ -175,6 +175,9 @@ service cloud.firestore {
         && !data.keys().has('finalTotal')
         && !data.keys().has('actualSubtotal')
         && !data.keys().has('priceDifference')
+        // No fake admin top-up collection at unpaid create.
+        && !data.keys().has('topUpCollectedAt')
+        && !data.keys().has('topUpCollectedAmount')
         // No fake college discount / inflated estimate at create.
         && (
           !data.keys().has('discountApplied')
@@ -184,13 +187,39 @@ service cloud.firestore {
           !data.keys().has('discountAmount')
           || data.discountAmount == 0
         )
-        && (
-          !data.keys().has('estimatedSubtotal')
-          || (
-            data.estimatedSubtotal is number
-            && data.estimatedSubtotal == data.subtotal
-          )
-        );
+        // Checkout must freeze the grocery quote for till variance.
+        && data.keys().has('estimatedSubtotal')
+        && data.estimatedSubtotal is number
+        && data.estimatedSubtotal == data.subtotal;
+    }
+
+    /** Frozen checkout grocery quote — never the runner-rewritten subtotal. */
+    function prepaidCheckoutEstimate(orderData) {
+      return orderData.keys().has('estimatedSubtotal')
+        && orderData.estimatedSubtotal is number
+        && orderData.estimatedSubtotal > 0
+        ? orderData.estimatedSubtotal
+        : orderData.subtotal;
+    }
+
+    /**
+     * College discount refund only on canteen orders, pinned to the create-time
+     * canteenCollege (runner cannot invent matching college ids).
+     */
+    function prepaidCollegeDiscountOk() {
+      return resource.data.get('orderChannel', '') == 'canteen'
+        && resource.data.keys().has('canteenCollege')
+        && resource.data.canteenCollege is string
+        && resource.data.canteenCollege.size() > 0
+        && request.resource.data.canteenCollege == resource.data.canteenCollege
+        && request.resource.data.runnerCollege is string
+        && request.resource.data.runnerCollege
+          == request.resource.data.canteenCollege
+        && request.resource.data.discountApplied == true
+        && request.resource.data.discountAmount is number
+        && request.resource.data.discountAmount > 0
+        && request.resource.data.discountAmount * 10
+          <= prepaidCheckoutEstimate(resource.data) + 1;
     }
 
     /**
@@ -199,6 +228,7 @@ service cloud.firestore {
      * Also caps subtotal rewrites used as groceryAmountDue fallback.
      */
     function prepaidRunnerGroceryOk() {
+      let est = prepaidCheckoutEstimate(resource.data);
       return resource.data.get('paymentReceived', false) != true
         || (
           (
@@ -207,6 +237,17 @@ service cloud.firestore {
               request.resource.data.subtotal is number
               && request.resource.data.subtotal > 0
               && request.resource.data.subtotal <= prepaidGroceryCeiling()
+              // Subtotal may drop (discount / till-under) or lock to till actual —
+              // never rise above the frozen checkout estimate alone.
+              && (
+                request.resource.data.subtotal <= est + 0.02
+                || (
+                  request.resource.data.keys().has('actualSubtotal')
+                  && request.resource.data.actualSubtotal is number
+                  && request.resource.data.subtotal
+                    == request.resource.data.actualSubtotal
+                )
+              )
             )
           )
           && (
@@ -238,15 +279,6 @@ service cloud.firestore {
         );
     }
 
-    /** Frozen checkout grocery quote — never the runner-rewritten subtotal. */
-    function prepaidCheckoutEstimate(orderData) {
-      return orderData.keys().has('estimatedSubtotal')
-        && orderData.estimatedSubtotal is number
-        && orderData.estimatedSubtotal > 0
-        ? orderData.estimatedSubtotal
-        : orderData.subtotal;
-    }
-
     /**
      * Prepaid till net must equal actual − checkout estimate + heavy − discount.
      * Freezes estimatedSubtotal to the create-time quote; requires actualSubtotal
@@ -276,17 +308,7 @@ service cloud.firestore {
         )
         && (
           !changedKeys().hasAny(['discountApplied', 'discountAmount'])
-          || (
-            request.resource.data.discountApplied == true
-            && request.resource.data.discountAmount is number
-            && request.resource.data.discountAmount > 0
-            && request.resource.data.canteenCollege is string
-            && request.resource.data.canteenCollege.size() > 0
-            && request.resource.data.runnerCollege is string
-            && request.resource.data.runnerCollege
-              == request.resource.data.canteenCollege
-            && request.resource.data.discountAmount * 10 <= est + 1
-          )
+          || prepaidCollegeDiscountOk()
         )
         && (
           !tillTouched
@@ -337,6 +359,21 @@ service cloud.firestore {
                 || request.resource.data.priceAdjustmentStatus
                   == 'pending_customer'
               )
+            )
+          )
+          // Negative till must land on refund_pending with matching refundAmount.
+          && (
+            !changedKeys().has('priceDifference')
+            || !(request.resource.data.priceDifference is number)
+            || request.resource.data.priceDifference >= 0
+            || (
+              request.resource.data.priceAdjustmentStatus == 'refund_pending'
+              && request.resource.data.refundAmount is number
+              && request.resource.data.refundAmount
+                >= -request.resource.data.priceDifference - 0.02
+              && request.resource.data.refundAmount
+                <= -request.resource.data.priceDifference + 0.02
+              && prepaidRefundWithinCapture(resource.data)
             )
           )
           && (
@@ -713,16 +750,7 @@ service cloud.firestore {
         && (
           !changedKeys().hasAny(['priceAdjustmentStatus', 'refundAmount'])
           || (
-            request.resource.data.discountApplied == true
-            && request.resource.data.discountAmount is number
-            && request.resource.data.discountAmount > 0
-            && request.resource.data.canteenCollege is string
-            && request.resource.data.canteenCollege.size() > 0
-            && request.resource.data.runnerCollege is string
-            && request.resource.data.runnerCollege
-              == request.resource.data.canteenCollege
-            && request.resource.data.discountAmount * 10
-              <= prepaidCheckoutEstimate(resource.data) + 1
+            prepaidCollegeDiscountOk()
             && request.resource.data.priceAdjustmentStatus == 'refund_pending'
             && prepaidRefundWithinCapture(resource.data)
             && request.resource.data.refundAmount
@@ -733,12 +761,10 @@ service cloud.firestore {
       // The assigned runner drives the order to delivery.
       // Pay-before: cannot mark delivered while a prepaid top-up is still
       // pending_customer (client assertPrepaidDeliveryAllowed + this rule).
-      // May clear topUpCollectedAt / topUpCollectedAmount when till/heavy leaves
-      // the top-up rail (net ≤ 0) — never while priceDifference stays positive.
-      // Prepaid refundAmount (till-under / discount / heavy net) must stay
-      // within the captured checkout amount. Runner cannot self-approve
-      // pending_customer; heavy bag only 0 or $5; amountPaidByRunner must
-      // match actualSubtotal when both are present.
+      // Once admin stamps topUpCollectedAmount > 0, runner cannot clear it
+      // (blocks clear-then-requeue). Prepaid refundAmount must stay within
+      // capture. Runner cannot self-approve pending_customer; heavy bag only
+      // 0 or $5; amountPaidByRunner must match actualSubtotal when both present.
       allow update: if isOrderRunner(resource.data)
         && changedKeys().hasOnly([
           'status', 'updatedAt', 'pickedUpAt', 'deliveredAt',
@@ -763,12 +789,18 @@ service cloud.firestore {
           || !request.resource.data.keys().has('topUpCollectedAmount')
         )
         && !(
-          // Never erase collected top-up while a positive top-up net remains
-          // (including approved→pending_customer reopen with PD still > 0).
-          (changedKeys().has('topUpCollectedAt')
-            || changedKeys().has('topUpCollectedAmount'))
-          && request.resource.data.get('priceDifference', 0) is number
-          && request.resource.data.priceDifference > 0
+          // Collected amount is sticky for runners — may clear At / re-queue
+          // UI, but cannot wipe or lower topUpCollectedAmount once > 0.
+          resource.data.keys().has('topUpCollectedAmount')
+          && resource.data.topUpCollectedAmount is number
+          && resource.data.topUpCollectedAmount > 0
+          && changedKeys().has('topUpCollectedAmount')
+          && (
+            !request.resource.data.keys().has('topUpCollectedAmount')
+            || !(request.resource.data.topUpCollectedAmount is number)
+            || request.resource.data.topUpCollectedAmount
+              < resource.data.topUpCollectedAmount
+          )
         )
         && (
           !changedKeys().has('refundAmount')
@@ -1134,16 +1166,7 @@ service cloud.firestore {
         && (
           !changedKeys().hasAny(['priceAdjustmentStatus', 'refundAmount'])
           || (
-            request.resource.data.discountApplied == true
-            && request.resource.data.discountAmount is number
-            && request.resource.data.discountAmount > 0
-            && request.resource.data.canteenCollege is string
-            && request.resource.data.canteenCollege.size() > 0
-            && request.resource.data.runnerCollege is string
-            && request.resource.data.runnerCollege
-              == request.resource.data.canteenCollege
-            && request.resource.data.discountAmount * 10
-              <= prepaidCheckoutEstimate(resource.data) + 1
+            prepaidCollegeDiscountOk()
             && request.resource.data.priceAdjustmentStatus == 'refund_pending'
             && prepaidRefundWithinCapture(resource.data)
             && request.resource.data.refundAmount
@@ -1175,10 +1198,16 @@ service cloud.firestore {
           || !request.resource.data.keys().has('topUpCollectedAmount')
         )
         && !(
-          (changedKeys().has('topUpCollectedAt')
-            || changedKeys().has('topUpCollectedAmount'))
-          && request.resource.data.get('priceDifference', 0) is number
-          && request.resource.data.priceDifference > 0
+          resource.data.keys().has('topUpCollectedAmount')
+          && resource.data.topUpCollectedAmount is number
+          && resource.data.topUpCollectedAmount > 0
+          && changedKeys().has('topUpCollectedAmount')
+          && (
+            !request.resource.data.keys().has('topUpCollectedAmount')
+            || !(request.resource.data.topUpCollectedAmount is number)
+            || request.resource.data.topUpCollectedAmount
+              < resource.data.topUpCollectedAmount
+          )
         )
         && (
           !changedKeys().has('refundAmount')

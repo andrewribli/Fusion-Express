@@ -142,9 +142,12 @@ jobs:
           grep -q "!data.keys().has('actualSubtotal')" firestore.rules
           grep -q 'function prepaidRunnerTillComposeOk' firestore.rules
           grep -q 'function prepaidCheckoutEstimate' firestore.rules
+          grep -q 'function prepaidCollegeDiscountOk' firestore.rules
           grep -q 'actual - est + heavy - disc' firestore.rules
           grep -q 'tillTouched' firestore.rules
           grep -q 'runnerCollege' firestore.rules
+          grep -q "!data.keys().has('topUpCollectedAmount')" firestore.rules
+          grep -q "data.keys().has('estimatedSubtotal')" firestore.rules
           grep -q isVisibleOnRunnerBoard packages/shared/src/orders.ts
           grep -q '"paymentReceived"' firestore.indexes.json
           grep -q awaiting_checkout_payment apps/web/src/app/api/email/order-placed/route.ts
