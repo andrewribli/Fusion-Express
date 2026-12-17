@@ -8,7 +8,10 @@ import {
   isCustomerPaymentOpen,
   needsCheckoutPayment,
 } from "@/lib/order-status";
-import { fetchOrdersByCustomer } from "@/lib/orders";
+import {
+  cancelAbandonedUnpaidCheckouts,
+  fetchOrdersByCustomer,
+} from "@/lib/orders";
 import type { Order } from "@/lib/types";
 
 /**
@@ -36,6 +39,9 @@ export function UnpaidOrdersBanner({
     void (async () => {
       try {
         const accountId = getUserAccountId(user);
+        // Drop stale unpaid checkouts so banners/cap stay honest.
+        await cancelAbandonedUnpaidCheckouts(accountId);
+        if (cancelled) return;
         const mine = await fetchOrdersByCustomer(accountId);
         if (cancelled) return;
         const mineOnly = mine.filter((o) => o.customerId === accountId);

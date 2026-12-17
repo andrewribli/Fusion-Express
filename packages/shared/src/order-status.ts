@@ -359,11 +359,20 @@ export function isCustomerPaymentOpen(
 }
 
 /** Unpaid checkout: customer still needs Airwallex before runners can claim. */
-export function needsCheckoutPayment(order: {
-  status: OrderStatus;
-  paymentReceived?: boolean;
-}): boolean {
-  return order.status === "pending" && !order.paymentReceived;
+export function needsCheckoutPayment(
+  order: {
+    status: OrderStatus;
+    paymentReceived?: boolean;
+    createdAt?: Date;
+  },
+  now = Date.now(),
+): boolean {
+  if (order.status !== "pending" || order.paymentReceived === true) {
+    return false;
+  }
+  // Stale unpaid holds are cancelled / dropped from banners — do not chase.
+  if (isAbandonedUnpaidCheckout(order, now)) return false;
+  return true;
 }
 
 /** Orders runners may claim from the available board (paid via Airwallex). */

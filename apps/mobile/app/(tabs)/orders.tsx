@@ -7,6 +7,7 @@ import type { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import {
+  cancelAbandonedUnpaidCheckouts,
   fetchOrdersByCustomer,
   needsCheckoutPayment,
   ORDER_STATUS_LABELS,
@@ -51,6 +52,7 @@ export default function OrdersScreen() {
     setLoading(true);
     setError("");
     try {
+      await cancelAbandonedUnpaidCheckouts(user.uid);
       setOrders(await fetchOrdersByCustomer(user.uid));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load orders");

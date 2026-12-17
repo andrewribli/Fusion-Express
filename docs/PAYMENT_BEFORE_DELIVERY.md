@@ -58,7 +58,7 @@ Prefer staging so you do not write to production `orders`:
 - Paid `paid` / `accepted` (before purchase): cancel allowed; order becomes `cancelled` with `priceAdjustmentStatus: refund_pending` and `refundAmount` = Airwallex captured amount when present (else `total`) so till-under variance cannot under-refund.
 - After `purchased`: no customer cancel (same as prod).
 - Home/Orders banner chases unpaid checkout (`needsCheckoutPayment`) before post-delivery unpaid.
-- Stale unpaid checkout (no Airwallex for `UNPAID_CHECKOUT_ABANDON_MS` = 2h) drops out of the 2-order placement cap and is auto-cancelled on the next `createOrder`.
+- Stale unpaid checkout (no Airwallex for `UNPAID_CHECKOUT_ABANDON_MS` = 2h) drops out of the 2-order placement cap / `needsCheckoutPayment`, and is auto-cancelled on `createOrder`, unpaid banner load, and mobile Orders refresh.
 
 Invariant smoke (no network; loads real `@fusion-express/shared` gates via tsx):
 

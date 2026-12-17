@@ -175,6 +175,14 @@ assert(
     }),
     "paid pending is never treated as abandoned unpaid checkout",
   );
+  assert(
+    !needsCheckoutPayment({
+      status: "pending",
+      paymentReceived: false,
+      createdAt: staleCreated,
+    }),
+    "abandoned unpaid checkout does not need checkout payment chase",
+  );
 }
 
 // Prepaid grocery till variance (estimate → actual).
