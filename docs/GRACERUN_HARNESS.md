@@ -55,6 +55,7 @@ Open Automations from the **Agents Window** to save the schedule — chat alone 
 | Pay-before branch tip | Committed locally (`86c4124`); ahead of origin by 1 | Andrew: say **push** to publish remote; do not merge to `main` |
 | ASC 1.0.25 (build 164) | EAS submits **canceled**; IPA finished | Andrew: ask to resubmit if still wanted; do not auto-submit |
 | Cloud Automation timer | Not armed from chat | Create hourly Automation in Agents Window (draft above) |
+| GitHub Actions smoke | Workflow `harness-pay-before` on this branch | Runs after **push** to `test/payment-before-delivery` |
 | Prod pay-after | Intact (`origin/main` claimable = `pending`) | Leave alone |
 
 ## Promote pay-before (only on ask)
