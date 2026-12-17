@@ -27,7 +27,7 @@ Do **not** merge to `main` or deploy production `www.gracerun.fit` unless Andrew
 
 **Grocery receipt variance** (till total ≠ estimate):
 - Till **lower** + prepaid → `refund_pending` (admin `/admin/refunds`)
-- Till **higher** + prepaid → customer approves; top-up collected manually afterward (Track shows a notice). Auto Airwallex top-up is deferred on this branch.
+- Till **higher** + prepaid → customer approves; admin collects top-up on `/admin/refunds` (Track shows a notice until `topUpCollectedAt`). Auto Airwallex top-up is deferred on this branch.
 
 After a pre-paid order is delivered, track does **not** require a second primary payment. Tips / adjustments remain a careful follow-up.
 

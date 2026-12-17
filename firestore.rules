@@ -394,7 +394,7 @@ service cloud.firestore {
 
       allow update: if isAdmin()
         && changedKeys().hasOnly([
-          'priceAdjustmentStatus', 'refundedAt', 'updatedAt',
+          'priceAdjustmentStatus', 'refundedAt', 'topUpCollectedAt', 'updatedAt',
           'status', 'runnerPaidAt', 'adminVerified', 'customerNameOnReceipt',
           'runnerDeadline', 'customerDeadline', 'runnerWarningCount',
           'customerWarningCount', 'runnerExpiredAt', 'customerOverdueAt',

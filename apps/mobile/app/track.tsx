@@ -551,7 +551,8 @@ export default function TrackScreen() {
 
             {order.priceAdjustmentStatus === "approved" &&
             order.paymentReceived &&
-            (order.priceDifference ?? 0) > 0 ? (
+            (order.priceDifference ?? 0) > 0 &&
+            !order.topUpCollectedAt ? (
               <Card className="mt-3 border-amber-200 bg-amber-50">
                 <Text className="text-sm font-bold text-amber-950">
                   Top-up pending

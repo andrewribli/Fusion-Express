@@ -316,6 +316,8 @@ export interface Order {
   priceAdjustmentStatus?: PriceAdjustmentStatus;
   refundAmount?: number;
   refundedAt?: Date;
+  /** Pay-before: admin collected till-overage top-up after customer approved. */
+  topUpCollectedAt?: Date;
   tillPricesSubmittedAt?: Date;
   customerApprovedPriceAt?: Date;
   fusionPaidByPlatform?: boolean;

@@ -307,6 +307,9 @@ function parseOrder(id: string, data: Record<string, unknown>): Order {
       | undefined,
     refundAmount: data.refundAmount != null ? Number(data.refundAmount) : undefined,
     refundedAt: data.refundedAt ? toDate(data.refundedAt) : undefined,
+    topUpCollectedAt: data.topUpCollectedAt
+      ? toDate(data.topUpCollectedAt)
+      : undefined,
     tillPricesSubmittedAt: data.tillPricesSubmittedAt
       ? toDate(data.tillPricesSubmittedAt)
       : undefined,
@@ -1410,6 +1413,58 @@ export async function fetchOrdersNeedingRefund(): Promise<Order[]> {
   ]
     .filter((o) => o.priceAdjustmentStatus === "refund_pending")
     .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
+}
+
+/**
+ * Pay-before: prepaid checkout where till ran higher and customer approved.
+ * Admin collects the delta manually, then markTopUpCollected.
+ */
+export async function fetchOrdersNeedingTopUp(): Promise<Order[]> {
+  if (isFirebaseConfigured()) {
+    const snap = await getDocs(
+      query(
+        collection(getDb(), ORDERS_COLLECTION),
+        where("priceAdjustmentStatus", "==", "approved"),
+        limit(ORDER_PAGE_SIZE),
+      ),
+    );
+    return parseSnapshotDocs(snap.docs)
+      .filter(
+        (o) =>
+          o.paymentReceived === true &&
+          typeof o.priceDifference === "number" &&
+          o.priceDifference > 0 &&
+          !o.topUpCollectedAt,
+      )
+      .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
+  }
+
+  return [
+    ...getMockPendingOrders(),
+    ...getMockActiveOrders(),
+    ...getMockRunnerOrders("demo-runner", true),
+  ]
+    .filter(
+      (o) =>
+        o.priceAdjustmentStatus === "approved" &&
+        o.paymentReceived === true &&
+        (o.priceDifference ?? 0) > 0 &&
+        !o.topUpCollectedAt,
+    )
+    .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
+}
+
+export async function markTopUpCollected(orderId: string): Promise<void> {
+  const now = new Date();
+  await patchOrder(
+    orderId,
+    {
+      topUpCollectedAt: Timestamp.fromDate(now),
+    },
+    (mock) => {
+      mock.topUpCollectedAt = now;
+    },
+  );
 }
 
 export function tillPricesReady(order: Order): boolean {
