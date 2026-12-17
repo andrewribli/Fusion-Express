@@ -270,7 +270,9 @@ if (branch === "test/payment-before-delivery") {
       rules,
     ) &&
     /May clear topUpCollectedAt \/ topUpCollectedAmount/.test(rules) &&
-    /not while still approved/.test(rules) &&
+    /Never erase collected top-up while a positive top-up net remains/.test(
+      rules,
+    ) &&
     /priceDifference > 0/.test(rules)
   ) {
     ok(
@@ -309,13 +311,32 @@ if (branch === "test/payment-before-delivery") {
     /function prepaidRunnerAdjustmentOk/.test(rules) &&
     /function prepaidCancelRefundAmountOk/.test(rules) &&
     /function prepaidCustomerApproveTotalsOk/.test(rules) &&
+    /function orderCreateFeesOk/.test(rules) &&
     /prepaidRunnerGroceryOk\(\)/.test(rules) &&
     /prepaidCustomerApproveTotalsOk\(\)/.test(rules) &&
-    /prepaidCancelRefundAmountOk\(resource\.data\)/.test(rules)
+    /prepaidCancelRefundAmountOk\(resource\.data\)/.test(rules) &&
+    /orderCreateFeesOk\(\)/.test(rules) &&
+    /priceDifference < 0/.test(rules) &&
+    /priorSettled/.test(rules)
   ) {
     ok("firestore.rules prepaid grocery/top-up/cancel/approve amount gates");
   } else {
     fail("firestore.rules missing prepaid grocery/top-up/cancel/approve helpers");
+  }
+
+  const orderStatusSrc = readFileSync(
+    join(root, "packages/shared/src/order-status.ts"),
+    "utf8",
+  );
+  if (
+    /never fall back to checkout estimate for runner payout/.test(
+      orderStatusSrc,
+    ) &&
+    /paymentReceived === true/.test(orderStatusSrc)
+  ) {
+    ok("groceryAmountDue skips subtotal fallback when prepaid");
+  } else {
+    fail("groceryAmountDue still falls back to subtotal for prepaid payouts");
   }
 
   const adminPayments = readFileSync(

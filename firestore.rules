@@ -143,33 +143,69 @@ service cloud.firestore {
       return 400;
     }
 
+    /** Create-time delivery/tip/heavy + total must match cart (no fee inflation). */
+    function orderCreateFeesOk() {
+      let data = request.resource.data;
+      let delivery = data.get('deliveryFee', 0);
+      let tip = data.get('tip', 0);
+      let heavy = data.get('heavyBagSurcharge', 0);
+      let expected = data.subtotal + delivery + tip + heavy;
+      return data.deliveryFee is number
+        && data.deliveryFee >= 0
+        && data.deliveryFee <= 80
+        && (
+          !data.keys().has('tip')
+          || (data.tip is number && data.tip >= 0 && data.tip <= 200)
+        )
+        && (
+          !data.keys().has('heavyBagSurcharge')
+          || data.heavyBagSurcharge in [0, 5]
+        )
+        && data.total is number
+        && data.total >= expected - 0.02
+        && data.total <= expected + 0.02;
+    }
+
     /**
      * When prepaid, grocery payout fields must be present as numbers, equal,
      * and under the hard ceiling — blocks inflated amountPaidByRunner/finalTotal.
+     * Also caps subtotal rewrites used as groceryAmountDue fallback.
      */
     function prepaidRunnerGroceryOk() {
       return resource.data.get('paymentReceived', false) != true
-        || !changedKeys().hasAny([
-          'amountPaidByRunner', 'actualSubtotal', 'finalTotal'
-        ])
         || (
-          request.resource.data.actualSubtotal is number
-          && request.resource.data.actualSubtotal > 0
-          && request.resource.data.actualSubtotal <= prepaidGroceryCeiling()
-          && (
-            !request.resource.data.keys().has('amountPaidByRunner')
+          (
+            !changedKeys().has('subtotal')
             || (
-              request.resource.data.amountPaidByRunner is number
-              && request.resource.data.amountPaidByRunner
-                == request.resource.data.actualSubtotal
+              request.resource.data.subtotal is number
+              && request.resource.data.subtotal > 0
+              && request.resource.data.subtotal <= prepaidGroceryCeiling()
             )
           )
           && (
-            !request.resource.data.keys().has('finalTotal')
+            !changedKeys().hasAny([
+              'amountPaidByRunner', 'actualSubtotal', 'finalTotal'
+            ])
             || (
-              request.resource.data.finalTotal is number
-              && request.resource.data.finalTotal
-                == request.resource.data.actualSubtotal
+              request.resource.data.actualSubtotal is number
+              && request.resource.data.actualSubtotal > 0
+              && request.resource.data.actualSubtotal <= prepaidGroceryCeiling()
+              && (
+                !request.resource.data.keys().has('amountPaidByRunner')
+                || (
+                  request.resource.data.amountPaidByRunner is number
+                  && request.resource.data.amountPaidByRunner
+                    == request.resource.data.actualSubtotal
+                )
+              )
+              && (
+                !request.resource.data.keys().has('finalTotal')
+                || (
+                  request.resource.data.finalTotal is number
+                  && request.resource.data.finalTotal
+                    == request.resource.data.actualSubtotal
+                )
+              )
             )
           )
         );
@@ -177,14 +213,22 @@ service cloud.firestore {
 
     /**
      * Bound prepaid priceDifference; positive net requires pending_customer.
-     * Runner may never stamp refunded (admin marks payouts).
+     * refund_pending must match −priceDifference and stay inside capture.
+     * Runner may never stamp refunded or re-queue after a settled refund.
      */
     function prepaidRunnerAdjustmentOk() {
+      let priorSettled = resource.data.get('priceAdjustmentStatus', '') == 'refunded'
+        || resource.data.keys().has('refundedAt');
       return resource.data.get('paymentReceived', false) != true
         || (
           (
             !changedKeys().has('priceAdjustmentStatus')
             || request.resource.data.priceAdjustmentStatus != 'refunded'
+          )
+          && !(
+            priorSettled
+            && changedKeys().has('priceAdjustmentStatus')
+            && request.resource.data.priceAdjustmentStatus == 'refund_pending'
           )
           && (
             !changedKeys().has('priceDifference')
@@ -197,6 +241,19 @@ service cloud.firestore {
                 || request.resource.data.priceAdjustmentStatus
                   == 'pending_customer'
               )
+            )
+          )
+          && (
+            request.resource.data.get('priceAdjustmentStatus', '') != 'refund_pending'
+            || (
+              request.resource.data.priceDifference is number
+              && request.resource.data.priceDifference < 0
+              && request.resource.data.refundAmount is number
+              && request.resource.data.refundAmount
+                >= -request.resource.data.priceDifference - 0.02
+              && request.resource.data.refundAmount
+                <= -request.resource.data.priceDifference + 0.02
+              && prepaidRefundWithinCapture(resource.data)
             )
           )
         );
@@ -460,7 +517,8 @@ service cloud.firestore {
         && (
           !request.resource.data.keys().has('priceAdjustmentStatus')
           || request.resource.data.priceAdjustmentStatus == 'none'
-        );
+        )
+        && orderCreateFeesOk();
 
       allow update: if isOrderCustomer(resource.data)
         && resource.data.status in ['delivered', 'runner_paid']
@@ -576,8 +634,7 @@ service cloud.firestore {
       // Pay-before: cannot mark delivered while a prepaid top-up is still
       // pending_customer (client assertPrepaidDeliveryAllowed + this rule).
       // May clear topUpCollectedAt / topUpCollectedAmount when till/heavy leaves
-      // the top-up rail or reopens the gate — but not while still approved
-      // with a positive priceDifference (that would re-queue collect).
+      // the top-up rail (net ≤ 0) — never while priceDifference stays positive.
       // Prepaid refundAmount (till-under / discount / heavy net) must stay
       // within the captured checkout amount. Runner cannot self-approve
       // pending_customer; heavy bag only 0 or $5; amountPaidByRunner must
@@ -606,9 +663,10 @@ service cloud.firestore {
           || !request.resource.data.keys().has('topUpCollectedAmount')
         )
         && !(
+          // Never erase collected top-up while a positive top-up net remains
+          // (including approved→pending_customer reopen with PD still > 0).
           (changedKeys().has('topUpCollectedAt')
             || changedKeys().has('topUpCollectedAmount'))
-          && request.resource.data.get('priceAdjustmentStatus', '') == 'approved'
           && request.resource.data.get('priceDifference', 0) is number
           && request.resource.data.priceDifference > 0
         )
@@ -889,7 +947,8 @@ service cloud.firestore {
         && (
           !request.resource.data.keys().has('priceAdjustmentStatus')
           || request.resource.data.priceAdjustmentStatus == 'none'
-        );
+        )
+        && orderCreateFeesOk();
 
       allow update: if isOrderCustomer(resource.data)
         && resource.data.status in ['delivered', 'runner_paid']
@@ -1015,7 +1074,6 @@ service cloud.firestore {
         && !(
           (changedKeys().has('topUpCollectedAt')
             || changedKeys().has('topUpCollectedAmount'))
-          && request.resource.data.get('priceAdjustmentStatus', '') == 'approved'
           && request.resource.data.get('priceDifference', 0) is number
           && request.resource.data.priceDifference > 0
         )

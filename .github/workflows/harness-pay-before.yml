@@ -127,6 +127,8 @@ jobs:
           grep -q 'function prepaidRunnerGroceryOk' firestore.rules
           grep -q 'function prepaidCancelRefundAmountOk' firestore.rules
           grep -q 'prepaidCustomerApproveTotalsOk()' firestore.rules
+          grep -q 'function orderCreateFeesOk' firestore.rules
+          grep -q 'never fall back to checkout estimate for runner payout' packages/shared/src/order-status.ts
           grep -q isVisibleOnRunnerBoard packages/shared/src/orders.ts
           grep -q '"paymentReceived"' firestore.indexes.json
           grep -q awaiting_checkout_payment apps/web/src/app/api/email/order-placed/route.ts

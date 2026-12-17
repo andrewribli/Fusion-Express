@@ -175,13 +175,14 @@ export function groceryAmountDue(order: {
   finalTotal?: number;
   actualSubtotal?: number;
   subtotal: number;
+  paymentReceived?: boolean;
 }): number {
-  return (
-    order.amountPaidByRunner ??
-    order.finalTotal ??
-    order.actualSubtotal ??
-    order.subtotal
-  );
+  const receipt =
+    order.amountPaidByRunner ?? order.finalTotal ?? order.actualSubtotal;
+  if (receipt != null) return receipt;
+  // Prepaid: never fall back to checkout estimate for runner payout.
+  if (order.paymentReceived === true) return 0;
+  return order.subtotal;
 }
 
 export function customerAmountDue(order: {
@@ -209,6 +210,7 @@ export function runnerReimburseTotal(order: {
   deliveryFee: number;
   heavyBagSurcharge?: number;
   tip?: number;
+  paymentReceived?: boolean;
 }): number {
   const delivery =
     Number(order.deliveryFee ?? 0) + Number(order.heavyBagSurcharge ?? 0);
