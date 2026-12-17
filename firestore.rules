@@ -440,7 +440,7 @@ service cloud.firestore {
         && changedKeys().hasOnly([
           'priceAdjustmentStatus', 'customerApprovedPriceAt',
           'subtotal', 'total',
-          'refundedAt', 'topUpCollectedAt', 'updatedAt',
+          'refundedAt', 'topUpCollectedAt', 'topUpCollectedAmount', 'updatedAt',
           'status', 'runnerPaidAt', 'adminVerified', 'customerNameOnReceipt',
           'runnerDeadline', 'customerDeadline', 'runnerWarningCount',
           'customerWarningCount', 'runnerExpiredAt', 'customerOverdueAt',
@@ -787,7 +787,7 @@ service cloud.firestore {
         && changedKeys().hasOnly([
           'priceAdjustmentStatus', 'customerApprovedPriceAt',
           'subtotal', 'total',
-          'refundedAt', 'topUpCollectedAt', 'updatedAt',
+          'refundedAt', 'topUpCollectedAt', 'topUpCollectedAmount', 'updatedAt',
           'status', 'runnerPaidAt', 'adminVerified', 'customerNameOnReceipt',
           'runnerDeadline', 'customerDeadline', 'runnerWarningCount',
           'customerWarningCount', 'runnerExpiredAt', 'customerOverdueAt',

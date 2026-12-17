@@ -16,6 +16,7 @@ import {
   fetchOrdersNeedingTopUp,
   markRefundComplete,
   markTopUpCollected,
+  prepaidTopUpOutstanding,
 } from "@/lib/orders";
 import type { Order } from "@/lib/types";
 
@@ -200,7 +201,7 @@ export default function AdminRefundsPage() {
                               <OrderChannelBadge order={order} />
                             </p>
                             <p className="font-semibold text-amber-800">
-                              Top-up ${order.priceDifference ?? 0}
+                              Top-up ${prepaidTopUpOutstanding(order)}
                             </p>
                           </div>
                           <p className="mt-1 text-gray-700">{order.customerName}</p>
@@ -246,7 +247,7 @@ export default function AdminRefundsPage() {
                               <OrderChannelBadge order={order} />
                             </p>
                             <p className="font-semibold text-amber-800">
-                              Collect ${order.priceDifference}
+                              Collect ${prepaidTopUpOutstanding(order)}
                             </p>
                           </div>
                           <p className="mt-1 text-gray-700">{order.customerName}</p>
@@ -254,8 +255,12 @@ export default function AdminRefundsPage() {
                             {formatDeliveryAddress(order.college, order.hall)}
                           </p>
                           <p className="mt-1 text-xs text-gray-500">
-                            Prepaid estimate → till higher by $
-                            {order.priceDifference}. New total ${order.total}.
+                            Prepaid estimate → till/heavy net $
+                            {order.priceDifference}
+                            {(order.topUpCollectedAmount ?? 0) > 0
+                              ? ` (already collected $${order.topUpCollectedAmount})`
+                              : ""}
+                            . New total ${order.total}.
                           </p>
                           <button
                             type="button"

@@ -313,6 +313,10 @@ function parseOrder(id: string, data: Record<string, unknown>): Order {
     topUpCollectedAt: data.topUpCollectedAt
       ? toDate(data.topUpCollectedAt)
       : undefined,
+    topUpCollectedAmount:
+      data.topUpCollectedAmount != null
+        ? Number(data.topUpCollectedAmount)
+        : undefined,
     tillPricesSubmittedAt: data.tillPricesSubmittedAt
       ? toDate(data.tillPricesSubmittedAt)
       : undefined,
@@ -405,7 +409,8 @@ export function composePrepaidPriceAdjustment(opts: {
   if (net > 0) {
     const priorDiff = Number(opts.previousPriceDifference ?? 0);
     // Never keep approved solely because a prior top-up was collected — a
-    // higher till/heavy net must reopen pending_customer.
+    // higher till/heavy net must reopen pending_customer. priceDifference is
+    // always the full net; outstanding = net − topUpCollectedAmount.
     const keepApproved =
       opts.previousStatus === "approved" && priorDiff + 0.01 >= net;
     if (keepApproved) {
@@ -417,20 +422,15 @@ export function composePrepaidPriceAdjustment(opts: {
         total,
       };
     }
-    const alreadyCollected = opts.topUpCollectedAt != null;
-    const incremental =
-      alreadyCollected &&
-      opts.previousStatus === "approved" &&
-      priorDiff > 0;
     return {
-      // If admin already collected the prior approved delta, only charge the
-      // increase so the refunds page does not double-collect.
-      priceDifference: incremental ? round2(Math.max(0, net - priorDiff)) : net,
+      priceDifference: net,
       priceAdjustmentStatus: "pending_customer",
       refundAmount: undefined,
       subtotal,
       total,
-      ...(alreadyCollected ? { topUpCollectedAt: null } : {}),
+      // Clear "fully collected" stamp so Track/admin show remaining owed after
+      // re-approve; topUpCollectedAmount is preserved on the order doc.
+      ...(opts.topUpCollectedAt != null ? { topUpCollectedAt: null } : {}),
     };
   }
   if (net < 0) {
@@ -451,6 +451,17 @@ export function composePrepaidPriceAdjustment(opts: {
     total,
     ...(opts.topUpCollectedAt != null ? { topUpCollectedAt: null } : {}),
   };
+}
+
+/** Remaining prepaid top-up admin should collect (full net − already collected). */
+export function prepaidTopUpOutstanding(order: {
+  priceDifference?: number;
+  topUpCollectedAmount?: number;
+}): number {
+  const owed = round2(Number(order.priceDifference ?? 0));
+  if (!(owed > 0)) return 0;
+  const paid = round2(Math.max(0, Number(order.topUpCollectedAmount ?? 0)));
+  return round2(Math.max(0, owed - paid));
 }
 
 /** Display total after till/heavy adjustments (includes tip + heavy bag). */
@@ -1670,15 +1681,13 @@ export function prepaidHeavyBagAdjustmentFields(
     }
 
     const baseDiff = round2(Number(order.priceDifference ?? 0));
-    const alreadyCollected =
-      order.topUpCollectedAt != null && status === "approved";
     return {
       heavyBagSurcharge: next,
-      // After a collected top-up, only the new heavy delta is owed.
-      priceDifference: alreadyCollected ? delta : round2(baseDiff + delta),
+      // Always full net; outstanding uses topUpCollectedAmount.
+      priceDifference: round2(baseDiff + delta),
       priceAdjustmentStatus: "pending_customer",
       refundAmount: null,
-      ...(alreadyCollected ? { topUpCollectedAt: null } : {}),
+      ...(order.topUpCollectedAt != null ? { topUpCollectedAt: null } : {}),
     };
   }
 
@@ -2155,10 +2164,7 @@ export async function fetchOrdersNeedingTopUp(): Promise<Order[]> {
     return parseSnapshotDocs(snap.docs)
       .filter(
         (o) =>
-          o.paymentReceived === true &&
-          typeof o.priceDifference === "number" &&
-          o.priceDifference > 0 &&
-          !o.topUpCollectedAt,
+          o.paymentReceived === true && prepaidTopUpOutstanding(o) > 0.01,
       )
       .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
   }
@@ -2172,21 +2178,30 @@ export async function fetchOrdersNeedingTopUp(): Promise<Order[]> {
       (o) =>
         o.priceAdjustmentStatus === "approved" &&
         o.paymentReceived === true &&
-        (o.priceDifference ?? 0) > 0 &&
-        !o.topUpCollectedAt,
+        prepaidTopUpOutstanding(o) > 0.01,
     )
     .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
 }
 
 export async function markTopUpCollected(orderId: string): Promise<void> {
+  const order = await fetchOrder(orderId);
+  if (!order) throw new Error("Order not found");
+  const collected = round2(
+    Math.max(
+      Number(order.priceDifference ?? 0),
+      Number(order.topUpCollectedAmount ?? 0),
+    ),
+  );
   const now = new Date();
   await patchOrder(
     orderId,
     {
       topUpCollectedAt: Timestamp.fromDate(now),
+      topUpCollectedAmount: collected,
     },
     (mock) => {
       mock.topUpCollectedAt = now;
+      mock.topUpCollectedAmount = collected;
     },
   );
 }

@@ -24,6 +24,7 @@ import {
   fetchOrder,
   approvePriceIncrease,
   prepaidAdjustedGrandTotal,
+  prepaidTopUpOutstanding,
 } from "@/lib/orders";
 import {
   canCustomerCancelOrder,
@@ -401,10 +402,9 @@ function TrackContent() {
             )}
             {order.priceAdjustmentStatus === "approved" &&
               order.paymentReceived &&
-              (order.priceDifference ?? 0) > 0 &&
-              !order.topUpCollectedAt && (
+              prepaidTopUpOutstanding(order) > 0.01 && (
               <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900">
-                You approved a top-up of +${order.priceDifference}
+                You approved a top-up of +${prepaidTopUpOutstanding(order)}
                 {(order.heavyBagSurcharge ?? 0) > 0
                   ? ` (includes heavy bag $${order.heavyBagSurcharge})`
                   : ""}
@@ -428,8 +428,8 @@ function TrackContent() {
                         }. New total $${prepaidAdjustedGrandTotal(order)}`}
                     {order.paymentReceived
                       ? canCustomerCancelOrder(order)
-                        ? ` You already paid the estimate online — approve to continue (top-up $${order.priceDifference ?? 0} collected separately), or cancel for a full refund.`
-                        : ` You already paid the estimate online — approve to continue (top-up $${order.priceDifference ?? 0} collected separately). The runner has already purchased, so cancel is no longer available.`
+                        ? ` You already paid the estimate online — approve to continue (top-up $${prepaidTopUpOutstanding(order)} collected separately), or cancel for a full refund.`
+                        : ` You already paid the estimate online — approve to continue (top-up $${prepaidTopUpOutstanding(order)} collected separately). The runner has already purchased, so cancel is no longer available.`
                       : canCustomerCancelOrder(order)
                         ? " Approve to continue, or cancel for a full refund of anything already paid."
                         : " Approve to continue. Cancel is no longer available after purchase."}

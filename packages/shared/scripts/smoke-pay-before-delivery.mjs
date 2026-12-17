@@ -27,6 +27,7 @@ import {
   prepaidHeavyBagAdjustmentFields,
   prepaidPriceApprovalFields,
   prepaidReceiptVarianceFields,
+  prepaidTopUpOutstanding,
   refundAmountOnPrepaidCancel,
 } from "../src/orders.ts";
 
@@ -554,15 +555,23 @@ assert(
       priceAdjustmentStatus: "approved",
       priceDifference: 12,
       topUpCollectedAt: new Date(),
+      topUpCollectedAmount: 12,
     },
     120,
   );
   assert(
     afterCollectedHigher != null &&
       afterCollectedHigher.priceAdjustmentStatus === "pending_customer" &&
-      afterCollectedHigher.priceDifference === 8 &&
+      afterCollectedHigher.priceDifference === 20 &&
       afterCollectedHigher.topUpCollectedAt === null,
-    "higher till after collected top-up reopens pending_customer for incremental $8 only",
+    "higher till after collected top-up reopens pending_customer with full net $20",
+  );
+  assert(
+    prepaidTopUpOutstanding({
+      priceDifference: 20,
+      topUpCollectedAmount: 12,
+    }) === 8,
+    "outstanding top-up after partial collect is $8 (20−12)",
   );
 
   const afterCollectedSame = prepaidReceiptVarianceFields(
@@ -576,6 +585,7 @@ assert(
       priceAdjustmentStatus: "approved",
       priceDifference: 12,
       topUpCollectedAt: new Date(),
+      topUpCollectedAmount: 12,
     },
     112,
   );
@@ -593,15 +603,23 @@ assert(
       priceAdjustmentStatus: "approved",
       priceDifference: 12,
       topUpCollectedAt: new Date(),
+      topUpCollectedAmount: 12,
       heavyBagSurcharge: 0,
     },
     5,
   );
   assert(
     heavyAfterCollected.priceAdjustmentStatus === "pending_customer" &&
-      heavyAfterCollected.priceDifference === 5 &&
+      heavyAfterCollected.priceDifference === 17 &&
       heavyAfterCollected.topUpCollectedAt === null,
-    "heavy bag after collected top-up reopens pending_customer for incremental $5 only",
+    "heavy bag after collected top-up reopens pending_customer with full net $17",
+  );
+  assert(
+    prepaidTopUpOutstanding({
+      priceDifference: 17,
+      topUpCollectedAmount: 12,
+    }) === 5,
+    "outstanding after heavy-on-collected is $5 (17−12)",
   );
 
   try {

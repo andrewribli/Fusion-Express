@@ -73,6 +73,9 @@ jobs:
           grep -q 'refundedAt: deleteField()' packages/shared/src/orders.ts
           grep -q 'discountAlreadySettled' packages/shared/src/orders.ts
           grep -q 'Never keep approved solely because a prior top-up was collected' packages/shared/src/orders.ts
+          grep -q prepaidTopUpOutstanding packages/shared/src/orders.ts
+          grep -q topUpCollectedAmount packages/shared/src/orders.ts
+          grep -q topUpCollectedAmount firestore.rules
           grep -q "refundedAt" firestore.rules
           grep -q "'heavyBagSurcharge', 'topUpCollectedAt'" firestore.rules
           grep -q adminForceApprovePriceIncrease apps/web/src/app/admin/refunds/page.tsx

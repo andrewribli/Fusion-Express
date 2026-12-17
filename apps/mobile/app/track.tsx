@@ -23,6 +23,7 @@ import {
   describePrepaidRefundPending,
   fetchOrder,
   prepaidAdjustedGrandTotal,
+  prepaidTopUpOutstanding,
   getStepIndex,
   hasConfirmedGroceryTotal,
   isChatActive,
@@ -587,14 +588,13 @@ export default function TrackScreen() {
 
             {order.priceAdjustmentStatus === "approved" &&
             order.paymentReceived &&
-            (order.priceDifference ?? 0) > 0 &&
-            !order.topUpCollectedAt ? (
+            prepaidTopUpOutstanding(order) > 0.01 ? (
               <Card className="mt-3 border-amber-200 bg-amber-50">
                 <Text className="text-sm font-bold text-amber-950">
                   Top-up pending
                 </Text>
                 <Text className="mt-1 text-sm text-amber-900">
-                  You approved a top-up of +${order.priceDifference}
+                  You approved a top-up of +${prepaidTopUpOutstanding(order)}
                   {(order.heavyBagSurcharge ?? 0) > 0
                     ? ` (includes heavy bag $${order.heavyBagSurcharge})`
                     : ""}
@@ -618,19 +618,19 @@ export default function TrackScreen() {
                       (order.priceDifference ?? 0) ===
                         (order.heavyBagSurcharge ?? 0)
                       ? canCustomerCancelOrder(order)
-                        ? `Heavy bag surcharge $${order.heavyBagSurcharge} was added after checkout. Approve the $${order.priceDifference ?? 0} top-up, or cancel for a full refund.`
-                        : `Heavy bag surcharge $${order.heavyBagSurcharge} was added after checkout. Approve the $${order.priceDifference ?? 0} top-up — cancel is no longer available after purchase.`
+                        ? `Heavy bag surcharge $${order.heavyBagSurcharge} was added after checkout. Approve the $${prepaidTopUpOutstanding(order)} top-up, or cancel for a full refund.`
+                        : `Heavy bag surcharge $${order.heavyBagSurcharge} was added after checkout. Approve the $${prepaidTopUpOutstanding(order)} top-up — cancel is no longer available after purchase.`
                       : canCustomerCancelOrder(order)
                         ? `New total $${prepaidAdjustedGrandTotal(order)}${
                             (order.heavyBagSurcharge ?? 0) > 0
                               ? ` (includes heavy bag $${order.heavyBagSurcharge})`
                               : ""
-                          }. You already paid the estimate — approve to continue (top-up $${order.priceDifference ?? 0}), or cancel for a full refund.`
+                          }. You already paid the estimate — approve to continue (top-up $${prepaidTopUpOutstanding(order)}), or cancel for a full refund.`
                         : `New total $${prepaidAdjustedGrandTotal(order)}${
                             (order.heavyBagSurcharge ?? 0) > 0
                               ? ` (includes heavy bag $${order.heavyBagSurcharge})`
                               : ""
-                          }. You already paid the estimate — approve to continue (top-up $${order.priceDifference ?? 0}). Cancel is no longer available after purchase.`
+                          }. You already paid the estimate — approve to continue (top-up $${prepaidTopUpOutstanding(order)}). Cancel is no longer available after purchase.`
                     : canCustomerCancelOrder(order)
                       ? `New total $${prepaidAdjustedGrandTotal(order)}. Approve to continue, or cancel.`
                       : `New total $${prepaidAdjustedGrandTotal(order)}. Approve to continue. Cancel is no longer available after purchase.`}

@@ -312,6 +312,8 @@ if (branch === "test/payment-before-delivery") {
     /Never keep approved solely because a prior top-up was collected/.test(
       ordersSrc,
     ) &&
+    /function prepaidTopUpOutstanding/.test(ordersSrc) &&
+    /topUpCollectedAmount/.test(ordersSrc) &&
     /function assertPrepaidDeliveryAllowed/.test(ordersSrc) &&
     /assertPrepaidDeliveryAllowed\(\{/.test(ordersSrc) &&
     /function adminForceApprovePriceIncrease/.test(ordersSrc) &&

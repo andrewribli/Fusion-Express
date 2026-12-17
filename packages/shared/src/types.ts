@@ -320,6 +320,8 @@ export interface Order {
   refundedAt?: Date;
   /** Pay-before: admin collected till-overage top-up after customer approved. */
   topUpCollectedAt?: Date;
+  /** Cumulative top-up amount admin has already collected (vs full priceDifference). */
+  topUpCollectedAmount?: number;
   tillPricesSubmittedAt?: Date;
   customerApprovedPriceAt?: Date;
   fusionPaidByPlatform?: boolean;
