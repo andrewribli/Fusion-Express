@@ -184,6 +184,56 @@ if (branch === "test/payment-before-delivery") {
   } else {
     fail("create-intent missing server-total / mismatch gate");
   }
+
+  const ordersSrc = readFileSync(
+    join(root, "packages/shared/src/orders.ts"),
+    "utf8",
+  );
+  const paidQueries = (
+    ordersSrc.match(/where\("status",\s*"==",\s*"paid"\)/g) || []
+  ).length;
+  if (paidQueries >= 2 && /isVisibleOnRunnerBoard/.test(ordersSrc)) {
+    ok(
+      `orders.ts board queries status==paid (${paidQueries}x) + isVisibleOnRunnerBoard`,
+    );
+  } else {
+    fail(
+      "orders.ts missing paid board query and/or isVisibleOnRunnerBoard filter",
+    );
+  }
+
+  const orderPlaced = readFileSync(
+    join(root, "apps/web/src/app/api/email/order-placed/route.ts"),
+    "utf8",
+  );
+  if (/awaiting_checkout_payment/.test(orderPlaced)) {
+    ok("order-placed skips fan-out until checkout payment");
+  } else {
+    fail("order-placed missing awaiting_checkout_payment skip");
+  }
+
+  const expoPush = readFileSync(
+    join(root, "apps/web/src/lib/expo-push.ts"),
+    "utf8",
+  );
+  if (
+    /order\.status !== "paid"/.test(expoPush) &&
+    /paymentReceived !== true/.test(expoPush)
+  ) {
+    ok("expo-push created event gated on paid/paymentReceived");
+  } else {
+    fail("expo-push created event missing paid gate");
+  }
+
+  const mobilePush = readFileSync(
+    join(root, "apps/mobile/src/notifications.ts"),
+    "utf8",
+  );
+  if (/where\("status",\s*"==",\s*"paid"\)/.test(mobilePush)) {
+    ok("mobile runner buzz listens for paid only");
+  } else {
+    fail("mobile notifications.ts not listening for paid-only orders");
+  }
 } else {
   warn("skip pay-before file rails (not on test/payment-before-delivery)");
 }

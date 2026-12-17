@@ -24,6 +24,7 @@ import {
   isClaimableOrderStatus,
   isCustomerPaymentOpen,
   isRunnerDeliveryOpen,
+  isVisibleOnRunnerBoard,
   MAX_ACTIVE_CUSTOMER_ORDERS,
   normalizeOrderStatus,
   RUNNER_DEADLINE_REMINDER_MS,
@@ -527,9 +528,12 @@ function filterCampusOrders(orders: Order[], campus?: CampusId): Order[] {
   return orders.filter((o) => orderCampus(o) === campus);
 }
 
-/** Test orders stay out of the public runner job board and pending-count API. */
+/**
+ * Public runner job board / pending-count: claimable + non-test only.
+ * Pay-before: claimable = paid (see isVisibleOnRunnerBoard).
+ */
 function filterRunnerBoardOrders(orders: Order[]): Order[] {
-  return orders.filter((o) => o.isTest !== true);
+  return orders.filter((o) => isVisibleOnRunnerBoard(o));
 }
 
 const ORDER_PAGE_SIZE = 100;
@@ -593,7 +597,9 @@ async function fetchUnscopedPendingOrders(
   }
 
   return filterOwnOrders(
-    getMockPendingOrders().filter((o) => !o.runnerId),
+    getMockPendingOrders().filter(
+      (o) => !o.runnerId && isClaimableOrderStatus(o.status),
+    ),
     excludeCustomerId,
   );
 }
