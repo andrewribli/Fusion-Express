@@ -35,6 +35,7 @@ import {
   getEstimatedDeliveryTime,
   getUnitPrice,
   lineTotal,
+  TIP_PRESETS,
 } from "@fusion-express/shared";
 import { useAuth } from "../src/auth";
 import { useCart } from "../src/cart";
@@ -100,6 +101,8 @@ export default function CanteenCheckoutScreen() {
     clampSchedule(defaultScheduleSlot()),
   );
   const [showPicker, setShowPicker] = useState(false);
+  const [tip, setTip] = useState(0);
+  const [customTip, setCustomTip] = useState("");
   const bounds = scheduleBounds();
 
   const deliveryFee = CANTEEN_DELIVERY_FEE;
@@ -108,7 +111,8 @@ export default function CanteenCheckoutScreen() {
     () => computeCollegeDiscount(subtotal, college, canteenCollege),
     [subtotal, college, canteenCollege],
   );
-  const total = subtotal + deliveryFee;
+  const tipAmount = Math.max(0, customTip ? Number(customTip) || 0 : tip);
+  const total = subtotal + deliveryFee + tipAmount;
 
   function pickCollege(name: CuhkCollege) {
     setCollege(name);
@@ -190,7 +194,8 @@ export default function CanteenCheckoutScreen() {
         customerNote: note.trim() || "None for now",
         subtotal: foodSubtotal,
         deliveryFee,
-        total: foodSubtotal + deliveryFee,
+        tip: tipAmount || undefined,
+        total,
         paymentReceived: false,
         paymentProvider: "airwallex",
         awaitingOnlinePayment: true,
@@ -199,7 +204,7 @@ export default function CanteenCheckoutScreen() {
         isScheduled: timing === "schedule",
         scheduledFor: when,
       });
-      const chargeTotal = foodSubtotal + deliveryFee;
+      const chargeTotal = total;
       try {
         await startCheckoutAirwallex({
           orderId,
@@ -439,6 +444,45 @@ export default function CanteenCheckoutScreen() {
           </Card>
 
           <Card className="mt-3">
+            <SectionLabel>Tip (optional)</SectionLabel>
+            <View className="mt-2 flex-row flex-wrap gap-2">
+              {TIP_PRESETS.map((amount) => (
+                <Pressable
+                  key={amount}
+                  className={`rounded-full px-4 py-2 ${
+                    tip === amount && !customTip ? "bg-fusion" : "bg-gray-100"
+                  }`}
+                  onPress={() => {
+                    setTip(amount);
+                    setCustomTip("");
+                  }}
+                >
+                  <Text
+                    className={`text-sm font-semibold ${
+                      tip === amount && !customTip
+                        ? "text-white"
+                        : "text-gray-700"
+                    }`}
+                  >
+                    {amount === 0 ? "None" : `$${amount}`}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+            <TextInput
+              className="mt-2 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900"
+              keyboardType="decimal-pad"
+              placeholder="Custom tip ($)"
+              placeholderTextColor="#9CA3AF"
+              value={customTip}
+              onChangeText={(v) => {
+                setCustomTip(v);
+                setTip(0);
+              }}
+            />
+          </Card>
+
+          <Card className="mt-3">
             <Text className="text-sm font-bold text-gray-900">
               {restaurant?.shortName ?? "Canteen"}
             </Text>
@@ -450,6 +494,7 @@ export default function CanteenCheckoutScreen() {
             </Text>
             <Text className="mt-1 text-sm text-gray-600">
               Food ${subtotal} · delivery ${deliveryFee}
+              {tipAmount > 0 ? ` · tip $${tipAmount}` : ""}
             </Text>
             {canteenCollege ? (
               <Text className="mt-2 text-xs text-gray-600">

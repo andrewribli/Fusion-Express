@@ -37,6 +37,7 @@ import {
   lineTotal,
   MAX_ORDER_VALUE,
   ORDER_LIMIT_MESSAGE,
+  TIP_PRESETS,
 } from "@fusion-express/shared";
 import { useAuth } from "../src/auth";
 import { useCart } from "../src/cart";
@@ -92,13 +93,16 @@ export default function CheckoutScreen() {
     clampSchedule(defaultScheduleSlot()),
   );
   const [showPicker, setShowPicker] = useState(false);
+  const [tip, setTip] = useState(0);
+  const [customTip, setCustomTip] = useState("");
 
   const weightKg = cartTotalWeightKg(items);
   const fee = useMemo(
     () => calculateDeliveryFee({ weightKg, college }),
     [weightKg, college],
   );
-  const total = subtotal + fee.deliveryFee;
+  const tipAmount = Math.max(0, customTip ? Number(customTip) || 0 : tip);
+  const total = subtotal + fee.deliveryFee + tipAmount;
   const overLimit = isOverOrderLimit(subtotal);
   const bounds = scheduleBounds();
 
@@ -177,6 +181,7 @@ export default function CheckoutScreen() {
         customerNote: note.trim() || "None for now",
         subtotal: foodSubtotal,
         deliveryFee: fee.deliveryFee,
+        tip: tipAmount || undefined,
         total,
         paymentReceived: false,
         paymentProvider: "airwallex",
@@ -461,6 +466,47 @@ export default function CheckoutScreen() {
                 </Card>
 
                 <Card className="mt-3">
+                  <SectionLabel>Tip (optional)</SectionLabel>
+                  <View className="mt-2 flex-row flex-wrap gap-2">
+                    {TIP_PRESETS.map((amount) => (
+                      <Pressable
+                        key={amount}
+                        className={`rounded-full px-4 py-2 ${
+                          tip === amount && !customTip
+                            ? "bg-fusion"
+                            : "bg-gray-100"
+                        }`}
+                        onPress={() => {
+                          setTip(amount);
+                          setCustomTip("");
+                        }}
+                      >
+                        <Text
+                          className={`text-sm font-semibold ${
+                            tip === amount && !customTip
+                              ? "text-white"
+                              : "text-gray-700"
+                          }`}
+                        >
+                          {amount === 0 ? "None" : `$${amount}`}
+                        </Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                  <TextInput
+                    className="mt-2 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900"
+                    keyboardType="decimal-pad"
+                    placeholder="Custom tip ($)"
+                    placeholderTextColor="#9CA3AF"
+                    value={customTip}
+                    onChangeText={(v) => {
+                      setCustomTip(v);
+                      setTip(0);
+                    }}
+                  />
+                </Card>
+
+                <Card className="mt-3">
                   <Text className="text-sm text-gray-600">
                     {formatDeliveryAddress(college, hall)}
                   </Text>
@@ -479,6 +525,7 @@ export default function CheckoutScreen() {
                   </Text>
                   <Text className="mt-1 text-sm text-gray-600">
                     Items ${subtotal} · delivery ${fee.deliveryFee}
+                    {tipAmount > 0 ? ` · tip $${tipAmount}` : ""}
                     {fee.extraKg > 0
                       ? ` (incl. $${WEIGHT_SURCHARGE_PER_KG}/extra kg)`
                       : ""}
@@ -523,8 +570,9 @@ export default function CheckoutScreen() {
                       onPress={() => void place()}
                     />
                     <Text className="mt-2 text-center text-[11px] text-gray-500">
-                      Charged now (catalog estimate + delivery). Till variance is
-                      refunded or topped up after the runner shops.
+                      Charged now (catalog estimate + delivery
+                      {tipAmount > 0 ? " + tip" : ""}). Till variance is refunded
+                      or topped up after the runner shops.
                     </Text>
                   </>
                 )}
