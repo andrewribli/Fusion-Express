@@ -81,6 +81,21 @@ export async function POST(request: Request) {
       );
     }
 
+    // Pay-before-delivery: do not fan-out until Airwallex has cleared.
+    // markOrderPaidFromAirwallex owns the paid-path alerts.
+    const paid =
+      order.paymentReceived === true ||
+      order.status === "paid" ||
+      order.status === "customer_paid" ||
+      order.status === "completed";
+    if (!paid) {
+      return NextResponse.json({
+        ok: true,
+        skipped: "awaiting_checkout_payment",
+        alerted: 0,
+      });
+    }
+
     const items = order.items;
     const total = order.total || order.finalTotal || 0;
     const customerEmail = order.customerEmail;

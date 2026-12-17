@@ -12,7 +12,7 @@ Do **not** merge to `main` or deploy production `www.gracerun.fit` unless Andrew
 2. Order is created as `pending` with `awaitingOnlinePayment: true`, `paymentReceived: false`.
 3. Client creates an Airwallex PaymentIntent for the checkout total and opens hosted checkout (card / FPS / PayMe).
 4. On success, webhook (`/api/airwallex-webhook`) or confirm (`/api/payments/confirm`) marks the order **`paid`** (`paymentReceived: true`).
-5. Runners are notified (email + push) **only after paid**.
+5. Runners are notified (email + push) **only after paid** (`markOrderPaidFromAirwallex`). `/api/email/order-placed` no-ops until paid.
 6. Runners only see/claim **`paid`** orders (not unpaid pending).
 7. Status path: `pending` → `paid` → `accepted` → `purchased` → `delivered` → `runner_paid` → `completed`.
 
@@ -22,6 +22,8 @@ Do **not** merge to `main` or deploy production `www.gracerun.fit` unless Andrew
 | --- | --- |
 | Canteen | Exact menu total (subtotal + delivery + tip) |
 | Fusion / Taste groceries | **Estimated** total (subtotal + delivery + tip) |
+
+`POST /api/payments/create-intent` always charges the **server** `order.total` for pending checkout (client amount must match or be omitted). Webhook/confirm refuse to mark paid if Airwallex captured less than that total.
 
 **Grocery receipt variance** (till total ≠ estimate) is intentionally deferred: admin adjust / partial refund / top-up. This branch ships the pay-before gate; it does not block on perfect variance settlement.
 
@@ -45,10 +47,17 @@ Prefer staging so you do not write to production `orders`:
 - Staging host heuristic also treats `*staging*` hostnames as staging (see `packages/shared/src/app-env.ts`).
 - Use Airwallex **demo** keys when `AIRWALLEX` env is demo.
 
+## Cancel + refund (pre-purchase)
+
+- Unpaid `pending`: cancel freely (no money taken).
+- Paid `paid` / `accepted` (before purchase): cancel allowed; order becomes `cancelled` with `priceAdjustmentStatus: refund_pending` and `refundAmount = total` for admin to refund (`/admin/refunds`).
+- After `purchased`: no customer cancel (same as prod).
+- Home/Orders banner chases unpaid checkout (`needsCheckoutPayment`) before post-delivery unpaid.
+
 Invariant smoke (no network):
 
 ```bash
-node packages/shared/scripts/smoke-pay-before-delivery.mjs
+npm run smoke:pay-before
 ```
 
 Local web smoke (no prod deploy):
@@ -74,4 +83,6 @@ Mobile: point `webAssetOrigin()` at a staging/local web API that has Airwallex +
 - `apps/web/src/lib/use-place-order.ts` — create → intent → redirect
 - `apps/web/src/app/api/payments/create-intent/route.ts` — pending checkout amount
 - `apps/web/src/lib/airwallex-order-paid.ts` — pending → paid + runner notify
+- `apps/mobile/src/notifications.ts` — local runner buzz on `paid` (not unpaid pending)
+- `apps/web/src/lib/expo-push.ts` — `created` push only when paid
 - `apps/mobile/app/checkout.tsx`, `canteen-checkout.tsx`, `src/checkout-payment.ts`

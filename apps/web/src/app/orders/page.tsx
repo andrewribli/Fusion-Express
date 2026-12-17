@@ -20,6 +20,7 @@ import {
   canCustomerCancelOrder,
   customerAmountDue,
   isCustomerPaymentOpen,
+  needsCheckoutPayment,
 } from "@/lib/order-status";
 import { menuItemFromOrderLine } from "@/lib/reorder";
 import { notifyOrderCancelled } from "@/lib/notify-email";
@@ -115,7 +116,23 @@ export default function OrdersPage() {
             ) : (
               <ul className="space-y-3">
                 {orders.map((order) => {
-                  const needsPay = isCustomerPaymentOpen(order.status, order);
+                  const needsCheckout = needsCheckoutPayment(order);
+                  const needsPostDeliveryPay = isCustomerPaymentOpen(
+                    order.status,
+                    order,
+                  );
+                  const needsPay = needsCheckout || needsPostDeliveryPay;
+                  const payHref = needsCheckout
+                    ? `/track?orderId=${encodeURIComponent(order.id)}&pay=1`
+                    : `/pay/${encodeURIComponent(order.id)}`;
+                  const payLabel = needsCheckout
+                    ? `Pay checkout · $${order.total}`
+                    : `Pay now`;
+                  const badge = needsCheckout
+                    ? `Awaiting payment · $${order.total}`
+                    : needsPostDeliveryPay
+                      ? `Unpaid · $${customerAmountDue(order)}`
+                      : ORDER_STATUS_LABELS[order.status];
                   return (
                   <li
                     key={order.id}
@@ -129,9 +146,7 @@ export default function OrdersPage() {
                       <div className="flex items-start justify-between gap-3">
                         <CustomerOrderHeading order={order} />
                         <span className="shrink-0 rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-[#ED1C24]">
-                          {needsPay
-                            ? `Unpaid · $${customerAmountDue(order)}`
-                            : ORDER_STATUS_LABELS[order.status]}
+                          {badge}
                         </span>
                       </div>
                       <p className="mt-1 text-xs text-gray-500">
@@ -141,9 +156,11 @@ export default function OrdersPage() {
                         )}
                       </p>
                       <p className="mt-2 text-sm font-semibold">
-                        {needsPay
-                          ? `Pay $${customerAmountDue(order)}`
-                          : `$${order.total}`}
+                        {needsCheckout
+                          ? `Pay $${order.total}`
+                          : needsPostDeliveryPay
+                            ? `Pay $${customerAmountDue(order)}`
+                            : `$${order.total}`}
                       </p>
                     </Link>
 
@@ -160,10 +177,10 @@ export default function OrdersPage() {
                       )}
                       {needsPay && (
                         <Link
-                          href={`/pay/${encodeURIComponent(order.id)}`}
+                          href={payHref}
                           className="flex-1 rounded-xl bg-[#ED1C24] py-2 text-center text-xs font-semibold text-white"
                         >
-                          Pay now
+                          {payLabel}
                         </Link>
                       )}
                       {(order.status === "delivered" || order.status === "cancelled") && (
@@ -190,6 +207,7 @@ export default function OrdersPage() {
           <CancelOrderConfirmModal
             open={confirmOrder != null}
             loading={cancellingId != null}
+            paymentReceived={Boolean(confirmOrder?.paymentReceived)}
             onDismiss={() => {
               if (cancellingId == null) setConfirmOrder(null);
             }}

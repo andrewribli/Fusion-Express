@@ -1043,7 +1043,8 @@ export function RunnerWorkspace({ view }: { view: RunnerView }) {
                 {pending.length === 0 ? (
                   <div className="rounded-2xl bg-white px-6 py-12 text-center shadow-sm">
                     <p className="text-sm font-medium text-gray-700">
-                      No orders available right now. Check back later.
+                      No paid orders available right now. Check back after
+                      customers complete checkout.
                     </p>
                   </div>
                 ) : (

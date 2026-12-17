@@ -8,6 +8,7 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import {
   fetchOrdersByCustomer,
+  needsCheckoutPayment,
   ORDER_STATUS_LABELS,
 } from "@fusion-express/shared";
 import type { Order } from "@fusion-express/shared/types";
@@ -120,7 +121,9 @@ export default function OrdersScreen() {
             onAction={() => navigation.navigate("Shop")}
           />
         ) : (
-          orders.map((order) => (
+          orders.map((order) => {
+            const needsCheckout = needsCheckoutPayment(order);
+            return (
             <Pressable
               key={order.id}
               className="mb-3"
@@ -128,7 +131,11 @@ export default function OrdersScreen() {
                 navigation.navigate("Track", { orderId: order.id })
               }
             >
-              <Card>
+              <Card
+                className={
+                  needsCheckout ? "border-[#ED1C24]/40 bg-red-50" : undefined
+                }
+              >
                 <View className="flex-row items-start justify-between gap-3">
                   <View className="flex-1">
                     <Text className="text-xs font-semibold uppercase tracking-wide text-gray-400">
@@ -141,18 +148,21 @@ export default function OrdersScreen() {
                   <Text
                     className={`text-sm font-bold ${statusTone(order.status)}`}
                   >
-                    {ORDER_STATUS_LABELS[order.status]}
+                    {needsCheckout
+                      ? `Awaiting payment · $${order.total}`
+                      : ORDER_STATUS_LABELS[order.status]}
                   </Text>
                 </View>
                 <Text className="mt-3 text-sm text-gray-600">
                   Total ${order.total}
                 </Text>
                 <Text className="mt-2 text-xs font-semibold text-fusion">
-                  Track order ›
+                  {needsCheckout ? "Pay to release order ›" : "Track order ›"}
                 </Text>
               </Card>
             </Pressable>
-          ))
+            );
+          })
         )}
       </ScrollView>
     </Page>

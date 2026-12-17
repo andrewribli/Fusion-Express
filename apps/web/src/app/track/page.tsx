@@ -60,6 +60,7 @@ function TrackContent() {
   const searchParams = useSearchParams();
   const { user } = useUser();
   const initialId = searchParams.get("orderId") ?? "";
+  const autoPay = searchParams.get("pay") === "1";
 
   const [query, setQuery] = useState(initialId);
   const [order, setOrder] = useState<Order | null>(null);
@@ -70,6 +71,7 @@ function TrackContent() {
   const [priceActing, setPriceActing] = useState(false);
   const [rated, setRated] = useState(false);
   const lastStatus = useRef<string | null>(null);
+  const autoPayStarted = useRef(false);
   useDeadlineWatch(order ? [order] : []);
 
   const lookup = useCallback(async (id: string) => {
@@ -175,6 +177,18 @@ function TrackContent() {
       setPaying(false);
     }
   }
+
+  useEffect(() => {
+    if (!autoPay || !order || autoPayStarted.current || paying) return;
+    if (
+      !needsCheckoutPayment(order) &&
+      !isCustomerPaymentOpen(order.status, order)
+    ) {
+      return;
+    }
+    autoPayStarted.current = true;
+    void handleResumePayment();
+  }, [autoPay, order, paying]);
 
   return (
     <main className="mx-auto max-w-[480px] px-4 py-4">
@@ -349,9 +363,9 @@ function TrackContent() {
 
             {order.priceAdjustmentStatus === "refund_pending" && (
               <p className="mt-3 rounded-xl bg-green-50 px-3 py-2 text-xs text-green-800">
-                {supermarketForCampus(order.campus)} prices were ${Math.abs(order.priceDifference ?? 0)} lower than the app
-                estimate. You will be refunded ${order.refundAmount} within 3–5 business
-                days via card, PayMe, or FPS.
+                {order.status === "cancelled"
+                  ? `Order cancelled. You will be refunded $${order.refundAmount} within 3–5 business days via card, PayMe, or FPS.`
+                  : `${supermarketForCampus(order.campus)} prices were $${Math.abs(order.priceDifference ?? 0)} lower than the app estimate. You will be refunded $${order.refundAmount} within 3–5 business days via card, PayMe, or FPS.`}
               </p>
             )}
             {order.priceAdjustmentStatus === "refunded" && (
@@ -516,6 +530,7 @@ function TrackContent() {
           <CancelOrderConfirmModal
             open={confirmCancelOpen}
             loading={cancelling}
+            paymentReceived={Boolean(order?.paymentReceived)}
             onDismiss={() => {
               if (!cancelling) setConfirmCancelOpen(false);
             }}

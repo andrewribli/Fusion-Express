@@ -46,6 +46,15 @@ export async function POST(request: NextRequest) {
     }
 
     const status = String(data.status ?? "");
+    if (status === "cancelled") {
+      return NextResponse.json(
+        {
+          error:
+            "This order was cancelled. If Airwallex captured funds, admin will refund.",
+        },
+        { status: 409 },
+      );
+    }
     if (
       data.paymentReceived === true ||
       status === "paid" ||

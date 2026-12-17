@@ -596,10 +596,9 @@ async function fetchUnscopedPendingOrders(
 }
 
 /**
- * Live pending job-board feed for runners. Matches the same scoped query as
- * `fetchPendingOrders` (rules require `status == 'pending'` for list). Unassigned
- * orders are filtered client-side (`runnerId` null/missing) so we stay within
- * the existing composite index.
+ * Live job-board feed for runners. Matches `fetchPendingOrders`
+ * (`status == 'paid'` for pay-before-delivery). Unassigned orders are filtered
+ * client-side (`runnerId` null/missing) so we stay within the composite index.
  */
 export function subscribePendingOrders(
   onOrders: (orders: Order[]) => void,
@@ -1134,11 +1133,41 @@ export async function cancelOrder(orderId: string, customerId: string): Promise<
   const order = await fetchOrder(orderId);
   if (!order) throw new Error("Order not found");
   if (order.customerId !== customerId) throw new Error("Not authorized");
-  // Allowed while pending/accepted (before purchased / out for delivery).
+  // Allowed while pending/paid/accepted (before purchased / out for delivery).
   if (!canCustomerCancelOrder(order)) {
     throw new Error("Order can only be cancelled before the runner picks up");
   }
-  await updateOrderStatus(orderId, "cancelled");
+  // Pay-before: money may already be captured — flag admin refund.
+  // Unpaid cancel also clears awaitingOnlinePayment so Track stops prompting Pay.
+  if (isFirebaseConfigured()) {
+    const now = new Date();
+    if (order.paymentReceived) {
+      await updateDoc(doc(getDb(), ORDERS_COLLECTION, orderId), {
+        status: "cancelled",
+        awaitingOnlinePayment: false,
+        priceAdjustmentStatus: "refund_pending",
+        refundAmount: Number(order.total) || 0,
+        updatedAt: Timestamp.fromDate(now),
+      });
+      return;
+    }
+    // Rules: unpaid cancel may only touch status + updatedAt.
+    await updateDoc(doc(getDb(), ORDERS_COLLECTION, orderId), {
+      status: "cancelled",
+      updatedAt: Timestamp.fromDate(now),
+    });
+    return;
+  }
+  const mock = getMockOrderById(orderId);
+  if (mock) {
+    mock.status = "cancelled";
+    mock.awaitingOnlinePayment = false;
+    mock.updatedAt = new Date();
+    if (order.paymentReceived) {
+      mock.priceAdjustmentStatus = "refund_pending";
+      mock.refundAmount = Number(order.total) || 0;
+    }
+  }
 }
 
 export async function updateOrderRating(

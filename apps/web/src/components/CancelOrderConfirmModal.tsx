@@ -5,11 +5,14 @@ import { useEffect } from "react";
 export function CancelOrderConfirmModal({
   open,
   loading,
+  paymentReceived,
   onConfirm,
   onDismiss,
 }: {
   open: boolean;
   loading?: boolean;
+  /** Pay-before: money already captured — warn about refund. */
+  paymentReceived?: boolean;
   onConfirm: () => void;
   onDismiss: () => void;
 }) {
@@ -44,6 +47,12 @@ export function CancelOrderConfirmModal({
           You can cancel before the runner picks up your order. This cannot be
           undone.
         </p>
+        {paymentReceived ? (
+          <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            You already paid online. Cancelling queues a full refund — we
+            process it within 3–5 business days.
+          </p>
+        ) : null}
         <div className="mt-5 flex gap-3">
           <button
             type="button"

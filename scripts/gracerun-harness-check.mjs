@@ -1,0 +1,178 @@
+#!/usr/bin/env node
+/**
+ * GraceRun harness health check (safe / read-only).
+ *
+ * Rails: docs/GRACERUN_HARNESS.md
+ * - Never deploys firestore.rules
+ * - Never promotes pay-before to main
+ * - Never starts Android builds
+ *
+ * Usage (repo root):
+ *   node scripts/gracerun-harness-check.mjs
+ *   npm run harness:check
+ */
+import { execFileSync, spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+let failed = 0;
+
+function section(title) {
+  console.log(`\n== ${title} ==`);
+}
+
+function ok(msg) {
+  console.log(`OK  ${msg}`);
+}
+
+function warn(msg) {
+  console.warn(`WARN ${msg}`);
+}
+
+function fail(msg) {
+  failed += 1;
+  console.error(`FAIL ${msg}`);
+}
+
+function git(args) {
+  return execFileSync("git", args, {
+    cwd: root,
+    encoding: "utf8",
+  }).trim();
+}
+
+function runNode(relScript) {
+  const r = spawnSync(process.execPath, [join(root, relScript)], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  if (r.stdout) process.stdout.write(r.stdout);
+  if (r.stderr) process.stderr.write(r.stderr);
+  return r.status === 0;
+}
+
+section("Branch rails");
+const branch = git(["branch", "--show-current"]);
+ok(`cwd branch: ${branch}`);
+if (branch !== "test/payment-before-delivery" && branch !== "main") {
+  warn(`unexpected branch "${branch}" — harness usually runs on test/payment-before-delivery or main`);
+}
+
+const mainClaimable = git([
+  "show",
+  "origin/main:packages/shared/src/order-status.ts",
+]);
+if (/function isClaimableOrderStatus[\s\S]*?return status === "pending"/.test(mainClaimable)) {
+  ok("origin/main claimable = pending (pay-after intact)");
+} else {
+  fail("origin/main claimable is NOT pending — pay-after may be broken or file moved");
+}
+
+if (branch === "test/payment-before-delivery") {
+  const local = readFileSync(
+    join(root, "packages/shared/src/order-status.ts"),
+    "utf8",
+  );
+  if (/function isClaimableOrderStatus[\s\S]*?return status === "paid"/.test(local)) {
+    ok("test branch claimable = paid (pay-before)");
+  } else {
+    fail("test branch claimable is NOT paid");
+  }
+  const dirty = git(["status", "--porcelain"]);
+  if (dirty) {
+    const lines = dirty.split(/\r?\n/).filter(Boolean);
+    warn(
+      `${lines.length} uncommitted change(s) on test branch — commit/push when Andrew asks (do not promote to main)`,
+    );
+  } else {
+    ok("working tree clean on test branch");
+  }
+}
+
+section("Smoke: pay-before invariants");
+if (!runNode("packages/shared/scripts/smoke-pay-before-delivery.mjs")) {
+  fail("smoke-pay-before-delivery failed");
+} else {
+  ok("smoke-pay-before-delivery passed");
+}
+
+section("Prod web");
+try {
+  const res = await fetch("https://www.gracerun.fit", {
+    method: "HEAD",
+    redirect: "follow",
+    signal: AbortSignal.timeout(20000),
+  });
+  if (res.ok) ok(`www.gracerun.fit HEAD ${res.status}`);
+  else fail(`www.gracerun.fit HEAD ${res.status}`);
+} catch (err) {
+  fail(`www.gracerun.fit unreachable: ${err instanceof Error ? err.message : err}`);
+}
+
+section("EAS iOS (read-only)");
+const mobileDir = join(root, "apps/mobile");
+// Windows needs shell so npx.cmd resolves; args are fixed literals (not user input).
+const eas = spawnSync(
+  "npx",
+  ["eas-cli", "build:list", "--platform", "ios", "--limit", "3", "--non-interactive", "--json"],
+  { cwd: mobileDir, encoding: "utf8", shell: true },
+);
+let latestBuildVersion = null;
+if (eas.status !== 0) {
+  warn(`eas build:list failed: ${(eas.stderr || eas.stdout || "").slice(0, 240)}`);
+} else {
+  try {
+    const builds = JSON.parse(eas.stdout);
+    for (const b of builds.slice(0, 3)) {
+      const line = `${b.appVersion} (${b.appBuildVersion}) ${b.status} — ${b.message || b.gitCommitMessage || ""}`;
+      if (b.status === "ERRORED" || b.status === "FAILED") fail(line);
+      else ok(line);
+    }
+    latestBuildVersion = builds[0]?.appVersion ?? null;
+  } catch (err) {
+    warn(`could not parse eas json: ${err instanceof Error ? err.message : err}`);
+  }
+}
+
+const submits = spawnSync(
+  "npx",
+  ["eas-cli", "submit:list", "--platform", "ios", "--limit", "8", "--non-interactive"],
+  { cwd: mobileDir, encoding: "utf8", shell: true },
+);
+if (submits.status !== 0) {
+  warn(`eas submit:list failed: ${(submits.stderr || submits.stdout || "").slice(0, 240)}`);
+} else {
+  const text = submits.stdout || "";
+  const blocks = text.split(/———/).map((s) => s.trim()).filter(Boolean);
+  const byVersion = new Map();
+  for (const block of blocks.slice(0, 8)) {
+    const status = (/Status\s+(\S+)/.exec(block)?.[1] ?? "?").toLowerCase();
+    const ver = /App Version\s+(\S+)/.exec(block)?.[1] ?? "?";
+    const build = /Build number\s+(\S+)/.exec(block)?.[1] ?? "?";
+    if (!byVersion.has(ver)) byVersion.set(ver, []);
+    byVersion.get(ver).push(status);
+    const line = `ASC submit ${ver} (${build}) ${status}`;
+    if (status === "errored") fail(line);
+    else ok(line);
+  }
+  if (latestBuildVersion) {
+    const statuses = byVersion.get(latestBuildVersion) || [];
+    const hasFinished = statuses.includes("finished");
+    const allCanceled =
+      statuses.length > 0 && statuses.every((s) => s === "canceled" || s === "cancelled");
+    if (allCanceled && !hasFinished) {
+      warn(
+        `latest EAS iOS ${latestBuildVersion} has only canceled ASC submits — IPA ready but not in App Store Connect train. Do not auto-resubmit; ask Andrew.`,
+      );
+    }
+  }
+}
+
+section("Summary");
+if (failed) {
+  console.error(`harness-check: ${failed} failure(s)`);
+  process.exit(1);
+}
+console.log("harness-check: all critical checks passed");

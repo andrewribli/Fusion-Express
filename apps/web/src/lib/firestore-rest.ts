@@ -238,6 +238,7 @@ export type OrderEmailFields = {
   runnerPaymentMethod: string;
   runnerPaymentId: string;
   status: string;
+  paymentReceived: boolean;
   total: number;
   finalTotal: number;
   amountPaidByRunner: number;
@@ -280,6 +281,7 @@ export function orderEmailFieldsFromData(
     runnerPaymentMethod: String(data.runnerPaymentMethod ?? ""),
     runnerPaymentId: String(data.runnerPaymentId ?? ""),
     status: String(data.status ?? ""),
+    paymentReceived: data.paymentReceived === true,
     total: Number(data.total ?? 0) || 0,
     finalTotal: Number(data.finalTotal ?? 0) || 0,
     amountPaidByRunner: Number(data.amountPaidByRunner ?? 0) || 0,

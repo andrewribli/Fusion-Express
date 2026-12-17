@@ -10,10 +10,21 @@ export type PendingQueueItem = {
 };
 
 function fieldString(
-  fields: Record<string, { stringValue?: string }> | undefined,
+  fields:
+    | Record<string, { stringValue?: string; booleanValue?: boolean }>
+    | undefined,
   key: string,
 ): string {
   return String(fields?.[key]?.stringValue ?? "").trim();
+}
+
+function fieldBool(
+  fields:
+    | Record<string, { stringValue?: string; booleanValue?: boolean }>
+    | undefined,
+  key: string,
+): boolean {
+  return fields?.[key]?.booleanValue === true;
 }
 
 /**
@@ -68,7 +79,7 @@ export async function GET(request: Request) {
         name?: string;
         fields?: Record<
           string,
-          { stringValue?: string }
+          { stringValue?: string; booleanValue?: boolean }
         >;
       };
     }[];
@@ -77,6 +88,7 @@ export async function GET(request: Request) {
     for (const row of rows) {
       const fields = row.document?.fields;
       if (!fields) continue;
+      if (fieldBool(fields, "isTest")) continue;
       const runnerId = fieldString(fields, "runnerId");
       const runnerUid = fieldString(fields, "runnerUid");
       if (runnerId || runnerUid) continue;

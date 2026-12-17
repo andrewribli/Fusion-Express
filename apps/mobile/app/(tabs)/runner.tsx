@@ -547,7 +547,7 @@ export default function RunnerScreen() {
               </View>
             ) : (
               <Text className="mt-2 text-xs text-emerald-700">
-                New pending orders show up here live, and buzz while this app is open.
+                Paid orders show up here live, and buzz while this app is open.
               </Text>
             )}
             <TextInput

@@ -6,13 +6,16 @@ import { useUser, getUserAccountId } from "@/context/UserContext";
 import {
   customerAmountDue,
   isCustomerPaymentOpen,
+  needsCheckoutPayment,
 } from "@/lib/order-status";
 import { fetchOrdersByCustomer } from "@/lib/orders";
 import type { Order } from "@/lib/types";
 
 /**
- * Aggressive chase banner for delivered/unpaid orders — guests included.
- * Mount on home + orders so pay-up + track are impossible to miss.
+ * Chase banner for money owed:
+ * - Pay-before: unpaid checkout (pending) — must pay before runners claim
+ * - Legacy: delivered / runner_paid still unpaid
+ * Mount on home + orders.
  */
 export function UnpaidOrdersBanner({
   tone = "light",
@@ -20,11 +23,13 @@ export function UnpaidOrdersBanner({
   tone?: "light" | "dark";
 }) {
   const { user } = useUser();
-  const [unpaid, setUnpaid] = useState<Order[]>([]);
+  const [checkoutUnpaid, setCheckoutUnpaid] = useState<Order[]>([]);
+  const [postDeliveryUnpaid, setPostDeliveryUnpaid] = useState<Order[]>([]);
 
   useEffect(() => {
     if (!user?.uid) {
-      setUnpaid([]);
+      setCheckoutUnpaid([]);
+      setPostDeliveryUnpaid([]);
       return;
     }
     let cancelled = false;
@@ -33,16 +38,19 @@ export function UnpaidOrdersBanner({
         const accountId = getUserAccountId(user);
         const mine = await fetchOrdersByCustomer(accountId);
         if (cancelled) return;
-        setUnpaid(
-          mine.filter(
+        const mineOnly = mine.filter((o) => o.customerId === accountId);
+        setCheckoutUnpaid(mineOnly.filter((o) => needsCheckoutPayment(o)));
+        setPostDeliveryUnpaid(
+          mineOnly.filter(
             (o) =>
-              o.customerId === accountId &&
-              !o.paymentReceived &&
-              isCustomerPaymentOpen(o.status, o),
+              !o.paymentReceived && isCustomerPaymentOpen(o.status, o),
           ),
         );
       } catch {
-        if (!cancelled) setUnpaid([]);
+        if (!cancelled) {
+          setCheckoutUnpaid([]);
+          setPostDeliveryUnpaid([]);
+        }
       }
     })();
     return () => {
@@ -50,34 +58,47 @@ export function UnpaidOrdersBanner({
     };
   }, [user]);
 
+  // Prefer checkout unpaid — it blocks the runner board.
+  const mode = checkoutUnpaid.length > 0 ? "checkout" : "delivered";
+  const unpaid = mode === "checkout" ? checkoutUnpaid : postDeliveryUnpaid;
   if (unpaid.length === 0) return null;
 
-  const totalDue = unpaid.reduce((sum, o) => sum + customerAmountDue(o), 0);
   const primary = unpaid[0];
+  const totalDue =
+    mode === "checkout"
+      ? unpaid.reduce((sum, o) => sum + (Number(o.total) || 0), 0)
+      : unpaid.reduce((sum, o) => sum + customerAmountDue(o), 0);
   const surface =
     tone === "dark"
       ? "border-amber-400/40 bg-amber-500/15 text-amber-50"
       : "border-amber-300 bg-amber-50 text-amber-950";
+  const payHref =
+    mode === "checkout"
+      ? `/track?orderId=${encodeURIComponent(primary.id)}&pay=1`
+      : `/pay/${encodeURIComponent(primary.id)}`;
 
   return (
     <div className={`mx-auto max-w-3xl px-4 pt-3`}>
       <div className={`rounded-2xl border px-4 py-3 shadow-sm ${surface}`}>
         <p className="text-sm font-extrabold">
-          Payment owed
+          {mode === "checkout" ? "Payment required" : "Payment owed"}
           {unpaid.length > 1 ? ` · ${unpaid.length} orders` : ""} · $
           {totalDue.toFixed(1)}
         </p>
-        <p className={`mt-1 text-xs ${tone === "dark" ? "text-amber-100/90" : "text-amber-900/80"}`}>
+        <p
+          className={`mt-1 text-xs ${tone === "dark" ? "text-amber-100/90" : "text-amber-900/80"}`}
+        >
           {primary.hall ? `${primary.hall} · ` : ""}
-          Order {primary.id.slice(0, 8)}… was delivered. Pay GraceRun now —
-          email/push may not reach guest accounts.
+          {mode === "checkout"
+            ? `Order ${primary.id.slice(0, 8)}… needs Airwallex before a runner can claim it.`
+            : `Order ${primary.id.slice(0, 8)}… was delivered. Pay GraceRun now — email/push may not reach guest accounts.`}
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
           <Link
-            href={`/pay/${encodeURIComponent(primary.id)}`}
+            href={payHref}
             className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[#ED1C24] px-4 text-xs font-bold text-white"
           >
-            Pay now
+            {mode === "checkout" ? "Pay checkout" : "Pay now"}
           </Link>
           <Link
             href={`/track?orderId=${encodeURIComponent(primary.id)}`}

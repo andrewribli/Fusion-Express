@@ -62,12 +62,32 @@ export async function markOrderPaidFromAirwallex(opts: {
     return { updated: false, notified: false, prevStatus };
   }
 
+  if (prevStatus === "cancelled") {
+    throw new Error(
+      "Refusing to mark paid: order was cancelled. Manual refund/reconcile if Airwallex captured funds.",
+    );
+  }
+
   const checkoutPay = prevStatus === "pending";
   const postDeliveryPay = prevStatus === "delivered";
   if (!checkoutPay && !postDeliveryPay) {
     throw new Error(
       `Refusing to mark paid from status "${prevStatus}". Expected pending (checkout) or delivered (legacy).`,
     );
+  }
+
+  // Pay-before: never mark paid if Airwallex captured less than the order total.
+  if (checkoutPay) {
+    const expected = Number(data.total);
+    if (
+      Number.isFinite(expected) &&
+      expected > 0 &&
+      Number(opts.amount) + 0.01 < expected
+    ) {
+      throw new Error(
+        `Refusing to mark paid: Airwallex amount ${opts.amount} is below order total ${expected}.`,
+      );
+    }
   }
 
   const now = new Date();

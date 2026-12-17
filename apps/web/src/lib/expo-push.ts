@@ -73,7 +73,8 @@ export async function dispatchOrderPush(opts: {
     if (opts.auth.uid !== order.customerId) {
       throw new Error("Not allowed for this order.");
     }
-    if (order.status !== "pending" && order.status !== "paid") {
+    // Pay-before-delivery: only buzz runners after checkout payment clears.
+    if (order.status !== "paid" && order.paymentReceived !== true) {
       return 0;
     }
     // Never notify the customer who just placed the order (incl. runner-customers).

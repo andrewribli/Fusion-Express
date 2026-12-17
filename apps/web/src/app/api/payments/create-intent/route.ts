@@ -64,6 +64,12 @@ export async function POST(request: NextRequest) {
     }
 
     const status = String(order.status ?? "");
+    if (status === "cancelled") {
+      return NextResponse.json(
+        { error: "This order was cancelled. Start a new order to pay." },
+        { status: 409 },
+      );
+    }
     if (
       status === "paid" ||
       status === "customer_paid" ||
@@ -90,14 +96,25 @@ export async function POST(request: NextRequest) {
 
     let amount: number;
     if (checkoutPay) {
-      // Prefer client amount when it matches a positive total; else order.total.
-      const requested =
-        typeof body.amount === "number" && body.amount > 0 ? body.amount : undefined;
-      amount = requested ?? num(order.total) ?? 0;
+      // Always charge the server-side order total (never trust client amount).
+      amount = num(order.total) ?? 0;
       if (!(amount > 0)) {
         return NextResponse.json(
           { error: "Invalid checkout total." },
           { status: 400 },
+        );
+      }
+      const requested =
+        typeof body.amount === "number" && body.amount > 0 ? body.amount : undefined;
+      if (
+        requested != null &&
+        Math.abs(requested - amount) > 0.01
+      ) {
+        return NextResponse.json(
+          {
+            error: `Checkout amount mismatch. Expected ${amount}, got ${requested}.`,
+          },
+          { status: 409 },
         );
       }
     } else {

@@ -281,16 +281,16 @@ service cloud.firestore {
     // ----------------------------------------------------------------- orders
 
     match /orders/{orderId} {
-      // Runners browse claimable paid orders (pay-before-delivery).
-      // pending remains readable so customers can resume unpaid checkout.
+      // Runners browse claimable paid orders only (pay-before-delivery).
+      // Customers still get/list their own unpaid pending (resume checkout).
       allow get: if isOrderCustomer(resource.data)
         || isOrderRunner(resource.data)
-        || (isRunner() && resource.data.status in ['pending', 'paid'])
+        || (isRunner() && resource.data.status == 'paid')
         || isAdmin();
 
       allow list: if resource.data.customerId == uid()
         || resource.data.runnerUid == uid()
-        || (isRunner() && resource.data.status in ['pending', 'paid'])
+        || (isRunner() && resource.data.status == 'paid')
         || isAdmin();
 
       allow create: if signedIn()
@@ -310,10 +310,29 @@ service cloud.firestore {
 
       // Customers may cancel, approve a price increase, and rate. Anything
       // outside these key sets — including who the order belongs to — is fixed.
+      // Pay-before: cancel allowed from pending/paid/accepted. If already paid,
+      // client may also set refund_pending + refundAmount for admin to process.
       allow update: if isOrderCustomer(resource.data) && (
         (
-          changedKeys().hasOnly(['status', 'updatedAt'])
+          resource.data.status in ['pending', 'paid', 'accepted']
           && request.resource.data.status == 'cancelled'
+          && (
+            (
+              resource.data.get('paymentReceived', false) != true
+              && changedKeys().hasOnly(['status', 'updatedAt'])
+            )
+            || (
+              resource.data.get('paymentReceived', false) == true
+              && changedKeys().hasOnly([
+                'status', 'updatedAt', 'awaitingOnlinePayment',
+                'priceAdjustmentStatus', 'refundAmount'
+              ])
+              && request.resource.data.priceAdjustmentStatus == 'refund_pending'
+              && request.resource.data.awaitingOnlinePayment == false
+              && request.resource.data.refundAmount is number
+              && request.resource.data.refundAmount >= 0
+            )
+          )
         )
         || (
           changedKeys().hasOnly([

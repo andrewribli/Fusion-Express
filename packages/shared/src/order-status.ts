@@ -332,14 +332,20 @@ export function isClaimableOrderStatus(status: OrderStatus): boolean {
 
 /**
  * Customer may cancel until the runner has purchased / picked up the bag
- * (`purchased`). After that the goods are in hand / out for delivery — no
- * customer cancel (status-only; refunds are a separate flow).
- * Covers price-increase declines while status is still pending/accepted.
+ * (`purchased`). Includes pay-before `paid` (paid but not yet accepted) and
+ * `accepted`. After purchase, no customer cancel (refunds are separate).
+ *
+ * If `paymentReceived`, cancel still allowed pre-purchase — admin must refund
+ * (see cancelOrder → refund_pending).
  */
 export function canCustomerCancelOrder(order: {
   status: OrderStatus;
 }): boolean {
-  return order.status === "pending" || order.status === "accepted";
+  return (
+    order.status === "pending" ||
+    order.status === "paid" ||
+    order.status === "accepted"
+  );
 }
 
 /** Admin checkout flag — suppresses fan-out email/push and hides from runner board. */

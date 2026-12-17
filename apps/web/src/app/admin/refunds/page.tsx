@@ -114,8 +114,13 @@ export default function AdminRefundsPage() {
                         {formatDeliveryAddress(order.college, order.hall)}
                       </p>
                       <p className="mt-1 text-xs text-gray-500">
-                        Estimate ${order.estimatedSubtotal ?? order.subtotal + (order.refundAmount ?? 0)}{" "}
-                        → Fusion ${order.actualSubtotal}
+                        {order.status === "cancelled"
+                          ? `Cancelled after checkout payment · full refund $${order.refundAmount ?? order.total}`
+                          : `Estimate $${order.estimatedSubtotal ?? order.subtotal + (order.refundAmount ?? 0)} → till $${order.actualSubtotal}`}
+                      </p>
+                      <p className="mt-0.5 text-xs text-gray-400">
+                        Status: {order.status}
+                        {order.paymentReceived ? " · paid online" : ""}
                       </p>
                       <button
                         type="button"

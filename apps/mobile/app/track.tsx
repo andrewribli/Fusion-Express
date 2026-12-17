@@ -16,11 +16,13 @@ import * as WebBrowser from "expo-web-browser";
 import { doc, getDoc } from "firebase/firestore";
 import {
   cancelOrder,
+  canCustomerCancelOrder,
   customerAmountDue,
   fetchOrder,
   getStepIndex,
   hasConfirmedGroceryTotal,
   isChatActive,
+  needsCheckoutPayment,
   ORDER_STATUS_LABELS,
   subscribeOrder,
   TRACKING_STEPS,
@@ -272,34 +274,33 @@ export default function TrackScreen() {
   }
 
   function confirmCancel() {
-    if (!order || !user || order.status !== "pending") return;
-    Alert.alert(
-      "Cancel this order?",
-      "A runner has not accepted it yet.",
-      [
-        { text: "Keep order", style: "cancel" },
-        {
-          text: "Cancel Order",
-          style: "destructive",
-          onPress: () => {
-            void (async () => {
-              setCancelling(true);
-              setCancelError("");
-              try {
-                await cancelOrder(order.id, user.uid);
-                navigation.navigate("Tabs", { screen: "Shop" });
-              } catch (err) {
-                setCancelError(
-                  err instanceof Error ? err.message : "Could not cancel order.",
-                );
-              } finally {
-                setCancelling(false);
-              }
-            })();
-          },
+    if (!order || !user || !canCustomerCancelOrder(order)) return;
+    const body = order.paymentReceived
+      ? "You already paid online. Cancelling queues a full refund (3–5 business days). A runner has not picked up yet."
+      : "A runner has not picked up your order yet.";
+    Alert.alert("Cancel this order?", body, [
+      { text: "Keep order", style: "cancel" },
+      {
+        text: "Cancel Order",
+        style: "destructive",
+        onPress: () => {
+          void (async () => {
+            setCancelling(true);
+            setCancelError("");
+            try {
+              await cancelOrder(order.id, user.uid);
+              navigation.navigate("Tabs", { screen: "Shop" });
+            } catch (err) {
+              setCancelError(
+                err instanceof Error ? err.message : "Could not cancel order.",
+              );
+            } finally {
+              setCancelling(false);
+            }
+          })();
         },
-      ],
-    );
+      },
+    ]);
   }
 
   async function startAirwallex() {
@@ -469,7 +470,11 @@ export default function TrackScreen() {
                 {ORDER_STATUS_LABELS[order.status]}
                 {order.hall ? ` · ${order.hall}` : ""}
               </Text>
-              {order.status === "pending" ? (
+              {needsCheckoutPayment(order) ? (
+                <Text className="mt-3 text-sm font-semibold text-amber-800">
+                  Payment required before a runner can claim this order.
+                </Text>
+              ) : order.status === "pending" || order.status === "paid" ? (
                 <Text className="mt-3 text-sm font-semibold text-amber-800">
                   Waiting for a runner to accept…
                 </Text>
@@ -529,7 +534,20 @@ export default function TrackScreen() {
               </Card>
             ) : null}
 
-            {order.status === "pending" ? (
+            {order.priceAdjustmentStatus === "refund_pending" ? (
+              <Card className="mt-3 border-emerald-200 bg-emerald-50">
+                <Text className="text-sm font-bold text-emerald-900">
+                  Refund pending
+                </Text>
+                <Text className="mt-1 text-sm text-emerald-800">
+                  {order.status === "cancelled"
+                    ? `You will be refunded $${order.refundAmount ?? order.total} within 3–5 business days.`
+                    : `You will be refunded $${order.refundAmount ?? 0} within 3–5 business days.`}
+                </Text>
+              </Card>
+            ) : null}
+
+            {canCustomerCancelOrder(order) ? (
               <View className="mt-3">
                 <OutlineDangerButton
                   label={cancelling ? "Cancelling…" : "Cancel Order"}
@@ -724,6 +742,21 @@ export default function TrackScreen() {
                 {payError ? (
                   <Text className="mt-2 text-sm text-fusion">{payError}</Text>
                 ) : null}
+              </Card>
+            ) : null}
+
+            {order.status === "delivered" &&
+            order.paymentReceived &&
+            order.orderChannel !== "canteen" &&
+            receiptReady ? (
+              <Card className="mt-3 border-blue-200 bg-blue-50">
+                <Text className="text-sm font-bold text-blue-950">
+                  Paid before delivery
+                </Text>
+                <Text className="mt-1 text-sm text-blue-900">
+                  Checkout was already paid. If the till receipt differs, admin
+                  will settle the variance — no second primary charge here.
+                </Text>
               </Card>
             ) : null}
 

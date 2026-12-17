@@ -33,6 +33,23 @@ function isVisibleOnRunnerBoard(order) {
   return order?.isTest !== true && isClaimableOrderStatus(order.status);
 }
 
+function canCustomerCancelOrder(order) {
+  return (
+    order.status === "pending" ||
+    order.status === "paid" ||
+    order.status === "accepted"
+  );
+}
+
+function countsTowardCustomerOrderPlacementCap(status) {
+  return (
+    status === "pending" ||
+    status === "paid" ||
+    status === "accepted" ||
+    status === "purchased"
+  );
+}
+
 let failed = 0;
 function assert(cond, msg) {
   if (!cond) {
@@ -97,6 +114,52 @@ assert(
 assert(
   !isVisibleOnRunnerBoard({ status: "paid", isTest: true }),
   "test paid hidden from runner board",
+);
+
+assert(
+  canCustomerCancelOrder({ status: "paid" }),
+  "paid-but-unclaimed can cancel (refund_pending)",
+);
+assert(
+  canCustomerCancelOrder({ status: "pending" }),
+  "unpaid pending can cancel",
+);
+assert(
+  canCustomerCancelOrder({ status: "accepted" }),
+  "accepted pre-purchase can cancel",
+);
+assert(
+  !canCustomerCancelOrder({ status: "purchased" }),
+  "purchased cannot cancel",
+);
+assert(
+  !canCustomerCancelOrder({ status: "delivered" }),
+  "delivered cannot cancel",
+);
+assert(
+  !canCustomerCancelOrder({ status: "cancelled" }),
+  "already cancelled cannot cancel",
+);
+
+// Runner local/push alerts must key off claimable status (paid), not unpaid pending.
+assert(
+  isClaimableOrderStatus("paid") && !isClaimableOrderStatus("pending"),
+  "runner alert status gate matches claimable paid-only",
+);
+
+// Tracking UX: unpaid checkout reads as awaiting payment; claimable board is paid.
+assert(
+  needsCheckoutPayment({ status: "pending", paymentReceived: false }) &&
+    !isVisibleOnRunnerBoard({ status: "pending" }),
+  "unpaid checkout awaits payment and stays off runner board",
+);
+
+// Unpaid pending still counts toward the 2-order placement cap (no spam holds).
+assert(
+  countsTowardCustomerOrderPlacementCap("pending") &&
+    countsTowardCustomerOrderPlacementCap("paid") &&
+    !countsTowardCustomerOrderPlacementCap("delivered"),
+  "placement cap covers unpaid checkout + paid in-flight, not delivered",
 );
 
 if (failed) {

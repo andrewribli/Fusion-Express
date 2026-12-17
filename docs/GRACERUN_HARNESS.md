@@ -14,17 +14,48 @@ Operating notes for the agent that keeps GraceRun shipping without wrecking prod
 
 ## Recurring health checks
 
-1. **Checkout / orders** — web place-order + track still work on prod (pay-after).
-2. **ASC** — any Waiting/In Review / stuck submission for GraceRun (`6819612841`).
-3. **EAS** — failed iOS builds; ignore stray Android unless requested.
-4. **Vercel** — latest prod deploy green for `servecart` / gracerun.fit.
-5. **Firebase** — Auth/Firestore incidents; do not redeploy experimental rules.
-6. **Test branch** — `test/payment-before-delivery` builds; smoke on `orders_test` + Airwallex demo.
+Run from repo root (read-only; never deploys):
+
+```bash
+npm run harness:check
+```
+
+Manual checklist if the script cannot reach a service:
+
+1. **Checkout / orders** — web place-order + track still work on prod (pay-after). `origin/main` claimable must stay `pending`.
+2. **ASC** — any Waiting/In Review / stuck submission for GraceRun (`6819612841`). Note: EAS shows **1.0.25 (164) submits canceled**; last finished upload was **1.0.24**. Do not auto-resubmit unless Andrew asks.
+3. **EAS** — failed iOS builds; ignore stray Android unless requested. Run `eas` from `apps/mobile`.
+4. **Vercel / prod** — `https://www.gracerun.fit` returns 200.
+5. **Firebase** — Auth/Firestore incidents; do not redeploy experimental rules from the test branch.
+6. **Test branch** — `test/payment-before-delivery`; `npm run smoke:pay-before`.
 
 ## 24/7 coverage
 
-- **This chat Goal** — long-running ops objective in-session.
-- **Cursor Automations** (when Andrew enables) — scheduled agent on a timer to triage EAS/ASC/Vercel/Firebase and keep the test branch green **without** prod deploys.
+GraceRun harness = always-on ops agent that keeps shipping **without** promoting pay-before or touching live payments.
+
+| Layer | What it does |
+| --- | --- |
+| **Chat Goal** | Long-running objective in this session (rails above). |
+| **Cursor Automation** | Scheduled cloud agent (recommended: hourly) that checks ASC/EAS/Vercel, runs `npm run smoke:pay-before` on `test/payment-before-delivery`, and reports blockers. Never merges to `main` or deploys pay-before rules unless Andrew asks in the run notes. |
+| **This repo docs** | `PAYMENT_BEFORE_DELIVERY.md` + this file are the rails every run must re-read. |
+
+### Suggested Automation (create in Agents Window → Automations)
+
+- **Name:** GraceRun ops harness
+- **Trigger:** every hour (`0 * * * *`)
+- **Tools:** repo + shell + `gh` / EAS / Vercel as available
+- **Instructions (paste):** Follow `docs/GRACERUN_HARNESS.md`. Stay on `test/payment-before-delivery` for experimental payment work. Do not deploy `firestore.rules` from that branch to prod. Do not ship Android unless asked. Run `npm run harness:check` (includes smoke + main pay-after rail + EAS/ASC + prod HEAD). Summarize only actionable blockers. Never auto-submit to ASC or merge to main.
+
+Open Automations from the **Agents Window** to save the schedule — chat alone cannot arm the cloud timer.
+
+## Current blockers (update when cleared)
+
+| Item | Status | Action |
+| --- | --- | --- |
+| Pay-before local work | Large dirty tree on `test/payment-before-delivery` | Andrew: say **commit** / **push** to persist; do not merge to `main`. Emergency backup: `.tmp/pay-before-wip.patch` (gitignored) |
+| ASC 1.0.25 (build 164) | EAS submits **canceled**; IPA finished | Andrew: ask to resubmit if still wanted; do not auto-submit |
+| Cloud Automation timer | Not armed from chat | Create hourly Automation in Agents Window (draft above) |
+| Prod pay-after | Intact (`origin/main` claimable = `pending`) | Leave alone |
 
 ## Promote pay-before (only on ask)
 

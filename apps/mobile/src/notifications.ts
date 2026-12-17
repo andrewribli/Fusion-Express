@@ -107,7 +107,8 @@ export async function registerForPushNotifications(
 }
 
 /**
- * While a runner is signed in, watch for new pending orders and buzz locally.
+ * While a runner is signed in, watch for new paid (claimable) orders and buzz.
+ * Pay-before-delivery: unpaid pending must not alert runners.
  * Never buzz for the runner's own customer order (same uid placed it).
  */
 export function subscribeRunnerOrderAlerts(
@@ -123,7 +124,7 @@ export function subscribeRunnerOrderAlerts(
 
   const q = query(
     collection(getDb(), collectionName("orders")),
-    where("status", "==", "pending"),
+    where("status", "==", "paid"),
   );
 
   const unsub = onSnapshot(
@@ -144,21 +145,23 @@ export function subscribeRunnerOrderAlerts(
           total?: number;
           customerName?: string;
           customerId?: string;
+          isTest?: boolean;
         };
+        if (data.isTest === true) continue;
         if (data.customerId && data.customerId === currentUid) continue;
         void Notifications.scheduleNotificationAsync({
           content: {
             title: "New GraceRun order",
             body: `${data.hall ?? "Hall"} · $${data.total ?? "?"} — tap Runner to accept`,
             sound: true,
-            data: { orderId: id, type: "pending_order" },
+            data: { orderId: id, type: "paid_order" },
           },
           trigger: null,
         });
       }
     },
     (err) => {
-      console.warn("[push] pending-order listener failed", err);
+      console.warn("[push] paid-order listener failed", err);
     },
   );
 
