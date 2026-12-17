@@ -7,7 +7,7 @@ export type RootStackParamList = {
   Cart: undefined;
   Checkout: undefined;
   CanteenCheckout: undefined;
-  Track: { orderId?: string; focusChat?: boolean };
+  Track: { orderId?: string; focusChat?: boolean; pay?: boolean };
   Support: undefined;
   Admin: undefined;
   AdminSupport: undefined;

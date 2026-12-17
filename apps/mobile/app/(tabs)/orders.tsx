@@ -130,7 +130,10 @@ export default function OrdersScreen() {
               key={order.id}
               className="mb-3"
               onPress={() =>
-                navigation.navigate("Track", { orderId: order.id })
+                navigation.navigate("Track", {
+                  orderId: order.id,
+                  ...(needsCheckout ? { pay: true } : {}),
+                })
               }
             >
               <Card

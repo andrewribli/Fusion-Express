@@ -157,7 +157,9 @@ export default function TrackScreen() {
   const [runnerLabel, setRunnerLabel] = useState<string | null>(null);
   const [runnerStudentId, setRunnerStudentId] = useState<string | null>(null);
   const scrollRef = useRef<ScrollView>(null);
+  const autoPayStarted = useRef(false);
   const focusChat = route.params?.focusChat === true;
+  const autoPay = route.params?.pay === true;
 
   const applyOrder = useCallback((found: Order | null) => {
     setOrder(found);
@@ -302,6 +304,20 @@ export default function TrackScreen() {
       },
     ]);
   }
+
+  useEffect(() => {
+    if (!autoPay || !order || !user || autoPayStarted.current || paying) return;
+    if (
+      !needsCheckoutPayment(order) &&
+      !isCustomerPaymentOpen(order.status, order)
+    ) {
+      return;
+    }
+    autoPayStarted.current = true;
+    void startAirwallex();
+    // startAirwallex reads latest order/user from closure; fire once per pay=1 entry.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoPay, order?.id, order?.status, order?.paymentReceived, user?.uid, paying]);
 
   async function startAirwallex() {
     if (!order || !user) {

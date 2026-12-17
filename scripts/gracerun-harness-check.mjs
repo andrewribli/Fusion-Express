@@ -273,6 +273,25 @@ if (branch === "test/payment-before-delivery") {
     fail("mobile notifications.ts not listening for paid-only orders");
   }
 
+  const unpaidBanner = readFileSync(
+    join(root, "apps/mobile/src/UnpaidCheckoutBanner.tsx"),
+    "utf8",
+  );
+  const mobileHome = readFileSync(
+    join(root, "apps/mobile/app/(tabs)/index.tsx"),
+    "utf8",
+  );
+  if (
+    /cancelAbandonedUnpaidCheckouts/.test(unpaidBanner) &&
+    /needsCheckoutPayment/.test(unpaidBanner) &&
+    /pay:\s*true/.test(unpaidBanner) &&
+    /UnpaidCheckoutBanner/.test(mobileHome)
+  ) {
+    ok("mobile Shop unpaid checkout banner wired with abandon cleanup + auto-pay");
+  } else {
+    fail("mobile UnpaidCheckoutBanner missing or not mounted on Shop");
+  }
+
   const orderStatus = readFileSync(
     join(root, "packages/shared/src/order-status.ts"),
     "utf8",

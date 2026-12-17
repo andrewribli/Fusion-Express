@@ -71,7 +71,7 @@ export function UnpaidCheckoutBanner() {
       <Pressable
         accessibilityRole="button"
         onPress={() =>
-          navigation.navigate("Track", { orderId: primary.id })
+          navigation.navigate("Track", { orderId: primary.id, pay: true })
         }
         style={{
           marginTop: 10,
