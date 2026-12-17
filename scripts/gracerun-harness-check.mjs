@@ -316,6 +316,32 @@ if (branch === "test/payment-before-delivery") {
     fail("deadline email missing prepaid customer-chase skip");
   }
 
+  const warningsPage = readFileSync(
+    join(root, "apps/web/src/app/admin/warnings/page.tsx"),
+    "utf8",
+  );
+  if (
+    /!order\.paymentReceived/.test(warningsPage) &&
+    /customerOverdueAt/.test(warningsPage)
+  ) {
+    ok("admin warnings hides prepaid customer pay-overdue rows");
+  } else {
+    fail("admin warnings may list prepaid customers as overdue");
+  }
+
+  const runnerTerms = readFileSync(
+    join(root, "apps/web/src/app/runner/terms/page.tsx"),
+    "utf8",
+  );
+  if (
+    /pay GraceRun at checkout/.test(runnerTerms) &&
+    !/within 24 hours of delivery/.test(runnerTerms)
+  ) {
+    ok("runner terms describe checkout pay (not post-delivery 24h chase)");
+  } else {
+    fail("runner terms still describe pay-after 24h customer chase");
+  }
+
   const guard = readFileSync(
     join(root, "scripts/guard-firestore-rules-deploy.mjs"),
     "utf8",

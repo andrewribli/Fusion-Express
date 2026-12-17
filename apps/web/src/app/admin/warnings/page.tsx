@@ -65,8 +65,11 @@ export default function AdminWarningsPage() {
   const runnerRows = orders.filter(
     (order) => order.runnerExpiredAt || (order.runnerWarningCount ?? 0) > 0,
   );
+  // Prepaid checkout: never list customer pay-overdue / escalate rows.
   const customerRows = orders.filter(
-    (order) => order.customerOverdueAt || (order.customerWarningCount ?? 0) > 0,
+    (order) =>
+      !order.paymentReceived &&
+      (order.customerOverdueAt || (order.customerWarningCount ?? 0) > 0),
   );
 
   async function escalate(order: Order, party: "runner" | "customer") {

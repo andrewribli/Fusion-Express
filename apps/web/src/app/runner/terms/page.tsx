@@ -15,7 +15,7 @@ const SECTIONS = [
   {
     title: "1. Runner Responsibilities",
     body: [
-      "Pick up the correct items from Fusion supermarket as listed on the order. You pay Fusion at the till; GraceRun reimburses you after delivery.",
+      "Pick up the correct items from Fusion supermarket as listed on the order. The customer already paid the checkout estimate; you pay Fusion at the till and GraceRun reimburses you after delivery.",
       "Write the customer's full name on the Fusion receipt and attach it to the grocery bag. This is required on every order.",
       "Upload both a photo of the receipt and a screenshot of the bank/FPS transaction before you can mark delivered.",
       "Deliver orders to the customer's dorm hall lobby — not to individual rooms unless agreed.",
@@ -38,8 +38,9 @@ const SECTIONS = [
   {
     title: "3. Payment Terms",
     body: [
-      "You pay Fusion at the till. GraceRun reimburses the receipt total plus your delivery fee after you deliver and the owner verifies your uploads.",
-      "Customers pay GraceRun (not you) within 24 hours of delivery.",
+      "Customers pay GraceRun at checkout (Airwallex) before you can claim an order. Tips paid at checkout pass through to you.",
+      "You pay Fusion at the till. GraceRun reimburses the receipt total plus your delivery fee (and tip) after you deliver and the owner verifies your uploads.",
+      "If the Fusion receipt differs from the checkout estimate, admin settles the variance (refund or top-up) — the customer is not chased for a second primary payment.",
       "Earnings and pending payouts are tracked in the Runner Dashboard and admin payouts page.",
     ],
   },
