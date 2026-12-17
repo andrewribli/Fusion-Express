@@ -357,6 +357,8 @@ if (branch === "test/payment-before-delivery") {
     /freeze till\/money fields/.test(rules) &&
     /profileCollege/.test(rules) &&
     /request\.resource\.data\.runnerCollege == profileCollege/.test(rules) &&
+    /Freeze college \/ CUHK identity once set/.test(rules) &&
+    /!keys\.has\('cuhkVerifiedAt'\)/.test(rules) &&
     /request\.resource\.data\.canteenCollege == resource\.data\.canteenCollege/.test(
       rules,
     )

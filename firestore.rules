@@ -589,6 +589,8 @@ service cloud.firestore {
 
     function userUpdateOk(userId) {
       let keys = changedKeys();
+      let priorCollege = resource.data.get('college', '');
+      let priorCuhkEmail = resource.data.get('cuhkEmail', '');
       return signedIn()
         && uid() == userId
         && userKeysAllowed()
@@ -612,6 +614,22 @@ service cloud.firestore {
             && 'runnerId' in request.resource.data
             && ownsRunnerDoc(request.resource.data.runnerId)
           )
+        )
+        // Freeze college / CUHK identity once set — blocks runners rewriting
+        // college to unlock the 10% canteen discount refund.
+        && (
+          !keys.has('college')
+          || !(priorCollege is string && priorCollege.size() > 0)
+          || request.resource.data.college == priorCollege
+        )
+        && (
+          !keys.has('cuhkEmail')
+          || !(priorCuhkEmail is string && priorCuhkEmail.size() > 0)
+          || request.resource.data.cuhkEmail == priorCuhkEmail
+        )
+        && (
+          !keys.has('cuhkVerifiedAt')
+          || !resource.data.keys().has('cuhkVerifiedAt')
         )
         && phoneOkForRole();
     }
