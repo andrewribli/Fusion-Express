@@ -387,6 +387,11 @@ export default function CheckoutPage() {
                   </span>
                   <span className="text-sm font-normal">· ${total}</span>
                 </button>
+                <p className="mt-1.5 text-center text-[11px] text-gray-500 md:text-white/70">
+                  Charged now (catalog estimate + delivery
+                  {tipAmount > 0 ? " + tip" : ""}). Till variance is refunded or
+                  topped up after the runner shops.
+                </p>
                 {campusError ? (
                   <p className="mt-1.5 text-center text-xs font-semibold text-[#ED1C24]">
                     {campusError}

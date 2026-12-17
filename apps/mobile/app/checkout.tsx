@@ -514,13 +514,19 @@ export default function CheckoutScreen() {
                     onPress={() => navigation.navigate("Profile")}
                   />
                 ) : (
-                  <PrimaryButton
-                    label={loading ? "Opening payment…" : "Pay & place Fusion order"}
-                    busy={loading}
-                    className="mt-4"
-                    disabled={loading || items.length === 0 || overLimit}
-                    onPress={() => void place()}
-                  />
+                  <>
+                    <PrimaryButton
+                      label={loading ? "Opening payment…" : "Pay & place Fusion order"}
+                      busy={loading}
+                      className="mt-4"
+                      disabled={loading || items.length === 0 || overLimit}
+                      onPress={() => void place()}
+                    />
+                    <Text className="mt-2 text-center text-[11px] text-gray-500">
+                      Charged now (catalog estimate + delivery). Till variance is
+                      refunded or topped up after the runner shops.
+                    </Text>
+                  </>
                 )}
               </>
             )}
