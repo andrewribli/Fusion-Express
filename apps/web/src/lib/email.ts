@@ -157,24 +157,24 @@ export async function sendOrderConfirmation(
 ): Promise<void> {
   const trackUrl = orderTrackUrl(orderId);
   const html = brandedEmail({
-    preheader: `Order ${orderId} confirmed`,
-    heading: "Order confirmed",
+    preheader: `Payment received — order ${orderId}`,
+    heading: "Payment received — finding a runner",
     trackUrl,
     bodyHtml: `
       <p style="margin:0 0 8px;font-size:14px;color:#6b7280;">Order number</p>
       <p style="margin:0 0 16px;font-size:18px;font-weight:700;color:${ACCENT};">${escapeHtml(orderId)}</p>
       <p style="margin:0 0 8px;font-size:14px;font-weight:700;color:#111827;">Items</p>
       ${itemsTable(items)}
-      <p style="margin:16px 0 0;font-size:16px;font-weight:700;color:#111827;">Total ${formatMoney(total)}</p>
-      <p style="margin:8px 0 0;font-size:14px;color:#6b7280;">Delivery status: Pending</p>
+      <p style="margin:16px 0 0;font-size:16px;font-weight:700;color:#111827;">Total paid ${formatMoney(total)}</p>
+      <p style="margin:8px 0 0;font-size:14px;color:#6b7280;">Checkout payment cleared. A campus runner can claim this order now.</p>
     `,
   });
   const { error } = await getResend().emails.send({
     from: fromAddress(),
     to: customerEmail,
-    subject: `GraceRun order ${orderId} confirmed`,
+    subject: `GraceRun: payment received (${orderId})`,
     html,
-    text: `Order ${orderId} confirmed. Total ${formatMoney(total)}. Track: ${trackUrl}\n\n${FOOTER}`,
+    text: `Payment received for order ${orderId}. Total paid ${formatMoney(total)}. A runner can claim it now. Track: ${trackUrl}\n\n${FOOTER}`,
   });
   if (error) throw new Error(error.message);
 }

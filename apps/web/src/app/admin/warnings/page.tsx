@@ -102,7 +102,9 @@ export default function AdminWarningsPage() {
                 Disciplinary warnings
               </h1>
               <p className="mt-1 text-sm text-gray-500">
-                Missed 3-hour runner deliveries and 24-hour customer payments.
+                Missed 3-hour runner deliveries and legacy unpaid post-delivery
+                customers. Prepaid checkout orders are excluded from customer
+                pay warnings.
               </p>
               <p className="mt-2 text-xs">
                 <Link href="/admin/users" className="font-medium text-[#ED1C24] underline">

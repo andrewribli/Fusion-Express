@@ -342,6 +342,19 @@ if (branch === "test/payment-before-delivery") {
     fail("runner terms still describe pay-after 24h customer chase");
   }
 
+  const emailLib = readFileSync(
+    join(root, "apps/web/src/lib/email.ts"),
+    "utf8",
+  );
+  if (
+    /Payment received — finding a runner/.test(emailLib) &&
+    /Checkout payment cleared/.test(emailLib)
+  ) {
+    ok("order confirmation email reflects prepaid checkout clearance");
+  } else {
+    fail("order confirmation email still reads as unpaid pending");
+  }
+
   const guard = readFileSync(
     join(root, "scripts/guard-firestore-rules-deploy.mjs"),
     "utf8",
