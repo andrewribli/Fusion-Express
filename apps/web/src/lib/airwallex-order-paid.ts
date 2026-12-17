@@ -38,12 +38,11 @@ async function mapPool<T>(
   );
 }
 
-const DONE_PAID = new Set(["paid", "customer_paid", "completed"]);
-
 /**
  * Mark order paid after Airwallex confirms SUCCEEDED.
  *
  * Pay-before-delivery: pending → paid, then notify runners (email + push).
+ * Also recovers `status==paid` without `paymentReceived` (stamp-only).
  * Legacy post-delivery unpaid: delivered/runner_paid → customer_paid
  * (never board-claimable paid; no runner blast — they already have the job).
  */
@@ -63,7 +62,16 @@ export async function markOrderPaidFromAirwallex(opts: {
   if (!data) throw new Error("Order not found");
 
   const prevStatus = String(data.status ?? "");
-  if (data.paymentReceived === true || DONE_PAID.has(prevStatus)) {
+  // Capture stamp is the source of truth — status alone is not enough.
+  if (data.paymentReceived === true) {
+    return {
+      updated: false,
+      notified: false,
+      prevStatus,
+      nextStatus: prevStatus,
+    };
+  }
+  if (prevStatus === "customer_paid" || prevStatus === "completed") {
     return {
       updated: false,
       notified: false,
@@ -78,12 +86,14 @@ export async function markOrderPaidFromAirwallex(opts: {
     );
   }
 
-  const checkoutPay = prevStatus === "pending";
+  // Recovery: claimable status without capture stamp (do not leave orphans).
+  const stampOnlyRecovery = prevStatus === "paid";
+  const checkoutPay = prevStatus === "pending" || stampOnlyRecovery;
   const postDeliveryPay =
     prevStatus === "delivered" || prevStatus === "runner_paid";
   if (!checkoutPay && !postDeliveryPay) {
     throw new Error(
-      `Refusing to mark paid from status "${prevStatus}". Expected pending (checkout) or delivered/runner_paid (legacy).`,
+      `Refusing to mark paid from status "${prevStatus}". Expected pending/paid (checkout) or delivered/runner_paid (legacy).`,
     );
   }
 
@@ -103,7 +113,12 @@ export async function markOrderPaidFromAirwallex(opts: {
 
   // Checkout → claimable `paid`. Legacy post-delivery → `customer_paid`
   // (never regress a delivered job back to board-claimable `paid`).
-  const nextStatus = checkoutPay ? "paid" : "customer_paid";
+  // Stamp-only recovery keeps status `paid` and adds paymentReceived.
+  const nextStatus = stampOnlyRecovery
+    ? "paid"
+    : checkoutPay
+      ? "paid"
+      : "customer_paid";
 
   const now = new Date();
   await patchOrderRest(opts.orderId, {
@@ -122,8 +137,11 @@ export async function markOrderPaidFromAirwallex(opts: {
   });
 
   let notified = false;
-  // Fan-out only when checkout payment first clears (pending → paid).
-  if (prevStatus === "pending" && !data.airwallexPaidNotifiedAt) {
+  // Fan-out when checkout payment first clears (pending→paid or stamp recovery).
+  if (
+    (prevStatus === "pending" || stampOnlyRecovery) &&
+    !data.airwallexPaidNotifiedAt
+  ) {
     const items = Array.isArray(data.items)
       ? (data.items as { name: string; quantity: number; price: number }[])
       : [];

@@ -59,12 +59,13 @@ function PaymentReturnInner() {
         }
         const order = await fetchOrder(orderId);
         if (cancelled) return;
+        // Do not treat status==paid alone as confirmed — wait for capture stamp
+        // (or a later lifecycle status that implies the job moved forward).
         if (
           order &&
-          (order.status === "paid" ||
+          (order.paymentReceived ||
             order.status === "customer_paid" ||
             order.status === "runner_paid" ||
-            order.paymentReceived ||
             order.status === "accepted" ||
             order.status === "purchased" ||
             order.status === "delivered" ||

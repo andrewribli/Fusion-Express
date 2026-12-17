@@ -111,6 +111,10 @@ jobs:
           grep -q prepaid_skips_customer_pay_deadline apps/web/src/app/api/email/deadline/route.ts
           grep -q 'customer_paid' apps/web/src/lib/airwallex-order-paid.ts
           grep -q 'never regress a delivered job' apps/web/src/lib/airwallex-order-paid.ts
+          grep -q stampOnlyRecovery apps/web/src/lib/airwallex-order-paid.ts
+          grep -q 'Require capture stamp' apps/web/src/app/api/payments/confirm/route.ts
+          grep -q 'Do not treat status==paid alone as confirmed' apps/web/src/app/checkout/payment-return/page.tsx
+          ! grep -q 'status === "paid" ||' apps/web/src/app/api/payments/confirm/route.ts
           test -f apps/mobile/src/UnpaidCheckoutBanner.tsx
           grep -q UnpaidCheckoutBanner "apps/mobile/app/(tabs)/index.tsx"
           grep -q 'pay: true' apps/mobile/src/UnpaidCheckoutBanner.tsx

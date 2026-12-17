@@ -428,6 +428,45 @@ if (branch === "test/payment-before-delivery") {
     fail("order-placed missing paymentReceived-only fan-out gate");
   }
 
+  const confirmPaid = readFileSync(
+    join(root, "apps/web/src/app/api/payments/confirm/route.ts"),
+    "utf8",
+  );
+  if (
+    /Require capture stamp/.test(confirmPaid) &&
+    !/status === "paid" \|\|/.test(confirmPaid)
+  ) {
+    ok("confirm does not short-circuit on status==paid alone");
+  } else {
+    fail("confirm still treats status==paid as alreadyPaid without stamp");
+  }
+
+  const markPaid = readFileSync(
+    join(root, "apps/web/src/lib/airwallex-order-paid.ts"),
+    "utf8",
+  );
+  if (
+    /stampOnlyRecovery/.test(markPaid) &&
+    /Capture stamp is the source of truth/.test(markPaid)
+  ) {
+    ok("markOrderPaid recovers paid-without-paymentReceived");
+  } else {
+    fail("markOrderPaid missing paid-without-stamp recovery");
+  }
+
+  const paymentReturn = readFileSync(
+    join(root, "apps/web/src/app/checkout/payment-return/page.tsx"),
+    "utf8",
+  );
+  if (
+    /Do not treat status==paid alone as confirmed/.test(paymentReturn) &&
+    !/order\.status === "paid" \|\|/.test(paymentReturn)
+  ) {
+    ok("payment-return waits for paymentReceived (not status alone)");
+  } else {
+    fail("payment-return still redirects on status==paid alone");
+  }
+
   const expoPush = readFileSync(
     join(root, "apps/web/src/lib/expo-push.ts"),
     "utf8",

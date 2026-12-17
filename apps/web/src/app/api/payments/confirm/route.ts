@@ -55,9 +55,10 @@ export async function POST(request: NextRequest) {
         { status: 409 },
       );
     }
+    // Require capture stamp — status==paid alone must fall through so we can
+    // recover paymentReceived via Airwallex (see markOrderPaidFromAirwallex).
     if (
       data.paymentReceived === true ||
-      status === "paid" ||
       status === "completed" ||
       status === "customer_paid"
     ) {
