@@ -12,6 +12,18 @@ Operating notes for the agent that keeps GraceRun shipping without wrecking prod
 | App Store | Never reuse closed version trains; bump before submit |
 | Android | Only build when Andrew asks |
 
+## Pre-push basic features
+
+Before pushing an update, run:
+
+```bash
+npm run preflight
+```
+
+This checks web/mobile screen presence, shared order/delivery/discount/auth logic, create-order sanitize, mobile static wiring, pay-before invariants (on `test/payment-before-delivery`), and live public page probes against `www.gracerun.fit` (override with `BASE_URL=…`; skip with `--skip-live`; include Next build with `--with-build`).
+
+Logic-only: `npm run smoke:basic`.
+
 ## Recurring health checks
 
 Run from repo root (read-only; never deploys):

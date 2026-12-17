@@ -38,7 +38,16 @@ assert(take.includes("CameraType.back"), "back camera");
 const notif = fs.readFileSync("src/notifications.ts", "utf8");
 assert(notif.includes("getExpoPushTokenAsync"), "expo token");
 assert(notif.includes("expoPushToken"), "saves token field");
-assert(notif.includes('where("status", "==", "pending")'), "pending query");
+assert(
+  notif.includes('where("status", "==", "paid")') ||
+    notif.includes('where("status", "==", "pending")'),
+  "board status query (paid or pending)",
+);
+assert(
+  notif.includes("paymentReceived") ||
+    notif.includes('where("status", "==", "pending")'),
+  "pay-before capture gate or legacy pending board",
+);
 
 const runner = fs.readFileSync("app/(tabs)/runner.tsx", "utf8");
 assert(runner.includes("takePhoto"), "runner uses takePhoto");

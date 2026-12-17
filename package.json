@@ -14,6 +14,8 @@
     "lint": "turbo run lint --filter=@fusion-express/web",
     "seed": "npm run seed -w @fusion-express/web",
     "smoke:pay-before": "tsx packages/shared/scripts/smoke-pay-before-delivery.mjs",
+    "smoke:basic": "tsx packages/shared/scripts/smoke-basic-features.mjs",
+    "preflight": "node scripts/preflight-basic.mjs",
     "harness:check": "node scripts/gracerun-harness-check.mjs",
     "deploy:firestore-rules": "node scripts/guard-firestore-rules-deploy.mjs"
   },
