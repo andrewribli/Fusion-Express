@@ -228,16 +228,17 @@ if (branch === "test/payment-before-delivery") {
     /isVisibleOnRunnerBoard/.test(ordersSrc) &&
     /function computeTillPriceAdjustment/.test(ordersSrc) &&
     /function prepaidReceiptVarianceFields/.test(ordersSrc) &&
+    /function composePrepaidPriceAdjustment/.test(ordersSrc) &&
     /function prepaidHeavyBagAdjustmentFields/.test(ordersSrc) &&
     /function prepaidCollegeDiscountRefundFields/.test(ordersSrc) &&
     /skipCustomerPayDeadline/.test(ordersSrc)
   ) {
     ok(
-      `orders.ts board queries status==paid (${paidQueries}x) + till variance + heavy-bag top-up + college-discount refund + prepaid deliver deadline skip`,
+      `orders.ts board queries status==paid (${paidQueries}x) + till/heavy/discount compose + college-discount refund + prepaid deliver deadline skip`,
     );
   } else {
     fail(
-      "orders.ts missing paid board query, till/heavy-bag variance, college-discount refund, and/or skipCustomerPayDeadline",
+      "orders.ts missing paid board query, prepaid compose, college-discount refund, and/or skipCustomerPayDeadline",
     );
   }
 

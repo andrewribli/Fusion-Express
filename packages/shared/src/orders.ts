@@ -358,6 +358,70 @@ export function orderGrandTotal(
  * Live runner path enters Fusion receipt total (`finalTotal` / amountPaidByRunner).
  * Map that onto prepaid till variance fields (or null when N/A).
  */
+/**
+ * Net prepaid money after checkout capture:
+ *   netCustomerOwes = tillDiff + heavyBag − collegeDiscount
+ * Recomputed from stamped fields on every receipt save so till variance cannot
+ * erase an accept-time college-discount refund or a heavy-bag top-up.
+ */
+export function composePrepaidPriceAdjustment(opts: {
+  estimatedSubtotal: number;
+  actualSubtotal: number;
+  deliveryFee: number;
+  tip?: number;
+  heavyBagSurcharge?: number;
+  discountApplied?: boolean;
+  discountAmount?: number;
+}): {
+  priceDifference: number;
+  priceAdjustmentStatus: PriceAdjustmentStatus;
+  refundAmount: number | undefined;
+  subtotal: number;
+  total: number;
+} {
+  const tip = opts.tip ?? 0;
+  const tillDiff = round2(opts.actualSubtotal - opts.estimatedSubtotal);
+  const heavy = Math.max(
+    0,
+    Math.round(Number(opts.heavyBagSurcharge ?? 0) || 0),
+  );
+  const discount =
+    opts.discountApplied && Number(opts.discountAmount) > 0
+      ? round2(Number(opts.discountAmount))
+      : 0;
+  const net = round2(tillDiff + heavy - discount);
+
+  // Till-under rewrites locked totals; till-over keeps the estimate until approve.
+  const subtotal = tillDiff > 0 ? opts.estimatedSubtotal : opts.actualSubtotal;
+  const total = orderGrandTotal(subtotal, opts.deliveryFee, tip);
+
+  if (net > 0) {
+    return {
+      priceDifference: net,
+      priceAdjustmentStatus: "pending_customer",
+      refundAmount: undefined,
+      subtotal,
+      total,
+    };
+  }
+  if (net < 0) {
+    return {
+      priceDifference: net,
+      priceAdjustmentStatus: "refund_pending",
+      refundAmount: round2(-net),
+      subtotal,
+      total,
+    };
+  }
+  return {
+    priceDifference: 0,
+    priceAdjustmentStatus: "none",
+    refundAmount: undefined,
+    subtotal,
+    total,
+  };
+}
+
 export function prepaidReceiptVarianceFields(
   order: {
     paymentReceived?: boolean;
@@ -368,6 +432,8 @@ export function prepaidReceiptVarianceFields(
     deliveryFee: number;
     tip?: number;
     heavyBagSurcharge?: number;
+    discountApplied?: boolean;
+    discountAmount?: number;
     priceAdjustmentStatus?: PriceAdjustmentStatus;
   },
   receiptSubtotal: number,
@@ -390,43 +456,15 @@ export function prepaidReceiptVarianceFields(
   const estimatedSubtotal = order.estimatedSubtotal ?? order.subtotal;
   const actualSubtotal = round2(receiptSubtotal);
   if (!(actualSubtotal > 0)) return null;
-  const adj = computeTillPriceAdjustment({
+  const adj = composePrepaidPriceAdjustment({
     estimatedSubtotal,
     actualSubtotal,
     deliveryFee: order.deliveryFee,
     tip: order.tip ?? 0,
-    paymentReceived: true,
+    heavyBagSurcharge: order.heavyBagSurcharge,
+    discountApplied: order.discountApplied,
+    discountAmount: order.discountAmount,
   });
-  // Re-apply any stamped heavy-bag surcharge onto the till-only rails so a
-  // later receipt save cannot erase a prepaid heavy-bag top-up / netting.
-  const heavy = Math.max(0, Math.round(Number(order.heavyBagSurcharge ?? 0) || 0));
-  if (heavy > 0) {
-    const composed = prepaidHeavyBagAdjustmentFields(
-      {
-        paymentReceived: true,
-        priceAdjustmentStatus: adj.priceAdjustmentStatus,
-        priceDifference: adj.priceDifference,
-        refundAmount: adj.refundAmount,
-        heavyBagSurcharge: 0,
-      },
-      heavy,
-    );
-    return {
-      estimatedSubtotal,
-      actualSubtotal,
-      amountPaidByRunner: actualSubtotal,
-      finalTotal: actualSubtotal,
-      subtotal: adj.subtotal,
-      total: adj.total,
-      priceDifference: composed.priceDifference ?? adj.priceDifference,
-      priceAdjustmentStatus:
-        composed.priceAdjustmentStatus ?? adj.priceAdjustmentStatus,
-      refundAmount:
-        composed.refundAmount === null
-          ? undefined
-          : (composed.refundAmount ?? adj.refundAmount),
-    };
-  }
   return {
     estimatedSubtotal,
     actualSubtotal,

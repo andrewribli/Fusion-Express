@@ -18,6 +18,7 @@ import {
 } from "../src/order-status.ts";
 import {
   buildCreateOrderFirestorePayload,
+  composePrepaidPriceAdjustment,
   computeTillPriceAdjustment,
   prepaidCollegeDiscountRefundFields,
   prepaidHeavyBagAdjustmentFields,
@@ -388,6 +389,66 @@ assert(
       matchWithBag.priceAdjustmentStatus === "pending_customer" &&
       matchWithBag.priceDifference === 5,
     "receipt match keeps heavy-bag pending_customer top-up",
+  );
+
+  // College discount at accept must survive a later receipt save.
+  const underWithDiscount = prepaidReceiptVarianceFields(
+    {
+      paymentReceived: true,
+      status: "purchased",
+      estimatedSubtotal: 100,
+      subtotal: 100,
+      deliveryFee: 10,
+      tip: 0,
+      discountApplied: true,
+      discountAmount: 10,
+      priceAdjustmentStatus: "refund_pending",
+      refundAmount: 10,
+    },
+    90,
+  );
+  assert(
+    underWithDiscount != null &&
+      underWithDiscount.priceAdjustmentStatus === "refund_pending" &&
+      underWithDiscount.refundAmount === 20 &&
+      underWithDiscount.priceDifference === -20,
+    "receipt under + college discount refunds till+discount (10+10)",
+  );
+
+  const overWithDiscount = prepaidReceiptVarianceFields(
+    {
+      paymentReceived: true,
+      status: "accepted",
+      estimatedSubtotal: 100,
+      subtotal: 100,
+      deliveryFee: 10,
+      tip: 0,
+      discountApplied: true,
+      discountAmount: 10,
+      heavyBagSurcharge: 5,
+      priceAdjustmentStatus: "refund_pending",
+      refundAmount: 10,
+    },
+    112,
+  );
+  assert(
+    overWithDiscount != null &&
+      overWithDiscount.priceAdjustmentStatus === "pending_customer" &&
+      overWithDiscount.priceDifference === 7,
+    "receipt over + discount + heavy nets to top-up (12+5-10)",
+  );
+
+  const composed = composePrepaidPriceAdjustment({
+    estimatedSubtotal: 100,
+    actualSubtotal: 100,
+    deliveryFee: 10,
+    discountApplied: true,
+    discountAmount: 10,
+  });
+  assert(
+    composed.priceAdjustmentStatus === "refund_pending" &&
+      composed.refundAmount === 10,
+    "composePrepaidPriceAdjustment keeps accept-time discount when till matches",
   );
 }
 

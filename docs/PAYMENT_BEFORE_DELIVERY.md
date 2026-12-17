@@ -32,7 +32,10 @@ Do **not** deploy this branch’s `firestore.rules` with raw `firebase deploy`. 
 - Till **lower** + prepaid → `refund_pending` (admin `/admin/refunds`)
 - Till **higher** + prepaid → customer approves; admin collects top-up on `/admin/refunds` (Track shows a notice until `topUpCollectedAt`). Auto Airwallex top-up is deferred on this branch.
 
-**Heavy bag** (`prepaidHeavyBagAdjustmentFields`): toggled after Airwallex capture. Prepaid orders net the surcharge into the same refund / `pending_customer` top-up rails (cannot silently add $5). `prepaidReceiptVarianceFields` recomposes any stamped heavy bag when the receipt total is saved later so till variance cannot erase it. Legacy unpaid still stamps `heavyBagSurcharge` only.
+**Heavy bag + college discount netting** (`composePrepaidPriceAdjustment` / `prepaidHeavyBagAdjustmentFields`):
+- On every receipt save: `netCustomerOwes = tillDiff + heavyBag − collegeDiscount` (recomputed from stamped fields).
+- Accept-time college-discount refunds and post-checkout heavy-bag toggles cannot be erased by a later till save.
+- Legacy unpaid still stamps `heavyBagSurcharge` only.
 
 After a pre-paid order is delivered, track does **not** require a second primary payment, and the 24h post-delivery pay deadline is **not** started (`skipCustomerPayDeadline`). Deliver status email skips `sendCustomerPaymentReminder` when `paymentReceived`, and deadline email skips customer chase kinds. Checkout **tips** pass through 100% to the runner (`runnerEarningsForOrder` / `runnerReimburseTotal`); till variance refunds/top-ups stay on `/admin/refunds`.
 
