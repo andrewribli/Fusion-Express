@@ -63,7 +63,7 @@ Prefer staging so you do not write to production `orders`:
 - Paid `paid` / `accepted` (before purchase): cancel allowed; order becomes `cancelled` with `priceAdjustmentStatus: refund_pending` and `refundAmount` = Airwallex captured amount when present (else `total`) so till-under variance cannot under-refund.
 - After `purchased`: no customer cancel (same as prod).
 - Home/Orders banner chases unpaid checkout (`needsCheckoutPayment`) before post-delivery unpaid (web `UnpaidOrdersBanner`; mobile Shop `UnpaidCheckoutBanner` + Orders).
-- Stale unpaid checkout (no Airwallex for `UNPAID_CHECKOUT_ABANDON_MS` = 2h) drops out of the 2-order placement cap / `needsCheckoutPayment`, and is auto-cancelled on `createOrder`, unpaid banner load, mobile Orders refresh, and web/mobile Track (so Track-only visits do not leave a zombie pending with no Pay CTA).
+- Stale unpaid checkout (no Airwallex for `UNPAID_CHECKOUT_ABANDON_MS` = 2h) drops out of the 2-order placement cap / `needsCheckoutPayment`, and is auto-cancelled on `createOrder`, unpaid banner load, mobile Orders refresh, and web/mobile Track (so Track-only visits do not leave a zombie pending with no Pay CTA). `POST /api/payments/create-intent` also cancels + refuses abandoned unpaid checkouts so expired holds cannot restart Airwallex.
 - Canteen college discount is applied on runner accept (after Airwallex capture). Prepaid orders queue `refund_pending` for the discount via `prepaidCollegeDiscountRefundFields`.
 
 Invariant smoke (no network; loads real `@fusion-express/shared` gates via tsx):

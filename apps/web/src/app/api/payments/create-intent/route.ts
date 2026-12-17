@@ -5,13 +5,26 @@ import {
   createPaymentIntent,
   getAirwallexEnv,
 } from "@/lib/airwallex";
-import { customerAmountDue, hasConfirmedGroceryTotal } from "@/lib/order-status";
+import {
+  customerAmountDue,
+  hasConfirmedGroceryTotal,
+  isAbandonedUnpaidCheckout,
+} from "@/lib/order-status";
 import {
   getOrderRest,
   patchOrderRest,
   requireAuthRest,
   RestAuthError,
 } from "@/lib/firestore-rest";
+
+function createdAtDate(raw: unknown): Date | undefined {
+  if (raw instanceof Date && !Number.isNaN(raw.getTime())) return raw;
+  if (typeof raw === "string" || typeof raw === "number") {
+    const d = new Date(raw);
+    return Number.isNaN(d.getTime()) ? undefined : d;
+  }
+  return undefined;
+}
 
 export const runtime = "nodejs";
 
@@ -90,6 +103,35 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         {
           error: `Cannot pay an order in status "${status}". Pay at checkout while the order is pending.`,
+        },
+        { status: 409 },
+      );
+    }
+
+    // Expired unpaid checkout: cancel server-side and refuse a new intent so
+    // abandoned holds cannot restart Airwallex after the 2h window.
+    if (
+      checkoutPay &&
+      isAbandonedUnpaidCheckout({
+        status: "pending",
+        paymentReceived: order.paymentReceived === true,
+        createdAt: createdAtDate(order.createdAt),
+      })
+    ) {
+      try {
+        await patchOrderRest(orderId, {
+          status: "cancelled",
+          awaitingOnlinePayment: false,
+          updatedAt: new Date(),
+        });
+      } catch (err) {
+        console.error("create-intent abandon cancel failed", err);
+      }
+      return NextResponse.json(
+        {
+          error:
+            "This unpaid checkout expired. Start a new order to pay.",
+          abandoned: true,
         },
         { status: 409 },
       );

@@ -209,11 +209,17 @@ if (branch === "test/payment-before-delivery") {
   );
   if (
     /Always charge the server-side order total/.test(intent) &&
-    /Checkout amount mismatch/.test(intent)
+    /Checkout amount mismatch/.test(intent) &&
+    /isAbandonedUnpaidCheckout/.test(intent) &&
+    /unpaid checkout expired/i.test(intent)
   ) {
-    ok("create-intent charges server order.total (client mismatch 409)");
+    ok(
+      "create-intent charges server order.total + refuses abandoned unpaid checkout",
+    );
   } else {
-    fail("create-intent missing server-total / mismatch gate");
+    fail(
+      "create-intent missing server-total / mismatch gate / abandon refuse",
+    );
   }
 
   const ordersSrc = readFileSync(

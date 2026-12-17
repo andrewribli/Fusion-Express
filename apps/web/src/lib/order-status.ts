@@ -36,6 +36,8 @@ export {
   runnerWarningTotal,
   isCustomerPaymentOpen,
   needsCheckoutPayment,
+  isAbandonedUnpaidCheckout,
+  UNPAID_CHECKOUT_ABANDON_MS,
   isClaimableOrderStatus,
   canCustomerCancelOrder,
   isTestOrder,
