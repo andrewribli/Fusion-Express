@@ -32,7 +32,7 @@ Do **not** deploy this branch’s `firestore.rules` with raw `firebase deploy`. 
 - Till **lower** + prepaid → `refund_pending` (admin `/admin/refunds`)
 - Till **higher** + prepaid → customer approves; admin collects top-up on `/admin/refunds` (Track shows a notice until `topUpCollectedAt`). Auto Airwallex top-up is deferred on this branch.
 
-After a pre-paid order is delivered, track does **not** require a second primary payment. Tips / adjustments remain a careful follow-up.
+After a pre-paid order is delivered, track does **not** require a second primary payment, and the 24h post-delivery pay deadline is **not** started (`skipCustomerPayDeadline`). Tips / adjustments remain a careful follow-up.
 
 ## How this differs from `main`
 

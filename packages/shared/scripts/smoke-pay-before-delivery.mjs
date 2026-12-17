@@ -51,6 +51,13 @@ assert(
   "pre-paid delivered skips primary post-delivery pay",
 );
 assert(
+  !isCustomerPaymentOpen("delivered", {
+    paymentReceived: true,
+    amountPaidByRunner: 90,
+  }),
+  "pre-paid delivered with till total still skips post-delivery pay chase",
+);
+assert(
   isCustomerPaymentOpen("delivered", {
     paymentReceived: false,
     orderChannel: "canteen",

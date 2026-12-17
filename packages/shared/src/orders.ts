@@ -1087,7 +1087,7 @@ export async function updateOrderStatus(
       | "priceDifference"
       | "priceAdjustmentStatus"
     >
-  > & { refundAmount?: number | null },
+  > & { refundAmount?: number | null; skipCustomerPayDeadline?: boolean },
 ): Promise<void> {
   const now = new Date();
 
@@ -1109,9 +1109,12 @@ export async function updateOrderStatus(
       }
       if (status === "delivered") {
         updates.deliveredAt = Timestamp.fromDate(now);
-        updates.customerDeadline = Timestamp.fromDate(
-          new Date(now.getTime() + CUSTOMER_PAY_WINDOW_MS),
-        );
+        // Pay-before: checkout already paid — do not start 24h post-delivery chase.
+        if (!extras?.skipCustomerPayDeadline) {
+          updates.customerDeadline = Timestamp.fromDate(
+            new Date(now.getTime() + CUSTOMER_PAY_WINDOW_MS),
+          );
+        }
       }
       if (status === "paid" || status === "customer_paid") {
         updates.customerPaidAt = Timestamp.fromDate(now);
@@ -1198,7 +1201,14 @@ export async function updateOrderStatus(
       order.purchasedAt = now;
       order.pickedUpAt = now;
     }
-    if (status === "delivered") order.deliveredAt = now;
+    if (status === "delivered") {
+      order.deliveredAt = now;
+      if (!extras?.skipCustomerPayDeadline) {
+        order.customerDeadline = new Date(
+          now.getTime() + CUSTOMER_PAY_WINDOW_MS,
+        );
+      }
+    }
     if (status === "paid" || status === "customer_paid") {
       order.customerPaidAt = now;
       order.paymentReceived = true;
@@ -1695,11 +1705,13 @@ export async function markCanteenDelivered(
     throw new Error("Enter the canteen order total.");
   }
   const amount = round2(opts.finalTotal);
+  const existing = await fetchOrder(orderId);
   await updateOrderStatus(orderId, "delivered", {
     finalTotal: amount,
     amountPaidByRunner: amount,
     deliveryPhotoUrl: opts.deliveryPhotoUrl,
     runnerVerified: true,
+    skipCustomerPayDeadline: Boolean(existing?.paymentReceived),
   });
 }
 
@@ -1860,6 +1872,7 @@ export async function markDeliveredWithTotal(
     receiptUrl: opts.receiptUrl,
     bankStatementUrl: opts.bankStatementUrl,
     runnerVerified: true,
+    skipCustomerPayDeadline: Boolean(existing.paymentReceived),
     ...(variance
       ? {
           estimatedSubtotal: variance.estimatedSubtotal,
