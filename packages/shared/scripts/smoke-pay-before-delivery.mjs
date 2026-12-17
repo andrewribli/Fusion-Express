@@ -264,6 +264,25 @@ assert(
   refundAmountOnPrepaidCancel({ total: 88 }) === 88,
   "prepaid cancel without airwallexPaidAmount falls back to total",
 );
+assert(
+  refundAmountOnPrepaidCancel({
+    airwallexPaidAmount: 110,
+    total: 100,
+    priceAdjustmentStatus: "refunded",
+    refundAmount: 10,
+    refundedAt: new Date(),
+  }) === 100,
+  "prepaid cancel after admin-paid college discount refunds remainder 100 not full 110",
+);
+assert(
+  refundAmountOnPrepaidCancel({
+    airwallexPaidAmount: 110,
+    total: 100,
+    priceAdjustmentStatus: "refund_pending",
+    refundAmount: 10,
+  }) === 110,
+  "prepaid cancel with unrefunded refund_pending still uses full capture (single admin payout)",
+);
 
 // Live runner receipt total → prepaid variance (submitTillPrices is unused by UI).
 {

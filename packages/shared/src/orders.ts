@@ -1527,15 +1527,34 @@ export async function fetchActiveOrders(): Promise<Order[]> {
  * Full refund owed when a prepaid order is cancelled pre-purchase.
  * Prefer Airwallex captured amount — `total` may already be lowered by till
  * variance (`refund_pending` partial) and would under-refund the customer.
+ *
+ * If admin already paid a prepaid refund (college discount / till-under),
+ * subtract that `refundAmount` so cancel cannot double-refund the capture.
  */
 export function refundAmountOnPrepaidCancel(order: {
   airwallexPaidAmount?: number;
   total?: number;
+  priceAdjustmentStatus?: PriceAdjustmentStatus;
+  refundAmount?: number;
+  refundedAt?: Date | null;
 }): number {
   const captured = Number(order.airwallexPaidAmount);
-  if (Number.isFinite(captured) && captured > 0) return round2(captured);
   const total = Number(order.total);
-  return Number.isFinite(total) && total > 0 ? round2(total) : 0;
+  const base =
+    Number.isFinite(captured) && captured > 0
+      ? round2(captured)
+      : Number.isFinite(total) && total > 0
+        ? round2(total)
+        : 0;
+  if (base <= 0) return 0;
+
+  const alreadyRefunded =
+    order.refundedAt != null || order.priceAdjustmentStatus === "refunded";
+  if (!alreadyRefunded) return base;
+
+  const prior = round2(Number(order.refundAmount ?? 0));
+  if (!(prior > 0)) return base;
+  return round2(Math.max(0, base - prior));
 }
 
 /**

@@ -289,6 +289,7 @@ if (branch === "test/payment-before-delivery") {
     /function describePrepaidRefundPending/.test(ordersSrc) &&
     /function prepaidAdjustedGrandTotal/.test(ordersSrc) &&
     /function prepaidPriceApprovalFields/.test(ordersSrc) &&
+    /already paid a prepaid refund/.test(ordersSrc) &&
     /function assertPrepaidDeliveryAllowed/.test(ordersSrc) &&
     /assertPrepaidDeliveryAllowed\(\{/.test(ordersSrc) &&
     /function adminForceApprovePriceIncrease/.test(ordersSrc) &&

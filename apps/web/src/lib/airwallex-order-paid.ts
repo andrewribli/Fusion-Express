@@ -44,8 +44,8 @@ const DONE_PAID = new Set(["paid", "customer_paid", "completed"]);
  * Mark order paid after Airwallex confirms SUCCEEDED.
  *
  * Pay-before-delivery: pending → paid, then notify runners (email + push).
- * Legacy post-delivery unpaid: delivered/runner_paid → paid (no runner blast —
- * they already have the job).
+ * Legacy post-delivery unpaid: delivered/runner_paid → customer_paid
+ * (never board-claimable paid; no runner blast — they already have the job).
  */
 export async function markOrderPaidFromAirwallex(opts: {
   orderId: string;

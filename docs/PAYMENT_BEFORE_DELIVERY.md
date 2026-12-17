@@ -37,7 +37,7 @@ Do **not** deploy this branch’s `firestore.rules` with raw `firebase deploy`. 
 - Accept-time college-discount refunds and post-checkout heavy-bag toggles cannot be erased by a later till save.
 - Legacy unpaid still stamps `heavyBagSurcharge` only.
 
-After a pre-paid order is delivered, track does **not** require a second primary payment, and the 24h post-delivery pay deadline is **not** started (`skipCustomerPayDeadline`). Deliver status email skips `sendCustomerPaymentReminder` when `paymentReceived`, and deadline email skips customer chase kinds. Checkout **tips** pass through 100% to the runner (`runnerEarningsForOrder` / `runnerReimburseTotal`); till variance refunds/top-ups stay on `/admin/refunds`.
+After a pre-paid order is delivered, track does **not** require a second primary payment, and the 24h post-delivery pay deadline is **not** started (`skipCustomerPayDeadline`). Deliver status email skips `sendCustomerPaymentReminder` when `paymentReceived`, and deadline email skips customer chase kinds. Checkout **tips** pass through 100% to the runner (`runnerEarningsForOrder` / `runnerReimburseTotal`); till variance refunds/top-ups stay on `/admin/refunds`. Cancel after an admin-paid prepaid refund (`refunded` / `refundedAt`) uses `refundAmountOnPrepaidCancel` remainder (captured − prior refund) so college-discount payouts are not doubled.
 
 ## How this differs from `main`
 
