@@ -226,6 +226,15 @@ if (branch === "test/payment-before-delivery") {
   } else {
     fail("storage.rules payment-submissions missing prepaid upload gate");
   }
+  if (
+    /isOrderRunner\(orderId\) \|\| isAdmin\(\)/.test(storageRules) &&
+    /blocks strangers/.test(storageRules) &&
+    /match \/receipts\/\{orderId\}/.test(storageRules)
+  ) {
+    ok("storage.rules receipt/proof writes gated to assigned runner or admin");
+  } else {
+    fail("storage.rules receipt/proof writes still open to any signed-in user");
+  }
 
   const paymentSubs = readFileSync(
     join(root, "apps/web/src/lib/payment-submissions.ts"),

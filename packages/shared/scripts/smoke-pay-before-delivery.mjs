@@ -950,6 +950,34 @@ assert(
   }) === 120,
   "admin runner reimburse includes tip",
 );
+assert(
+  runnerReimburseTotal({
+    paymentReceived: true,
+    subtotal: 100,
+    actualSubtotal: 100,
+    deliveryFee: 20,
+    tip: 5,
+  }) === 100 + runnerEarningsForOrder(20, 0, 5),
+  "prepaid reimburse is grocery + 70% delivery cut + full tip",
+);
+assert(
+  canAdminReimburseRunner({
+    status: "delivered",
+    paymentReceived: true,
+    priceDifference: 12,
+    topUpCollectedAmount: 0,
+  }) === false,
+  "prepaid reimburse blocked while top-up still outstanding",
+);
+assert(
+  canAdminReimburseRunner({
+    status: "delivered",
+    paymentReceived: true,
+    priceDifference: 12,
+    topUpCollectedAmount: 12,
+  }) === true,
+  "prepaid reimburse allowed after top-up collected",
+);
 
 if (failed) {
   console.error(`smoke-pay-before-delivery: ${failed} failed`);

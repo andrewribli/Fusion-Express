@@ -2645,10 +2645,16 @@ export async function verifyAdminDelivery(
 export function canAdminReimburseRunner(order: {
   status: OrderStatus;
   paymentReceived?: boolean;
+  priceDifference?: number;
+  topUpCollectedAmount?: number;
 }): boolean {
   if (order.status === "customer_paid") return true;
   // Pay-before: claimable `paid` is pre-delivery — only reimburse once delivered.
-  return order.status === "delivered" && order.paymentReceived === true;
+  // Also wait until any prepaid top-up is collected so grocery float matches till.
+  if (!(order.status === "delivered" && order.paymentReceived === true)) {
+    return false;
+  }
+  return prepaidTopUpOutstanding(order) <= 0.01;
 }
 
 export async function markRunnerPayout(orderId: string): Promise<void> {

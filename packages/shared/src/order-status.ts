@@ -212,10 +212,26 @@ export function runnerReimburseTotal(order: {
   tip?: number;
   paymentReceived?: boolean;
 }): number {
+  const grocery = groceryAmountDue(order);
+  const tip = Math.max(0, Number(order.tip ?? 0));
+  // Prepaid: customer already funded checkout — reimburse grocery float and
+  // pay the runner their delivery cut (70%) + tip (100%), not the full fee.
+  if (order.paymentReceived === true) {
+    return (
+      Math.round(
+        (grocery +
+          runnerEarningsForOrder(
+            order.deliveryFee,
+            order.heavyBagSurcharge ?? 0,
+            tip,
+          )) *
+          100,
+      ) / 100
+    );
+  }
   const delivery =
     Number(order.deliveryFee ?? 0) + Number(order.heavyBagSurcharge ?? 0);
-  const tip = Math.max(0, Number(order.tip ?? 0));
-  return Math.round((groceryAmountDue(order) + delivery + tip) * 100) / 100;
+  return Math.round((grocery + delivery + tip) * 100) / 100;
 }
 
 export function adminPayoutLabel(status: OrderStatus): string {

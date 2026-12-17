@@ -87,19 +87,25 @@ service firebase.storage {
         && order.get('paymentReceived', false) != true;
     }
 
+    // Proof objects: any signed-in user may read (admin payout / track).
+    // Only the assigned runner (or admin) may write — blocks strangers
+    // replacing receipt / bank / lobby images before payout review.
     match /delivery-proofs/{orderId}/{fileName} {
       allow read: if signedIn();
-      allow write: if signedIn() && isImageUnder10mb();
+      allow write: if (isOrderRunner(orderId) || isAdmin())
+        && isImageUnder10mb();
     }
 
     match /receipts/{orderId}/{fileName} {
       allow read: if signedIn();
-      allow write: if signedIn() && isImageUnder10mb();
+      allow write: if (isOrderRunner(orderId) || isAdmin())
+        && isImageUnder10mb();
     }
 
     match /bank-statements/{orderId}/{fileName} {
       allow read: if signedIn();
-      allow write: if signedIn() && isImageUnder10mb();
+      allow write: if (isOrderRunner(orderId) || isAdmin())
+        && isImageUnder10mb();
     }
 
     // Path embeds the uploader uid; also join Firestore so prepaid checkout
@@ -138,19 +144,35 @@ service firebase.storage {
     // storagePath() prefixes staging objects with test/. Firestore staging
     // twins (*_test) are intentionally looser, so these match that posture.
 
+    function isOrderRunnerTest(orderId) {
+      let order = orderTestData(orderId);
+      let runnerUid = order.keys().hasAny(['runnerUid']) ? order.runnerUid : '';
+      let orderRunnerId = order.keys().hasAny(['runnerId']) ? order.runnerId : '';
+      let myRunnerId = firestore.exists(/databases/(default)/documents/users/$(uid()))
+        ? profileData().get('runnerId', '')
+        : '';
+      return signedIn() && (
+        runnerUid == uid()
+        || (myRunnerId != '' && orderRunnerId == myRunnerId)
+      );
+    }
+
     match /test/delivery-proofs/{orderId}/{fileName} {
       allow read: if signedIn();
-      allow write: if signedIn() && isImageUnder10mb();
+      allow write: if (isOrderRunnerTest(orderId) || isAdmin())
+        && isImageUnder10mb();
     }
 
     match /test/receipts/{orderId}/{fileName} {
       allow read: if signedIn();
-      allow write: if signedIn() && isImageUnder10mb();
+      allow write: if (isOrderRunnerTest(orderId) || isAdmin())
+        && isImageUnder10mb();
     }
 
     match /test/bank-statements/{orderId}/{fileName} {
       allow read: if signedIn();
-      allow write: if signedIn() && isImageUnder10mb();
+      allow write: if (isOrderRunnerTest(orderId) || isAdmin())
+        && isImageUnder10mb();
     }
 
     match /test/payment-submissions/{userId}/{orderId}/{fileName} {
