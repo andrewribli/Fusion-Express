@@ -16,23 +16,29 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Fetch origin/main for pay-after rail asserts
+        run: |
+          set -e
+          git fetch --no-tags origin main:refs/remotes/origin/main
+          git rev-parse --verify origin/main
+
       - name: Use Node 20
         uses: actions/setup-node@v4
         with:
           node-version: "20"
+          cache: npm
+
+      - name: Install (tsx + workspaces)
+        run: npm ci
 
       - name: Pay-before invariant smoke (real shared gates via tsx)
         run: npm run smoke:pay-before
 
-      - name: Assert main pay-after rail (if origin/main available)
+      - name: Assert main pay-after rail
         run: |
           set -e
-          if git rev-parse --verify origin/main >/dev/null 2>&1; then
-            git show origin/main:packages/shared/src/order-status.ts | grep -q 'return status === "pending"'
-            echo "OK origin/main claimable = pending"
-          else
-            echo "WARN origin/main not fetched; skip main rail assert"
-          fi
+          git show origin/main:packages/shared/src/order-status.ts | grep -q 'return status === "pending"'
+          echo "OK origin/main claimable = pending"
 
       - name: Assert this branch claimable = paid
         run: |
@@ -51,14 +57,21 @@ jobs:
           grep -q isVisibleOnRunnerBoard packages/shared/src/orders.ts
           grep -q awaiting_checkout_payment apps/web/src/app/api/email/order-placed/route.ts
           grep -q 'where("status", "==", "paid")' apps/mobile/src/notifications.ts
-          echo "OK firestore/board/notify paid-only + underpay / server-total rails"
+          test -f scripts/guard-firestore-rules-deploy.mjs
+          grep -q ALLOW_PAY_BEFORE_RULES_DEPLOY scripts/guard-firestore-rules-deploy.mjs
+          echo "OK firestore/board/notify paid-only + underpay / server-total + deploy guard"
 
-      - name: Assert origin/main firestore still pay-after (if available)
+      - name: Assert origin/main firestore still pay-after
         run: |
           set -e
-          if git rev-parse --verify origin/main >/dev/null 2>&1; then
-            git show origin/main:firestore.rules | grep -q "status in \['pending', 'paid'\]"
-            echo "OK origin/main firestore still allows pending claim — do not deploy test rules"
-          else
-            echo "WARN origin/main not fetched; skip main rules assert"
+          git show origin/main:firestore.rules | grep -q "status in \['pending', 'paid'\]"
+          echo "OK origin/main firestore still allows pending claim — do not deploy test rules"
+
+      - name: Deploy guard must refuse this tip
+        run: |
+          set -e
+          if ALLOW_PAY_BEFORE_RULES_DEPLOY= node scripts/guard-firestore-rules-deploy.mjs; then
+            echo "FAIL deploy guard did not refuse"
+            exit 1
           fi
+          echo "OK deploy guard refused experimental tip"
