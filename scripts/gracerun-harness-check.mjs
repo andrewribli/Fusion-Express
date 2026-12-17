@@ -320,7 +320,11 @@ if (branch === "test/payment-before-delivery") {
     /priorSettled/.test(rules) &&
     /data\.subtotal > 0/.test(rules) &&
     /Freeze settled refundAmount/.test(rules) &&
-    /prior > 0/.test(rules)
+    /prior > 0/.test(rules) &&
+    /!data\.keys\(\)\.has\('amountPaidByRunner'\)/.test(rules) &&
+    /!data\.keys\(\)\.has\('actualSubtotal'\)/.test(rules) &&
+    /!data\.keys\(\)\.has\('finalTotal'\)/.test(rules) &&
+    /!data\.keys\(\)\.has\('priceDifference'\)/.test(rules)
   ) {
     ok("firestore.rules prepaid grocery/top-up/cancel/approve amount gates");
   } else {

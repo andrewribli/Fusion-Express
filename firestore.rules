@@ -169,7 +169,12 @@ service cloud.firestore {
         && data.total is number
         && data.total > 0
         && data.total >= expected - 0.02
-        && data.total <= expected + 0.02;
+        && data.total <= expected + 0.02
+        // No grocery payout stamps at create — runner/till writes those later.
+        && !data.keys().has('amountPaidByRunner')
+        && !data.keys().has('finalTotal')
+        && !data.keys().has('actualSubtotal')
+        && !data.keys().has('priceDifference');
     }
 
     /**
