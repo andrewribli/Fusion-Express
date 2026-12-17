@@ -60,6 +60,19 @@ export async function POST(request: Request) {
     }
     await assertOrderPartyOrAdmin(auth, order);
 
+    // Prepaid checkout: never send post-delivery customer pay chase / escalation.
+    if (
+      order.paymentReceived === true &&
+      (kind === "customer_reminder" ||
+        kind === "escalate_customer" ||
+        kind === "admin_customer_missed")
+    ) {
+      return NextResponse.json({
+        ok: true,
+        skipped: "prepaid_skips_customer_pay_deadline",
+      });
+    }
+
     // Recipients are derived from the order / owner env list — never from the body.
     const recipients = new Set<string>();
     if (kind === "runner_reminder" || kind === "escalate_runner") {

@@ -86,7 +86,12 @@ export async function POST(request: Request) {
       );
     }
 
-    if (isDeliveredStatus(status) && customerEmail) {
+    // Pay-before: primary total already cleared at checkout — do not chase again.
+    if (
+      isDeliveredStatus(status) &&
+      customerEmail &&
+      order.paymentReceived !== true
+    ) {
       jobs.push(
         sendCustomerPaymentReminder({
           to: customerEmail,

@@ -268,6 +268,29 @@ if (branch === "test/payment-before-delivery") {
     fail("order-status tip pass-through missing from runnerEarnings/reimburse");
   }
 
+  const statusEmail = readFileSync(
+    join(root, "apps/web/src/app/api/email/status/route.ts"),
+    "utf8",
+  );
+  if (
+    /sendCustomerPaymentReminder/.test(statusEmail) &&
+    /paymentReceived !== true/.test(statusEmail)
+  ) {
+    ok("status email skips payment reminder when already prepaid");
+  } else {
+    fail("status email still chases prepaid customers on deliver");
+  }
+
+  const deadlineEmail = readFileSync(
+    join(root, "apps/web/src/app/api/email/deadline/route.ts"),
+    "utf8",
+  );
+  if (/prepaid_skips_customer_pay_deadline/.test(deadlineEmail)) {
+    ok("deadline email skips customer pay chase for prepaid");
+  } else {
+    fail("deadline email missing prepaid customer-chase skip");
+  }
+
   const guard = readFileSync(
     join(root, "scripts/guard-firestore-rules-deploy.mjs"),
     "utf8",

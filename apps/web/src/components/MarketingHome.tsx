@@ -104,7 +104,7 @@ export function MarketingHome() {
             {
               n: "3",
               title: "Pay at checkout. Delivered to your lobby.",
-              body: "Meet them downstairs. You only pay once the food is in your hands.",
+              body: "Pay the estimate up front (card / FPS / PayMe). Meet your runner downstairs — till variance is settled after.",
               icon: (
                 <path
                   d="M3 10h18M5 10V8l2-3h10l2 3v2M7 14h.01M17 14h.01M6 18h12"
