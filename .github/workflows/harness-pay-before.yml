@@ -121,6 +121,9 @@ jobs:
           grep -q 'function prepaidRefundWithinCapture' firestore.rules
           grep -q 'function paymentCreateTest' firestore.rules
           grep -q 'function canUploadPaymentProof' storage.rules
+          grep -q 'Create is unpaid checkout only' firestore.rules
+          grep -q "heavyBagSurcharge in [0, 5]" firestore.rules
+          grep -q 'Order first — leave submission pending' apps/web/src/app/admin/payments/page.tsx
           grep -q isVisibleOnRunnerBoard packages/shared/src/orders.ts
           grep -q '"paymentReceived"' firestore.indexes.json
           grep -q awaiting_checkout_payment apps/web/src/app/api/email/order-placed/route.ts

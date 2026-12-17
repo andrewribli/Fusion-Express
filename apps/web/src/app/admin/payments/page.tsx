@@ -58,8 +58,9 @@ export default function AdminPaymentsPage() {
     setSaving(row.id);
     setError("");
     try {
-      await updatePaymentSubmissionStatus(row.id, "confirmed");
+      // Order first — leave submission pending if prepaid / wrong status throws.
       await confirmCustomerPayment(row.orderId);
+      await updatePaymentSubmissionStatus(row.id, "confirmed");
       const order = orders[row.orderId];
       if (order?.customerEmail) {
         void notifyOrderStatus({

@@ -269,7 +269,9 @@ if (branch === "test/payment-before-delivery") {
     /'heavyBagSurcharge', 'topUpCollectedAt', 'topUpCollectedAmount'/.test(
       rules,
     ) &&
-    /May clear topUpCollectedAt \/ topUpCollectedAmount/.test(rules)
+    /May clear topUpCollectedAt \/ topUpCollectedAmount/.test(rules) &&
+    /not while still approved/.test(rules) &&
+    /priceDifference > 0/.test(rules)
   ) {
     ok(
       "firestore.rules runner may clear topUpCollectedAt/Amount when leaving top-up rail",
@@ -278,6 +280,44 @@ if (branch === "test/payment-before-delivery") {
     fail(
       "firestore.rules missing runner topUpCollectedAt/Amount clear on till/heavy",
     );
+  }
+  if (
+    /Create is unpaid checkout only/.test(rules) &&
+    /get\('paymentReceived', false\) == false/.test(rules) &&
+    /!request\.resource\.data\.keys\(\)\.has\('airwallexPaidAmount'\)/.test(
+      rules,
+    ) &&
+    /!request\.resource\.data\.keys\(\)\.has\('refundAmount'\)/.test(rules)
+  ) {
+    ok("firestore.rules create blocks fake prepaid capture/refund stamps");
+  } else {
+    fail("firestore.rules create still allows capture/refund stamps");
+  }
+  if (
+    /priceAdjustmentStatus != 'approved'/.test(rules) &&
+    /heavyBagSurcharge in \[0, 5\]/.test(rules) &&
+    /amountPaidByRunner\s*==\s*request\.resource\.data\.actualSubtotal/.test(
+      rules,
+    )
+  ) {
+    ok("firestore.rules runner cannot self-approve / inflate heavy or till paid");
+  } else {
+    fail("firestore.rules missing runner approve/heavy/amountPaidByRunner gates");
+  }
+
+  const adminPayments = readFileSync(
+    join(root, "apps/web/src/app/admin/payments/page.tsx"),
+    "utf8",
+  );
+  if (
+    /Order first — leave submission pending/.test(adminPayments) &&
+    /confirmCustomerPayment\(row\.orderId\)[\s\S]*updatePaymentSubmissionStatus\(row\.id, "confirmed"\)/.test(
+      adminPayments,
+    )
+  ) {
+    ok("admin payments confirms order before marking submission confirmed");
+  } else {
+    fail("admin payments still marks submission confirmed before order update");
   }
   {
     const testOrdersBlock = /match \/orders_test\/\{orderId\} \{([\s\S]*?)\n    match \//.exec(

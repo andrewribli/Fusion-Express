@@ -341,13 +341,23 @@ service cloud.firestore {
           && resource.data.get('paymentReceived', false) == true)
         || isAdmin();
 
+      // Create is unpaid checkout only — no capture/refund stamps (Admin SDK
+      // / webhook may set those later). Blocks fake refund_pending rows.
       allow create: if signedIn()
         && request.resource.data.customerId == uid()
         && request.resource.data.status == 'pending'
         && request.resource.data.get('runnerId', '') == ''
         && request.resource.data.get('runnerUid', '') == ''
         && request.resource.data.subtotal is number
-        && request.resource.data.subtotal <= 200;
+        && request.resource.data.subtotal <= 200
+        && request.resource.data.get('paymentReceived', false) == false
+        && !request.resource.data.keys().has('airwallexPaidAmount')
+        && !request.resource.data.keys().has('airwallexPaymentIntentId')
+        && !request.resource.data.keys().has('refundAmount')
+        && (
+          !request.resource.data.keys().has('priceAdjustmentStatus')
+          || request.resource.data.priceAdjustmentStatus == 'none'
+        );
 
       allow update: if isOrderCustomer(resource.data)
         && resource.data.status in ['delivered', 'runner_paid']
@@ -462,9 +472,12 @@ service cloud.firestore {
       // Pay-before: cannot mark delivered while a prepaid top-up is still
       // pending_customer (client assertPrepaidDeliveryAllowed + this rule).
       // May clear topUpCollectedAt / topUpCollectedAmount when till/heavy leaves
-      // the top-up rail or reopens the gate.
+      // the top-up rail or reopens the gate — but not while still approved
+      // with a positive priceDifference (that would re-queue collect).
       // Prepaid refundAmount (till-under / discount / heavy net) must stay
-      // within the captured checkout amount.
+      // within the captured checkout amount. Runner cannot self-approve
+      // pending_customer; heavy bag only 0 or $5; amountPaidByRunner must
+      // match actualSubtotal when both are present.
       allow update: if isOrderRunner(resource.data)
         && changedKeys().hasOnly([
           'status', 'updatedAt', 'pickedUpAt', 'deliveredAt',
@@ -488,11 +501,33 @@ service cloud.firestore {
           !changedKeys().has('topUpCollectedAmount')
           || !request.resource.data.keys().has('topUpCollectedAmount')
         )
+        && !(
+          (changedKeys().has('topUpCollectedAt')
+            || changedKeys().has('topUpCollectedAmount'))
+          && request.resource.data.get('priceAdjustmentStatus', '') == 'approved'
+          && request.resource.data.get('priceDifference', 0) is number
+          && request.resource.data.priceDifference > 0
+        )
         && (
           !changedKeys().has('refundAmount')
           || !request.resource.data.keys().has('refundAmount')
           || resource.data.get('paymentReceived', false) != true
           || prepaidRefundWithinCapture(resource.data)
+        )
+        && (
+          !changedKeys().has('priceAdjustmentStatus')
+          || request.resource.data.priceAdjustmentStatus != 'approved'
+        )
+        && (
+          !changedKeys().has('heavyBagSurcharge')
+          || request.resource.data.heavyBagSurcharge in [0, 5]
+        )
+        && (
+          !changedKeys().has('amountPaidByRunner')
+          || !request.resource.data.keys().has('actualSubtotal')
+          || !(request.resource.data.actualSubtotal is number)
+          || request.resource.data.amountPaidByRunner
+            == request.resource.data.actualSubtotal
         )
         && !(
           request.resource.data.status == 'delivered'
@@ -733,13 +768,22 @@ service cloud.firestore {
           && resource.data.get('paymentReceived', false) == true)
         || isAdmin();
 
+      // Create unpaid only — same capture/refund stamp ban as live orders.
       allow create: if signedIn()
         && request.resource.data.customerId == uid()
         && request.resource.data.status == 'pending'
         && request.resource.data.get('runnerId', '') == ''
         && request.resource.data.get('runnerUid', '') == ''
         && request.resource.data.subtotal is number
-        && request.resource.data.subtotal <= 200;
+        && request.resource.data.subtotal <= 200
+        && request.resource.data.get('paymentReceived', false) == false
+        && !request.resource.data.keys().has('airwallexPaidAmount')
+        && !request.resource.data.keys().has('airwallexPaymentIntentId')
+        && !request.resource.data.keys().has('refundAmount')
+        && (
+          !request.resource.data.keys().has('priceAdjustmentStatus')
+          || request.resource.data.priceAdjustmentStatus == 'none'
+        );
 
       allow update: if isOrderCustomer(resource.data)
         && resource.data.status in ['delivered', 'runner_paid']
@@ -861,11 +905,33 @@ service cloud.firestore {
           !changedKeys().has('topUpCollectedAmount')
           || !request.resource.data.keys().has('topUpCollectedAmount')
         )
+        && !(
+          (changedKeys().has('topUpCollectedAt')
+            || changedKeys().has('topUpCollectedAmount'))
+          && request.resource.data.get('priceAdjustmentStatus', '') == 'approved'
+          && request.resource.data.get('priceDifference', 0) is number
+          && request.resource.data.priceDifference > 0
+        )
         && (
           !changedKeys().has('refundAmount')
           || !request.resource.data.keys().has('refundAmount')
           || resource.data.get('paymentReceived', false) != true
           || prepaidRefundWithinCapture(resource.data)
+        )
+        && (
+          !changedKeys().has('priceAdjustmentStatus')
+          || request.resource.data.priceAdjustmentStatus != 'approved'
+        )
+        && (
+          !changedKeys().has('heavyBagSurcharge')
+          || request.resource.data.heavyBagSurcharge in [0, 5]
+        )
+        && (
+          !changedKeys().has('amountPaidByRunner')
+          || !request.resource.data.keys().has('actualSubtotal')
+          || !(request.resource.data.actualSubtotal is number)
+          || request.resource.data.amountPaidByRunner
+            == request.resource.data.actualSubtotal
         )
         && !(
           request.resource.data.status == 'delivered'
