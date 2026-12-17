@@ -391,9 +391,10 @@ service cloud.firestore {
         )
       );
 
-      // Customer FPS screenshot URL after delivery.
+      // Customer FPS screenshot URL after delivery (legacy unpaid only).
       allow update: if isOrderCustomer(resource.data)
         && resource.data.status in ['delivered', 'runner_paid']
+        && resource.data.get('paymentReceived', false) != true
         && changedKeys().hasOnly(['fpsReceiptUrl', 'updatedAt'])
         && request.resource.data.fpsReceiptUrl is string
         && request.resource.data.fpsReceiptUrl.size() > 8
@@ -760,8 +761,10 @@ service cloud.firestore {
         )
       );
 
+      // Legacy unpaid FPS upload only (orders_test).
       allow update: if isOrderCustomer(resource.data)
         && resource.data.status in ['delivered', 'runner_paid']
+        && resource.data.get('paymentReceived', false) != true
         && changedKeys().hasOnly(['fpsReceiptUrl', 'updatedAt'])
         && request.resource.data.fpsReceiptUrl is string
         && request.resource.data.fpsReceiptUrl.size() > 8

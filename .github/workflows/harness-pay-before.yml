@@ -56,6 +56,7 @@ jobs:
           grep -q "Require paymentReceived so status==paid alone cannot be claimed" firestore.rules
           grep -q "Never allow client to set claimable \`paid\` after delivery" firestore.rules
           grep -q 'Prepaid checkout must not be re-marked customer_paid' firestore.rules
+          grep -q 'Customer FPS screenshot URL after delivery (legacy unpaid only)' firestore.rules
           grep -q 'This order is not paid yet' packages/shared/src/orders.ts
           grep -q 'paymentReceived === true' packages/shared/src/order-status.ts
           grep -q 'function isPrimaryPaymentSettled' packages/shared/src/order-status.ts

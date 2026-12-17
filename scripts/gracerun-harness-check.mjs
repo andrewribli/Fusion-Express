@@ -166,11 +166,14 @@ if (branch === "test/payment-before-delivery") {
       rules,
     ) &&
     /Prepaid checkout must not be re-marked customer_paid/.test(rules) &&
-    /resource\.data\.get\('paymentReceived', false\) != true/.test(rules)
+    /resource\.data\.get\('paymentReceived', false\) != true/.test(rules) &&
+    /Customer FPS screenshot URL after delivery \(legacy unpaid only\)/.test(
+      rules,
+    )
   ) {
-    ok("firestore.rules post-delivery mark excludes claimable paid + prepaid");
+    ok("firestore.rules post-delivery mark/FPS exclude prepaid");
   } else {
-    fail("firestore.rules still allow customer paid mark on prepaid / claimable paid");
+    fail("firestore.rules still allow prepaid customer mark or FPS upload");
   }
   if (
     /Prepaid college discount after Airwallex capture/.test(rules) &&
