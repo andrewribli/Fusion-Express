@@ -52,7 +52,7 @@ Open Automations from the **Agents Window** to save the schedule — chat alone 
 
 | Item | Status | Action |
 | --- | --- | --- |
-| Pay-before branch tip | Local tip clean; **ahead of origin by 7** | Andrew: say **push** to publish remote + CI; do not merge to `main` |
+| Pay-before branch tip | Local tip clean; unpublished commits (see `harness:check` WARN for count) | Andrew: say **push** to publish remote + CI; do not merge to `main` |
 | ASC 1.0.25 (build 164) | EAS submits **canceled**; IPA finished | Andrew: ask to resubmit if still wanted; do not auto-submit |
 | Cloud Automation timer | Not armed from chat | Create hourly Automation in Agents Window (draft above) |
 | GitHub Actions smoke | Workflow `harness-pay-before` on this branch | Runs after **push** to `test/payment-before-delivery` |
