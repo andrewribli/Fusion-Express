@@ -13,8 +13,8 @@ Do **not** deploy this branch’s `firestore.rules` with raw `firebase deploy`. 
 1. Customer places an order at web/mobile checkout.
 2. Order is created as `pending` with `awaitingOnlinePayment: true`, `paymentReceived: false`.
 3. Client creates an Airwallex PaymentIntent for the checkout total and opens hosted checkout (card / FPS / PayMe).
-4. On success, webhook (`/api/airwallex-webhook`) or confirm (`/api/payments/confirm`) marks the order **`paid`** (`paymentReceived: true`).
-5. Runners are notified (email + push) **only after paid** (`markOrderPaidFromAirwallex`). `/api/email/order-placed` no-ops until paid.
+4. On success, webhook (`/api/airwallex-webhook`) or confirm (`/api/payments/confirm`) marks checkout orders **`paid`** (`paymentReceived: true`). Legacy unpaid **delivered** pays mark **`customer_paid`** (never regress back to board-claimable `paid`).
+5. Runners are notified (email + push) **only after checkout paid** (`markOrderPaidFromAirwallex`). `/api/email/order-placed` no-ops until paid.
 6. Runners only see/claim **`paid`** orders (not unpaid pending).
 7. Status path: `pending` → `paid` → `accepted` → `purchased` → `delivered` → `runner_paid` → `completed`.
 

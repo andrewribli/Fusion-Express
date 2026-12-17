@@ -84,7 +84,8 @@ export async function POST(request: NextRequest) {
     }
 
     const checkoutPay = status === "pending";
-    const postDeliveryPay = status === "delivered";
+    const postDeliveryPay =
+      status === "delivered" || status === "runner_paid";
     if (!checkoutPay && !postDeliveryPay) {
       return NextResponse.json(
         {

@@ -2097,6 +2097,10 @@ export async function escalateDeadlineWarning(
 ): Promise<void> {
   const order = await fetchOrder(orderId);
   if (!order) throw new Error("Order not found");
+  // Prepaid checkout: customer already paid — never escalate customer pay warnings.
+  if (party === "customer" && order.paymentReceived) {
+    throw new Error("Prepaid orders do not use customer pay warnings.");
+  }
   const now = new Date();
   const field = party === "runner" ? "runnerWarningCount" : "customerWarningCount";
   const next =

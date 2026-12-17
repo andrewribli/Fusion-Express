@@ -268,6 +268,20 @@ if (branch === "test/payment-before-delivery") {
     fail("order-status tip pass-through missing from runnerEarnings/reimburse");
   }
 
+  const airwallexPaid = readFileSync(
+    join(root, "apps/web/src/lib/airwallex-order-paid.ts"),
+    "utf8",
+  );
+  if (
+    /nextStatus = checkoutPay \? "paid" : "customer_paid"/.test(airwallexPaid) ||
+    (/customer_paid/.test(airwallexPaid) &&
+      /never regress a delivered job/.test(airwallexPaid))
+  ) {
+    ok("Airwallex post-delivery mark uses customer_paid (not board-claimable paid)");
+  } else {
+    fail("airwallex-order-paid may regress delivered → claimable paid");
+  }
+
   const statusEmail = readFileSync(
     join(root, "apps/web/src/app/api/email/status/route.ts"),
     "utf8",

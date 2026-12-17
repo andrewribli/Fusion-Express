@@ -69,10 +69,11 @@ export async function markOrderPaidFromAirwallex(opts: {
   }
 
   const checkoutPay = prevStatus === "pending";
-  const postDeliveryPay = prevStatus === "delivered";
+  const postDeliveryPay =
+    prevStatus === "delivered" || prevStatus === "runner_paid";
   if (!checkoutPay && !postDeliveryPay) {
     throw new Error(
-      `Refusing to mark paid from status "${prevStatus}". Expected pending (checkout) or delivered (legacy).`,
+      `Refusing to mark paid from status "${prevStatus}". Expected pending (checkout) or delivered/runner_paid (legacy).`,
     );
   }
 
@@ -90,9 +91,13 @@ export async function markOrderPaidFromAirwallex(opts: {
     }
   }
 
+  // Checkout → claimable `paid`. Legacy post-delivery → `customer_paid`
+  // (never regress a delivered job back to board-claimable `paid`).
+  const nextStatus = checkoutPay ? "paid" : "customer_paid";
+
   const now = new Date();
   await patchOrderRest(opts.orderId, {
-    status: "paid",
+    status: nextStatus,
     paymentReceived: true,
     awaitingOnlinePayment: false,
     customerPaidAt: now,
