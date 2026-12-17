@@ -393,10 +393,12 @@ service cloud.firestore {
         && request.resource.data.fpsReceiptUrl.size() < 2000;
 
       // Claiming a paid order only (pay-before-delivery).
+      // Require paymentReceived so status==paid alone cannot be claimed.
       // Prepaid college discount after Airwallex capture may set refund_pending
       // only when refundAmount equals the applied discountAmount.
       allow update: if isRunner()
         && resource.data.status == 'paid'
+        && resource.data.get('paymentReceived', false) == true
         && resource.data.customerId != uid()
         && changedKeys().hasOnly([
           'status', 'runnerId', 'runnerUid', 'runnerName', 'updatedAt',
@@ -412,8 +414,7 @@ service cloud.firestore {
         && (
           !changedKeys().hasAny(['priceAdjustmentStatus', 'refundAmount'])
           || (
-            resource.data.get('paymentReceived', false) == true
-            && request.resource.data.discountApplied == true
+            request.resource.data.discountApplied == true
             && request.resource.data.discountAmount is number
             && request.resource.data.discountAmount > 0
             && request.resource.data.priceAdjustmentStatus == 'refund_pending'
@@ -755,6 +756,7 @@ service cloud.firestore {
 
       allow update: if isRunner()
         && resource.data.status == 'paid'
+        && resource.data.get('paymentReceived', false) == true
         && resource.data.customerId != uid()
         && changedKeys().hasOnly([
           'status', 'runnerId', 'runnerUid', 'runnerName', 'updatedAt',
@@ -770,8 +772,7 @@ service cloud.firestore {
         && (
           !changedKeys().hasAny(['priceAdjustmentStatus', 'refundAmount'])
           || (
-            resource.data.get('paymentReceived', false) == true
-            && request.resource.data.discountApplied == true
+            request.resource.data.discountApplied == true
             && request.resource.data.discountAmount is number
             && request.resource.data.discountAmount > 0
             && request.resource.data.priceAdjustmentStatus == 'refund_pending'

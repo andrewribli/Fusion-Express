@@ -53,7 +53,10 @@ jobs:
           set -e
           grep -q "resource.data.status == 'paid'" firestore.rules
           grep -q "Claiming a paid order only" firestore.rules
+          grep -q "Require paymentReceived so status==paid alone cannot be claimed" firestore.rules
           grep -q "Never allow client to set claimable \`paid\` after delivery" firestore.rules
+          grep -q 'This order is not paid yet' packages/shared/src/orders.ts
+          grep -q 'paymentReceived === true' packages/shared/src/order-status.ts
           grep -q "status in \['customer_paid', 'completed'\]" firestore.rules
           grep -q "Prepaid college discount after Airwallex capture" firestore.rules
           grep -q "refundAmount == request.resource.data.discountAmount" firestore.rules

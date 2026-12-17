@@ -93,15 +93,19 @@ assert(
 );
 
 assert(
-  isVisibleOnRunnerBoard({ status: "paid" }),
-  "paid visible on runner board",
+  isVisibleOnRunnerBoard({ status: "paid", paymentReceived: true }),
+  "paid+captured visible on runner board",
+);
+assert(
+  !isVisibleOnRunnerBoard({ status: "paid", paymentReceived: false }),
+  "paid without paymentReceived hidden from runner board",
 );
 assert(
   !isVisibleOnRunnerBoard({ status: "pending" }),
   "pending hidden from runner board",
 );
 assert(
-  !isVisibleOnRunnerBoard({ status: "paid", isTest: true }),
+  !isVisibleOnRunnerBoard({ status: "paid", paymentReceived: true, isTest: true }),
   "test paid hidden from runner board",
 );
 
@@ -139,9 +143,9 @@ assert(
 // Tracking UX: unpaid checkout reads as awaiting payment; claimable board is paid.
 assert(
   needsCheckoutPayment({ status: "pending", paymentReceived: false }) &&
-    !isVisibleOnRunnerBoard({ status: "pending" }),
-  "unpaid checkout awaits payment and stays off runner board",
-);
+    !isVisibleOnRunnerBoard({ status: "pending", paymentReceived: false }),
+    "unpaid checkout awaits payment and stays off runner board",
+  );
 
 // Unpaid pending still counts toward the 2-order placement cap (no spam holds).
 assert(

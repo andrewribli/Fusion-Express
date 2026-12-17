@@ -148,11 +148,17 @@ if (branch === "test/payment-before-delivery") {
     /\/\/ Claiming a paid order only[\s\S]*?resource\.data\.status == 'paid'/.test(
       rules,
     ) &&
-    /isRunner\(\) && resource\.data\.status == 'paid'/.test(rules)
+    /isRunner\(\) && resource\.data\.status == 'paid'/.test(rules) &&
+    /Require paymentReceived so status==paid alone cannot be claimed/.test(
+      rules,
+    ) &&
+    /resource\.data\.get\('paymentReceived', false\) == true/.test(rules)
   ) {
-    ok("firestore.rules claim/list = paid-only (test branch)");
+    ok("firestore.rules claim/list = paid+paymentReceived (test branch)");
   } else {
-    fail("firestore.rules missing paid-only claim/list gates on test branch");
+    fail(
+      "firestore.rules missing paid+paymentReceived claim/list gates on test branch",
+    );
   }
   if (
     /Never allow client to set claimable `paid` after delivery/.test(rules) &&
@@ -314,6 +320,9 @@ if (branch === "test/payment-before-delivery") {
   if (
     paidQueries >= 2 &&
     /isVisibleOnRunnerBoard/.test(ordersSrc) &&
+    /capture must be stamped/.test(
+      readFileSync(join(root, "packages/shared/src/order-status.ts"), "utf8"),
+    ) &&
     /function computeTillPriceAdjustment/.test(ordersSrc) &&
     /function prepaidReceiptVarianceFields/.test(ordersSrc) &&
     /function composePrepaidPriceAdjustment/.test(ordersSrc) &&
@@ -335,6 +344,8 @@ if (branch === "test/payment-before-delivery") {
       ordersSrc,
     ) &&
     /Pay-before: missing field means customer-funded/.test(ordersSrc) &&
+    /This order is not paid yet/.test(ordersSrc) &&
+    /paymentReceived !== true/.test(ordersSrc) &&
     /function assertPrepaidDeliveryAllowed/.test(ordersSrc) &&
     /assertPrepaidDeliveryAllowed\(\{/.test(ordersSrc) &&
     /function adminForceApprovePriceIncrease/.test(ordersSrc) &&

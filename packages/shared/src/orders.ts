@@ -1186,6 +1186,9 @@ export async function acceptOrder(
         if (order.runnerUid === runnerUid || order.runnerId === runnerId) return;
         throw new OrderAlreadyTakenError();
       }
+      if (order.paymentReceived !== true) {
+        throw new Error("This order is not paid yet.");
+      }
       const discountFields = discount
         ? omitUndefined({
             discountApplied: discount.discountApplied,
@@ -1258,6 +1261,9 @@ export async function acceptOrder(
   if (!isClaimableOrderStatus(order.status)) {
     if (order.runnerUid === runnerUid || order.runnerId === runnerId) return;
     throw new OrderAlreadyTakenError();
+  }
+  if (order.paymentReceived !== true) {
+    throw new Error("This order is not paid yet.");
   }
   const mockDiscountExtras = discount
     ? {

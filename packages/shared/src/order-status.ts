@@ -406,6 +406,12 @@ export function isTestOrder(order: { isTest?: boolean } | null | undefined): boo
 export function isVisibleOnRunnerBoard(order: {
   isTest?: boolean;
   status: OrderStatus;
+  paymentReceived?: boolean;
 }): boolean {
-  return !isTestOrder(order) && isClaimableOrderStatus(order.status);
+  // Pay-before: status==paid alone is not enough — capture must be stamped.
+  return (
+    !isTestOrder(order) &&
+    isClaimableOrderStatus(order.status) &&
+    order.paymentReceived === true
+  );
 }
