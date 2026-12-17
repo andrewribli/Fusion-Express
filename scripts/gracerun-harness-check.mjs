@@ -631,11 +631,25 @@ if (branch === "test/payment-before-delivery") {
   );
   if (
     /sendCustomerPaymentReminder/.test(statusEmail) &&
-    /paymentReceived !== true/.test(statusEmail)
+    /paymentReceived !== true/.test(statusEmail) &&
+    /status === "paid" && order\.paymentReceived === true/.test(statusEmail)
   ) {
-    ok("status email skips payment reminder when already prepaid");
+    ok("status email skips prepaid chase + requires capture for paid runner ping");
   } else {
-    fail("status email still chases prepaid customers on deliver");
+    fail("status email missing prepaid skip or paid+paymentReceived runner gate");
+  }
+
+  const placeOrder = readFileSync(
+    join(root, "apps/web/src/lib/use-place-order.ts"),
+    "utf8",
+  );
+  if (
+    /needsConfirm/.test(placeOrder) &&
+    /alreadyPaid \|\| intentData\.needsConfirm/.test(placeOrder)
+  ) {
+    ok("web place-order routes alreadyPaid/needsConfirm to Track pay=1");
+  } else {
+    fail("web place-order missing alreadyPaid/needsConfirm Track recovery");
   }
 
   const deadlineEmail = readFileSync(

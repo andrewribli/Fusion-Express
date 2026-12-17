@@ -217,7 +217,15 @@ export function usePlaceOrder() {
           clientSecret?: string;
           currency?: string;
           env?: "demo" | "prod";
+          alreadyPaid?: boolean;
+          needsConfirm?: boolean;
         };
+        // Race / stamp recovery — finish on Track (confirm), not a new HPP.
+        if (intentData.alreadyPaid || intentData.needsConfirm) {
+          clearCart();
+          router.push(`/track?orderId=${encodeURIComponent(orderId)}&pay=1`);
+          return;
+        }
         if (
           !intentRes.ok ||
           !intentData.intentId ||

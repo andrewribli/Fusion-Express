@@ -52,7 +52,7 @@ Open Automations from the **Agents Window** to save the schedule — chat alone 
 
 | Item | Status | Action |
 | --- | --- | --- |
-| Pay-before branch tip | board + pending-count query paid+paymentReceived; unpublished | Andrew: say **push** to publish remote + CI; do not merge to `main` |
+| Pay-before branch tip | capture-stamp integrity + board queries; unpublished | Andrew: say **push** to publish remote + CI; do not merge to `main` |
 | ASC 1.0.25 (build 164) | EAS submits **canceled**; IPA finished (no prepay — safe for prod pay-after) | Andrew: ask to resubmit if still wanted. Command: `cd apps/mobile && npx eas-cli submit --platform ios --id <164-build-id> --profile production` (ascAppId `6819612841`). Do not auto-submit. |
 | Cloud Automation timer | Not armed from chat | Create hourly Automation in Agents Window (draft above) |
 | GitHub Actions smoke | Workflow `harness-pay-before` on this branch | Runs after **push**, and via **workflow_dispatch** once the file is on origin |
@@ -61,6 +61,6 @@ Open Automations from the **Agents Window** to save the schedule — chat alone 
 ## Promote pay-before (only on ask)
 
 1. PR `test/payment-before-delivery` → `main` with review.
-2. Deploy web + firestore.rules together.
+2. Deploy web + `firestore.rules` + `firestore.indexes.json` together (board queries need `status`+`paymentReceived`+`createdAt`).
 3. Ship iOS/Android with What’s New about checkout payment.
 4. Monitor first paid orders + runner board.

@@ -121,6 +121,8 @@ jobs:
           grep -q 'checkout tips pass through 100%' packages/shared/src/order-status.ts
           grep -q 'Number(order.tip' packages/shared/src/order-status.ts
           grep -q 'paymentReceived !== true' apps/web/src/app/api/email/status/route.ts
+          grep -q 'status === "paid" && order.paymentReceived === true' apps/web/src/app/api/email/status/route.ts
+          grep -q needsConfirm apps/web/src/lib/use-place-order.ts
           grep -q prepaid_skips_customer_pay_deadline apps/web/src/app/api/email/deadline/route.ts
           grep -q 'customer_paid' apps/web/src/lib/airwallex-order-paid.ts
           grep -q 'never regress a delivered job' apps/web/src/lib/airwallex-order-paid.ts

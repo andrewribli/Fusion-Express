@@ -110,9 +110,12 @@ export async function POST(request: Request) {
       for (const email of ownerAlertEmails()) statusRecipients.add(email);
     }
     // Runner payout / status pings when the runner email is on the order.
+    // Pay-before: status==paid alone is not enough — require capture stamp.
     if (
       runnerEmail &&
-      (status === "runner_paid" || status === "paid" || status === "customer_paid")
+      (status === "runner_paid" ||
+        status === "customer_paid" ||
+        (status === "paid" && order.paymentReceived === true))
     ) {
       statusRecipients.add(runnerEmail);
     }

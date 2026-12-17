@@ -105,4 +105,6 @@ Mobile: point `webAssetOrigin()` at a staging/local web API that has Airwallex +
 - `markOrderPaidFromAirwallex` / confirm / payment-return — recover or wait when `paid` lacks `paymentReceived`
 - `create-intent` — `paid` without stamp returns `needsConfirm` (not `alreadyPaid`); Track resumes via confirm
 - `needsPaymentCaptureConfirm` — Track CTA + home/orders banners when `paid` lacks capture stamp
+- `apps/web/src/lib/use-place-order.ts` — `alreadyPaid` / `needsConfirm` → Track `pay=1`
+- `apps/web/src/app/api/email/status/route.ts` — runner paid ping requires `paymentReceived`
 - `apps/mobile/app/checkout.tsx`, `canteen-checkout.tsx`, `src/checkout-payment.ts`
