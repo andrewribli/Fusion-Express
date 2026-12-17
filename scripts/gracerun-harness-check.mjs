@@ -551,7 +551,7 @@ if (submits.status !== 0) {
       statuses.length > 0 && statuses.every((s) => s === "canceled" || s === "cancelled");
     if (allCanceled && !hasFinished) {
       warn(
-        `latest EAS iOS ${latestBuildVersion} has only canceled ASC submits — IPA ready but not in App Store Connect train. Do not auto-resubmit; ask Andrew.`,
+        `latest EAS iOS ${latestBuildVersion} has only canceled ASC submits — IPA ready but not in App Store Connect train. Do not auto-resubmit; ask Andrew. When he asks: cd apps/mobile && npx eas-cli submit --platform ios --id <build-id> --profile production (ascAppId 6819612841).`,
       );
     }
   }
