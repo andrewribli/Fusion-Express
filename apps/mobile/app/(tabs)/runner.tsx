@@ -25,6 +25,7 @@ import {
   subscribeRunnerOrders,
   markDeliveredWithTotal,
   markPurchased,
+  prepaidHeavyBagAdjustmentFields,
   saveRunnerDeliveryProgress,
   uploadDeliveryPhoto,
   uploadReceiptPhoto,
@@ -421,8 +422,20 @@ export default function RunnerScreen() {
     setError("");
     try {
       const heavyBagSurcharge = on ? HEAVY_BAG_SURCHARGE : 0;
+      const adj = prepaidHeavyBagAdjustmentFields(order, heavyBagSurcharge);
       await saveRunnerDeliveryProgress(order.id, { heavyBagSurcharge });
-      patchLocal(setActive, order.id, { heavyBagSurcharge });
+      patchLocal(setActive, order.id, {
+        heavyBagSurcharge: adj.heavyBagSurcharge,
+        ...(adj.priceAdjustmentStatus != null
+          ? { priceAdjustmentStatus: adj.priceAdjustmentStatus }
+          : {}),
+        ...(adj.priceDifference != null
+          ? { priceDifference: adj.priceDifference }
+          : {}),
+        ...(adj.refundAmount !== undefined
+          ? { refundAmount: adj.refundAmount ?? undefined }
+          : {}),
+      });
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Could not update heavy-bag fee",

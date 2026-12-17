@@ -406,8 +406,11 @@ function TrackContent() {
               (order.priceDifference ?? 0) > 0 &&
               !order.topUpCollectedAt && (
               <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900">
-                You approved a higher till total (+${order.priceDifference}).
-                Checkout already paid the estimate — GraceRun will collect the
+                You approved a top-up of +${order.priceDifference}
+                {(order.heavyBagSurcharge ?? 0) > 0
+                  ? ` (includes heavy bag $${order.heavyBagSurcharge})`
+                  : ""}
+                . Checkout already paid the estimate — GraceRun will collect the
                 top-up separately (no second full charge here).
               </p>
             )}
@@ -417,13 +420,23 @@ function TrackContent() {
               getUserAccountId(user) === order.customerId && (
                 <div className="mt-3 space-y-2 rounded-xl bg-amber-50 px-3 py-3">
                   <p className="text-xs text-amber-900">
-                    {supermarketForCampus(order.campus)} prices are higher than the app estimate. New total $
-                    {order.actualSubtotal != null
-                      ? order.actualSubtotal + order.deliveryFee + (order.tip ?? 0)
-                      : order.total}
+                    {(order.heavyBagSurcharge ?? 0) > 0 &&
+                    (order.priceDifference ?? 0) === (order.heavyBagSurcharge ?? 0)
+                      ? `Heavy bag surcharge $${order.heavyBagSurcharge} was added after checkout.`
+                      : `${supermarketForCampus(order.campus)} prices are higher than the app estimate${
+                          (order.heavyBagSurcharge ?? 0) > 0
+                            ? ` (includes heavy bag $${order.heavyBagSurcharge})`
+                            : ""
+                        }. New total $${
+                          order.actualSubtotal != null
+                            ? order.actualSubtotal +
+                              order.deliveryFee +
+                              (order.tip ?? 0)
+                            : order.total
+                        }`}
                     {order.paymentReceived
-                      ? `. You already paid the estimate online — approve to continue (top-up $${order.priceDifference ?? 0} collected separately), or cancel for a full refund.`
-                      : ". Approve to continue, or cancel for a full refund of anything already paid."}
+                      ? ` You already paid the estimate online — approve to continue (top-up $${order.priceDifference ?? 0} collected separately), or cancel for a full refund.`
+                      : " Approve to continue, or cancel for a full refund of anything already paid."}
                   </p>
                   <div className="flex gap-2">
                     <button

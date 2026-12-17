@@ -594,8 +594,11 @@ export default function TrackScreen() {
                   Top-up pending
                 </Text>
                 <Text className="mt-1 text-sm text-amber-900">
-                  You approved a higher till total (+${order.priceDifference}).
-                  Checkout already paid the estimate — GraceRun will collect the
+                  You approved a top-up of +${order.priceDifference}
+                  {(order.heavyBagSurcharge ?? 0) > 0
+                    ? ` (includes heavy bag $${order.heavyBagSurcharge})`
+                    : ""}
+                  . Checkout already paid the estimate — GraceRun will collect the
                   top-up separately.
                 </Text>
               </Card>
@@ -604,17 +607,28 @@ export default function TrackScreen() {
             {order.priceAdjustmentStatus === "pending_customer" && user ? (
               <Card className="mt-3 border-amber-200 bg-amber-50">
                 <Text className="text-sm font-bold text-amber-950">
-                  Till total is higher
+                  {(order.heavyBagSurcharge ?? 0) > 0 &&
+                  (order.priceDifference ?? 0) === (order.heavyBagSurcharge ?? 0)
+                    ? "Heavy bag top-up"
+                    : "Till total is higher"}
                 </Text>
                 <Text className="mt-1 text-sm text-amber-900">
                   {order.paymentReceived
-                    ? `New total $${
-                        order.actualSubtotal != null
-                          ? order.actualSubtotal +
-                            order.deliveryFee +
-                            (order.tip ?? 0)
-                          : order.total
-                      }. You already paid the estimate — approve to continue (top-up $${order.priceDifference ?? 0}), or cancel for a full refund.`
+                    ? (order.heavyBagSurcharge ?? 0) > 0 &&
+                      (order.priceDifference ?? 0) ===
+                        (order.heavyBagSurcharge ?? 0)
+                      ? `Heavy bag surcharge $${order.heavyBagSurcharge} was added after checkout. Approve the $${order.priceDifference ?? 0} top-up, or cancel for a full refund.`
+                      : `New total $${
+                          order.actualSubtotal != null
+                            ? order.actualSubtotal +
+                              order.deliveryFee +
+                              (order.tip ?? 0)
+                            : order.total
+                        }${
+                          (order.heavyBagSurcharge ?? 0) > 0
+                            ? ` (includes heavy bag $${order.heavyBagSurcharge})`
+                            : ""
+                        }. You already paid the estimate — approve to continue (top-up $${order.priceDifference ?? 0}), or cancel for a full refund.`
                     : `New total $${
                         order.actualSubtotal != null
                           ? order.actualSubtotal +

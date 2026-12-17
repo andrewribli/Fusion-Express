@@ -1357,6 +1357,110 @@ export function refundAmountOnPrepaidCancel(order: {
 }
 
 /**
+ * Pay-before: heavy-bag surcharge is toggled after Airwallex capture.
+ * Net it into the same refund / top-up rails as till variance so the runner
+ * cannot silently add $5 the customer never approved.
+ */
+export function prepaidHeavyBagAdjustmentFields(
+  order: {
+    paymentReceived?: boolean;
+    priceAdjustmentStatus?: PriceAdjustmentStatus;
+    priceDifference?: number;
+    refundAmount?: number;
+    heavyBagSurcharge?: number;
+  },
+  nextHeavyBagSurcharge: number,
+): {
+  heavyBagSurcharge: number;
+  priceAdjustmentStatus?: PriceAdjustmentStatus;
+  priceDifference?: number;
+  refundAmount?: number | null;
+} {
+  const next = Math.max(0, Math.round(Number(nextHeavyBagSurcharge) || 0));
+  const prev = Math.max(0, Math.round(Number(order.heavyBagSurcharge ?? 0) || 0));
+  const delta = round2(next - prev);
+
+  if (!order.paymentReceived || delta === 0) {
+    return { heavyBagSurcharge: next };
+  }
+
+  const status = order.priceAdjustmentStatus ?? "none";
+  // Settled refunds stay settled; still stamp the surcharge for runner earnings.
+  if (status === "refunded") {
+    return { heavyBagSurcharge: next };
+  }
+
+  if (delta > 0) {
+    if (status === "refund_pending") {
+      const refund = round2(Number(order.refundAmount ?? 0));
+      const tillDiff = round2(Number(order.priceDifference ?? 0));
+      if (delta < refund) {
+        return {
+          heavyBagSurcharge: next,
+          refundAmount: round2(refund - delta),
+          priceDifference: round2(tillDiff + delta),
+          priceAdjustmentStatus: "refund_pending",
+        };
+      }
+      if (delta === refund) {
+        return {
+          heavyBagSurcharge: next,
+          refundAmount: null,
+          priceDifference: 0,
+          priceAdjustmentStatus: "none",
+        };
+      }
+      return {
+        heavyBagSurcharge: next,
+        refundAmount: null,
+        priceDifference: round2(delta - refund),
+        priceAdjustmentStatus: "pending_customer",
+      };
+    }
+
+    const baseDiff = round2(Number(order.priceDifference ?? 0));
+    return {
+      heavyBagSurcharge: next,
+      priceDifference: round2(baseDiff + delta),
+      priceAdjustmentStatus: "pending_customer",
+      refundAmount: null,
+    };
+  }
+
+  // Removing / reducing surcharge — unwind from top-up or grow a pending refund.
+  const reduce = round2(-delta);
+  if (status === "pending_customer" || status === "approved") {
+    const baseDiff = round2(Number(order.priceDifference ?? 0));
+    const newDiff = round2(baseDiff - reduce);
+    if (newDiff > 0) {
+      return {
+        heavyBagSurcharge: next,
+        priceDifference: newDiff,
+        priceAdjustmentStatus:
+          status === "approved" ? "approved" : "pending_customer",
+      };
+    }
+    return {
+      heavyBagSurcharge: next,
+      priceDifference: 0,
+      priceAdjustmentStatus: "none",
+      refundAmount: null,
+    };
+  }
+  if (status === "refund_pending") {
+    const refund = round2(Number(order.refundAmount ?? 0));
+    const tillDiff = round2(Number(order.priceDifference ?? 0));
+    return {
+      heavyBagSurcharge: next,
+      refundAmount: round2(refund + reduce),
+      priceDifference: round2(tillDiff - reduce),
+      priceAdjustmentStatus: "refund_pending",
+    };
+  }
+  return { heavyBagSurcharge: next };
+}
+
+/**
  * College discount is applied when a matching runner accepts — after checkout
  * Airwallex capture. Queue the difference as refund_pending for admin.
  */
@@ -1865,10 +1969,20 @@ export async function saveRunnerDeliveryProgress(
     updates.runnerVerified = progress.runnerVerified;
   }
   if (progress.heavyBagSurcharge != null) {
-    updates.heavyBagSurcharge = Math.max(
-      0,
-      Math.round(progress.heavyBagSurcharge),
+    const heavyAdj = prepaidHeavyBagAdjustmentFields(
+      existing,
+      progress.heavyBagSurcharge,
     );
+    updates.heavyBagSurcharge = heavyAdj.heavyBagSurcharge;
+    if (heavyAdj.priceAdjustmentStatus != null) {
+      updates.priceAdjustmentStatus = heavyAdj.priceAdjustmentStatus;
+    }
+    if (heavyAdj.priceDifference != null) {
+      updates.priceDifference = heavyAdj.priceDifference;
+    }
+    if (heavyAdj.refundAmount !== undefined) {
+      updates.refundAmount = heavyAdj.refundAmount;
+    }
   }
   if (Object.keys(updates).length === 0) return;
 
@@ -1916,10 +2030,21 @@ export async function saveRunnerDeliveryProgress(
     order.runnerVerified = progress.runnerVerified;
   }
   if (progress.heavyBagSurcharge != null) {
-    order.heavyBagSurcharge = Math.max(
-      0,
-      Math.round(progress.heavyBagSurcharge),
+    const heavyAdj = prepaidHeavyBagAdjustmentFields(
+      order,
+      progress.heavyBagSurcharge,
     );
+    order.heavyBagSurcharge = heavyAdj.heavyBagSurcharge;
+    if (heavyAdj.priceAdjustmentStatus != null) {
+      order.priceAdjustmentStatus = heavyAdj.priceAdjustmentStatus;
+    }
+    if (heavyAdj.priceDifference != null) {
+      order.priceDifference = heavyAdj.priceDifference;
+    }
+    if (heavyAdj.refundAmount !== undefined) {
+      order.refundAmount =
+        heavyAdj.refundAmount == null ? undefined : heavyAdj.refundAmount;
+    }
   }
   order.updatedAt = now;
 }

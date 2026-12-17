@@ -20,6 +20,7 @@ import {
   buildCreateOrderFirestorePayload,
   computeTillPriceAdjustment,
   prepaidCollegeDiscountRefundFields,
+  prepaidHeavyBagAdjustmentFields,
   prepaidReceiptVarianceFields,
   refundAmountOnPrepaidCancel,
 } from "../src/orders.ts";
@@ -391,6 +392,66 @@ assert(
       ),
     ).length === 0,
     "unpaid (legacy) college discount does not invent prepaid refund",
+  );
+}
+
+// Prepaid heavy-bag surcharge nets into refund / top-up rails (not silent).
+{
+  const add = prepaidHeavyBagAdjustmentFields(
+    {
+      paymentReceived: true,
+      priceAdjustmentStatus: "none",
+      heavyBagSurcharge: 0,
+    },
+    5,
+  );
+  assert(
+    add.heavyBagSurcharge === 5 &&
+      add.priceAdjustmentStatus === "pending_customer" &&
+      add.priceDifference === 5,
+    "prepaid heavy bag queues pending_customer top-up for $5",
+  );
+  const netRefund = prepaidHeavyBagAdjustmentFields(
+    {
+      paymentReceived: true,
+      priceAdjustmentStatus: "refund_pending",
+      refundAmount: 10,
+      priceDifference: -10,
+      heavyBagSurcharge: 0,
+    },
+    5,
+  );
+  assert(
+    netRefund.priceAdjustmentStatus === "refund_pending" &&
+      netRefund.refundAmount === 5 &&
+      netRefund.priceDifference === -5,
+    "prepaid heavy bag nets against till-under refund_pending",
+  );
+  const flip = prepaidHeavyBagAdjustmentFields(
+    {
+      paymentReceived: true,
+      priceAdjustmentStatus: "refund_pending",
+      refundAmount: 3,
+      priceDifference: -3,
+      heavyBagSurcharge: 0,
+    },
+    5,
+  );
+  assert(
+    flip.priceAdjustmentStatus === "pending_customer" &&
+      flip.priceDifference === 2 &&
+      flip.refundAmount == null,
+    "prepaid heavy bag exceeding till-under refund flips to pending_customer",
+  );
+  const unpaid = prepaidHeavyBagAdjustmentFields(
+    { paymentReceived: false, heavyBagSurcharge: 0 },
+    5,
+  );
+  assert(
+    unpaid.heavyBagSurcharge === 5 &&
+      unpaid.priceAdjustmentStatus == null &&
+      unpaid.priceDifference == null,
+    "legacy unpaid heavy bag does not invent prepaid top-up",
   );
 }
 
