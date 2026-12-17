@@ -317,11 +317,27 @@ if (branch === "test/payment-before-delivery") {
     /prepaidCancelRefundAmountOk\(resource\.data\)/.test(rules) &&
     /orderCreateFeesOk\(\)/.test(rules) &&
     /priceDifference < 0/.test(rules) &&
-    /priorSettled/.test(rules)
+    /priorSettled/.test(rules) &&
+    /data\.subtotal > 0/.test(rules) &&
+    /Freeze settled refundAmount/.test(rules) &&
+    /prior > 0/.test(rules)
   ) {
     ok("firestore.rules prepaid grocery/top-up/cancel/approve amount gates");
   } else {
     fail("firestore.rules missing prepaid grocery/top-up/cancel/approve helpers");
+  }
+
+  const ordersSrcEarly = readFileSync(
+    join(root, "packages/shared/src/orders.ts"),
+    "utf8",
+  );
+  if (
+    /Settled refund with wiped\/missing prior/.test(ordersSrcEarly) &&
+    /do not re-queue full capture/.test(ordersSrcEarly)
+  ) {
+    ok("refundAmountOnPrepaidCancel returns 0 when settled prior wiped");
+  } else {
+    fail("refundAmountOnPrepaidCancel still re-queues full capture if prior wiped");
   }
 
   const orderStatusSrc = readFileSync(

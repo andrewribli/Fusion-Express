@@ -324,6 +324,15 @@ assert(
   }) === 110,
   "prepaid cancel ignores leftover refundAmount unless status is refunded",
 );
+assert(
+  refundAmountOnPrepaidCancel({
+    airwallexPaidAmount: 110,
+    total: 110,
+    priceAdjustmentStatus: "refunded",
+    refundAmount: 0,
+  }) === 0,
+  "prepaid cancel after settled refund with wiped prior queues 0 (not full capture)",
+);
 
 // Live runner receipt total → prepaid variance (submitTillPrices is unused by UI).
 {

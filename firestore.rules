@@ -131,7 +131,10 @@ service cloud.firestore {
           !priorSettled
             ? request.resource.data.refundAmount <= capture
             : (
+              // Prior must still be a positive settled payout — if wiped to 0,
+              // refuse re-queuing the full capture.
               prior is number
+              && prior > 0
               && request.resource.data.refundAmount
                 <= capture - prior + 0.011
             )
@@ -150,7 +153,9 @@ service cloud.firestore {
       let tip = data.get('tip', 0);
       let heavy = data.get('heavyBagSurcharge', 0);
       let expected = data.subtotal + delivery + tip + heavy;
-      return data.deliveryFee is number
+      return data.subtotal is number
+        && data.subtotal > 0
+        && data.deliveryFee is number
         && data.deliveryFee >= 0
         && data.deliveryFee <= 80
         && (
@@ -162,6 +167,7 @@ service cloud.firestore {
           || data.heavyBagSurcharge in [0, 5]
         )
         && data.total is number
+        && data.total > 0
         && data.total >= expected - 0.02
         && data.total <= expected + 0.02;
     }
@@ -229,6 +235,11 @@ service cloud.firestore {
             priorSettled
             && changedKeys().has('priceAdjustmentStatus')
             && request.resource.data.priceAdjustmentStatus == 'refund_pending'
+          )
+          // Freeze settled refundAmount so cancel cannot re-queue full capture.
+          && !(
+            priorSettled
+            && changedKeys().has('refundAmount')
           )
           && (
             !changedKeys().has('priceDifference')

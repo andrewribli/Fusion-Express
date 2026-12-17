@@ -129,6 +129,9 @@ jobs:
           grep -q 'prepaidCustomerApproveTotalsOk()' firestore.rules
           grep -q 'function orderCreateFeesOk' firestore.rules
           grep -q 'never fall back to checkout estimate for runner payout' packages/shared/src/order-status.ts
+          grep -q 'Settled refund with wiped/missing prior' packages/shared/src/orders.ts
+          grep -q 'Freeze settled refundAmount' firestore.rules
+          grep -q 'data.subtotal > 0' firestore.rules
           grep -q isVisibleOnRunnerBoard packages/shared/src/orders.ts
           grep -q '"paymentReceived"' firestore.indexes.json
           grep -q awaiting_checkout_payment apps/web/src/app/api/email/order-placed/route.ts

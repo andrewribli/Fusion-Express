@@ -1642,7 +1642,8 @@ export function refundAmountOnPrepaidCancel(order: {
   if (order.priceAdjustmentStatus !== "refunded") return base;
 
   const prior = round2(Number(order.refundAmount ?? 0));
-  if (!(prior > 0)) return base;
+  // Settled refund with wiped/missing prior — do not re-queue full capture.
+  if (!(prior > 0)) return 0;
   return round2(Math.max(0, base - prior));
 }
 
