@@ -114,9 +114,12 @@ export const RUNNER_EARNINGS_RATE = 0.7;
 export function runnerEarningsForOrder(
   deliveryFee: number,
   heavyBagSurcharge = 0,
+  tip = 0,
 ): number {
   const fee = Number(deliveryFee ?? 0) + Number(heavyBagSurcharge ?? 0);
-  return Math.round(fee * RUNNER_EARNINGS_RATE * 100) / 100;
+  const tipAmount = Math.max(0, Number(tip ?? 0));
+  // Delivery cut stays at the platform rate; checkout tips pass through 100% to the runner.
+  return Math.round((fee * RUNNER_EARNINGS_RATE + tipAmount) * 100) / 100;
 }
 
 export function hasConfirmedGroceryTotal(order: {
@@ -169,10 +172,12 @@ export function runnerReimburseTotal(order: {
   subtotal: number;
   deliveryFee: number;
   heavyBagSurcharge?: number;
+  tip?: number;
 }): number {
   const delivery =
     Number(order.deliveryFee ?? 0) + Number(order.heavyBagSurcharge ?? 0);
-  return Math.round((groceryAmountDue(order) + delivery) * 100) / 100;
+  const tip = Math.max(0, Number(order.tip ?? 0));
+  return Math.round((groceryAmountDue(order) + delivery + tip) * 100) / 100;
 }
 
 export function adminPayoutLabel(status: OrderStatus): string {

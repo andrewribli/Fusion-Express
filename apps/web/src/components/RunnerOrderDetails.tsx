@@ -40,6 +40,7 @@ export function RunnerOrderDetails({
   const earn = runnerEarningsForOrder(
     order.deliveryFee,
     order.heavyBagSurcharge,
+    order.tip ?? 0,
   );
 
   return (
@@ -157,7 +158,7 @@ export function RunnerOrderDetails({
             <p className="text-lg font-bold text-[#ED1C24]">${earn}</p>
             {(order.tip ?? 0) > 0 && (
               <p className="text-xs text-gray-600">
-                Customer also added a ${order.tip} tip with the order.
+                Includes ${order.tip} tip (paid at checkout).
               </p>
             )}
           </div>

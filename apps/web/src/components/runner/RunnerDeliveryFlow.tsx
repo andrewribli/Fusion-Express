@@ -158,6 +158,7 @@ export function RunnerDeliveryFlow({
                 {runnerEarningsForOrder(
                   order.deliveryFee,
                   order.heavyBagSurcharge,
+                  order.tip ?? 0,
                 )}
               </p>
               <Link

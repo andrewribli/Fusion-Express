@@ -199,6 +199,7 @@ function AvailableOrderCard({
   const earn = runnerEarningsForOrder(
     order.deliveryFee,
     order.heavyBagSurcharge,
+    order.tip ?? 0,
   );
 
   return (
@@ -988,7 +989,12 @@ export function RunnerWorkspace({ view }: { view: RunnerView }) {
 
   const totalFromDeliveries = delivered.reduce(
     (sum, order) =>
-      sum + runnerEarningsForOrder(order.deliveryFee, order.heavyBagSurcharge),
+      sum +
+      runnerEarningsForOrder(
+        order.deliveryFee,
+        order.heavyBagSurcharge,
+        order.tip ?? 0,
+      ),
     0,
   );
 
@@ -1189,6 +1195,7 @@ export function RunnerWorkspace({ view }: { view: RunnerView }) {
                           +${runnerEarningsForOrder(
                             order.deliveryFee,
                             order.heavyBagSurcharge,
+                            order.tip ?? 0,
                           )}
                         </p>
                         <div className="mt-3">

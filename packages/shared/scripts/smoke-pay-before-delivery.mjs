@@ -11,6 +11,8 @@ import {
   isCustomerPaymentOpen,
   isVisibleOnRunnerBoard,
   needsCheckoutPayment,
+  runnerEarningsForOrder,
+  runnerReimburseTotal,
 } from "../src/order-status.ts";
 import {
   buildCreateOrderFirestorePayload,
@@ -305,6 +307,22 @@ assert(
     "createOrder payload stamps estimatedSubtotal and fusionPaidByPlatform false",
   );
 }
+
+// Checkout tips pass through 100% to the runner (earn display + admin reimburse).
+assert(
+  runnerEarningsForOrder(20, 0, 5) ===
+    runnerEarningsForOrder(20, 0, 0) + 5,
+  "runner earnings include full checkout tip",
+);
+assert(
+  runnerReimburseTotal({
+    subtotal: 100,
+    actualSubtotal: 100,
+    deliveryFee: 15,
+    tip: 5,
+  }) === 120,
+  "admin runner reimburse includes tip",
+);
 
 if (failed) {
   console.error(`smoke-pay-before-delivery: ${failed} failed`);

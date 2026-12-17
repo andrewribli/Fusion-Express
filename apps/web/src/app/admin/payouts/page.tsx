@@ -179,7 +179,11 @@ export default function AdminPayoutsPage() {
                           </p>
                         </div>
                         <p className="mt-2 text-sm text-gray-700">
-                          Spent at Fusion: ${spent} · Delivery fee: ${order.deliveryFee}
+                          Spent at Fusion: ${spent} · Delivery fee: $
+                          {order.deliveryFee}
+                          {(order.tip ?? 0) > 0
+                            ? ` · Tip: $${order.tip}`
+                            : ""}
                         </p>
                         {flagged && (
                           <p className="mt-2 text-xs font-semibold text-amber-800">
