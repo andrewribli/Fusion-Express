@@ -181,6 +181,7 @@ export default function CheckoutScreen() {
         paymentReceived: false,
         paymentProvider: "airwallex",
         awaitingOnlinePayment: true,
+        fusionPaidByPlatform: false,
         estimatedDeliveryAt: when ?? getEstimatedDeliveryTime(),
         isScheduled: timing === "schedule",
         scheduledFor: when,

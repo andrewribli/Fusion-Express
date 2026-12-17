@@ -13,6 +13,7 @@ import {
   needsCheckoutPayment,
 } from "../src/order-status.ts";
 import {
+  buildCreateOrderFirestorePayload,
   computeTillPriceAdjustment,
   prepaidReceiptVarianceFields,
   refundAmountOnPrepaidCancel,
@@ -266,6 +267,35 @@ assert(
       40,
     ) == null,
     "canteen prepaid skips grocery till variance",
+  );
+}
+
+// Create payload always stamps estimatedSubtotal for later till variance.
+{
+  const payload = buildCreateOrderFirestorePayload({
+    customerId: "c1",
+    customerName: "Test",
+    customerEmail: "t@example.com",
+    items: [{ itemId: "i1", name: "Milk", price: 20, quantity: 1 }],
+    status: "pending",
+    college: "UC",
+    hall: "Adam Smith",
+    lobbyPoint: "Lobby",
+    zone: 1,
+    totalWeight: 1,
+    customerNote: "None",
+    subtotal: 20,
+    deliveryFee: 10,
+    total: 30,
+    paymentReceived: false,
+    awaitingOnlinePayment: true,
+    fusionPaidByPlatform: false,
+  });
+  assert(
+    payload.estimatedSubtotal === 20 &&
+      payload.fusionPaidByPlatform === false &&
+      payload.status === "pending",
+    "createOrder payload stamps estimatedSubtotal and fusionPaidByPlatform false",
   );
 }
 
