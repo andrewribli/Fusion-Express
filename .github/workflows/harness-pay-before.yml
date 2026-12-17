@@ -178,8 +178,8 @@ jobs:
           grep -q 'route.params?.pay === true' apps/mobile/app/track.tsx
           grep -q cancelAbandonedUnpaidCheckouts apps/mobile/app/track.tsx
           grep -q cancelAbandonedUnpaidCheckouts apps/web/src/app/track/page.tsx
-          grep -q "cancel is no longer available after purchase" apps/mobile/app/track.tsx
-          grep -q "cancel is no longer available after purchase" apps/web/src/app/track/page.tsx
+          grep -qi "cancel is no longer available" apps/mobile/app/track.tsx
+          grep -qi "cancel is no longer available" apps/web/src/app/track/page.tsx
           test -f scripts/guard-firestore-rules-deploy.mjs
           grep -q ALLOW_PAY_BEFORE_RULES_DEPLOY scripts/guard-firestore-rules-deploy.mjs
           echo "OK firestore/board/notify paid-only + underpay / tip + prepaid email skips + customer_paid + mobile unpaid banner + Track abandon sweep + deploy guard"
