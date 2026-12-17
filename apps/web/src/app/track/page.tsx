@@ -17,7 +17,12 @@ import { useUser, getUserAccountId } from "@/context/UserContext";
 import { formatDeliveryAddress } from "@/data/cuhk-locations";
 import { CancelOrderConfirmModal } from "@/components/CancelOrderConfirmModal";
 import { CustomerOrderHeading } from "@/components/CustomerOrderHeading";
-import { cancelOrder, fetchOrder, approvePriceIncrease } from "@/lib/orders";
+import {
+  cancelAbandonedUnpaidCheckouts,
+  cancelOrder,
+  fetchOrder,
+  approvePriceIncrease,
+} from "@/lib/orders";
 import {
   canCustomerCancelOrder,
   customerAmountDue,
@@ -97,6 +102,27 @@ function TrackContent() {
     void requestNotificationPermission();
     if (initialId) void lookup(initialId);
   }, [initialId, lookup]);
+
+  // Track-only visits must still clear stale unpaid checkouts (banner/createOrder
+  // sweeps alone leave a zombie pending order with no Pay CTA after 2h).
+  useEffect(() => {
+    if (!user?.uid) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const accountId = getUserAccountId(user);
+        const cancelledIds = await cancelAbandonedUnpaidCheckouts(accountId);
+        if (cancelled || cancelledIds.length === 0) return;
+        const id = (order?.id || initialId).trim();
+        if (id && cancelledIds.includes(id)) await lookup(id);
+      } catch {
+        /* ignore — banner/createOrder remain the other rails */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [user, initialId, order?.id, lookup]);
 
   useEffect(() => {
     if (!order?.id) return;

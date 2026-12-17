@@ -16,6 +16,7 @@ import * as WebBrowser from "expo-web-browser";
 import { doc, getDoc } from "firebase/firestore";
 import {
   approvePriceIncrease,
+  cancelAbandonedUnpaidCheckouts,
   cancelOrder,
   canCustomerCancelOrder,
   customerAmountDue,
@@ -211,6 +212,25 @@ export default function TrackScreen() {
     );
     return unsub;
   }, [orderId, applyOrder, load]);
+
+  // Track-only visits must still clear stale unpaid checkouts (banner/Orders
+  // sweeps alone leave a zombie pending order with no Pay CTA after 2h).
+  useEffect(() => {
+    if (!user?.uid) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const cancelledIds = await cancelAbandonedUnpaidCheckouts(user.uid);
+        if (cancelled) return;
+        if (orderId && cancelledIds.includes(orderId)) await load();
+      } catch {
+        /* ignore — banner/Orders remain the other rails */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.uid, orderId, load]);
 
   useEffect(() => {
     const sub = AppState.addEventListener("change", (state) => {

@@ -292,6 +292,23 @@ if (branch === "test/payment-before-delivery") {
     fail("mobile UnpaidCheckoutBanner missing or not mounted on Shop");
   }
 
+  const webTrack = readFileSync(
+    join(root, "apps/web/src/app/track/page.tsx"),
+    "utf8",
+  );
+  const mobileTrack = readFileSync(
+    join(root, "apps/mobile/app/track.tsx"),
+    "utf8",
+  );
+  if (
+    /cancelAbandonedUnpaidCheckouts/.test(webTrack) &&
+    /cancelAbandonedUnpaidCheckouts/.test(mobileTrack)
+  ) {
+    ok("web + mobile Track sweep abandoned unpaid checkouts");
+  } else {
+    fail("Track missing cancelAbandonedUnpaidCheckouts (zombie pending after 2h)");
+  }
+
   const orderStatus = readFileSync(
     join(root, "packages/shared/src/order-status.ts"),
     "utf8",

@@ -76,9 +76,11 @@ jobs:
           grep -q 'pay: true' apps/mobile/src/UnpaidCheckoutBanner.tsx
           grep -q autoPayStarted apps/mobile/app/track.tsx
           grep -q 'route.params?.pay === true' apps/mobile/app/track.tsx
+          grep -q cancelAbandonedUnpaidCheckouts apps/mobile/app/track.tsx
+          grep -q cancelAbandonedUnpaidCheckouts apps/web/src/app/track/page.tsx
           test -f scripts/guard-firestore-rules-deploy.mjs
           grep -q ALLOW_PAY_BEFORE_RULES_DEPLOY scripts/guard-firestore-rules-deploy.mjs
-          echo "OK firestore/board/notify paid-only + underpay / tip + prepaid email skips + customer_paid + mobile unpaid banner + deploy guard"
+          echo "OK firestore/board/notify paid-only + underpay / tip + prepaid email skips + customer_paid + mobile unpaid banner + Track abandon sweep + deploy guard"
 
       - name: Assert origin/main firestore still pay-after
         run: |
