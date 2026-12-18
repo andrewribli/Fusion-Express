@@ -67,10 +67,10 @@ Open Automations from the **Agents Window** to save the schedule — chat alone 
 
 | Item | Status | Action |
 | --- | --- | --- |
-| Pay-before branch tip | published at `4902b59` (runner-signup gates + ASC 166 submit notes); not merged | Do not merge to `main` / deploy test `firestore.rules` until promote ask |
+| Pay-before branch tip | `origin/test/payment-before-delivery` (runner-signup gates + ASC notes); not merged | Do not merge to `main` / deploy test `firestore.rules` until promote ask. Tip SHA changes often — use `git rev-parse origin/test/payment-before-delivery` |
 | ASC 1.0.25 (build **166**) | EAS submit **finished** (`de43facf-…` → ASC `6819612841`). No prepay. Binary uploaded; Apple/TestFlight processing | Confirm build appears in TestFlight; no further submit unless Andrew asks for a new train |
 | Cloud Automation timer | Not armed from chat | Create hourly Automation in Agents Window (draft above); also run `npm run preflight` before pushes |
-| GitHub Actions smoke | `harness-pay-before` **green** on tip `4902b59` | Keep green on push; `workflow_dispatch` available |
+| GitHub Actions smoke | `harness-pay-before` on `test/payment-before-delivery` — keep **green** on push | `workflow_dispatch` available; check latest run on that branch |
 | Prod pay-after | Intact (`origin/main` claimable = `pending`; main rules still allow pending claim) | Never deploy this branch’s `firestore.rules` |
 | **Live runner signup** | Fixed on `main` `b2f476f` + **prod rules deployed** (`referralSource` / `authProvider` allowlisted) | Verify become-runner on live; `npm run harness:main-runner-rules` should pass after fetch |
 | Runner signup regression tests | On tip `b5fb1e1` (smoke + harness + CI) | Keep green |
