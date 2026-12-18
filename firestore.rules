@@ -163,7 +163,9 @@ service cloud.firestore {
         'runnerPaymentMethod', 'runnerPaymentId',
         'isRunner', 'runnerId',
         'pushToken', 'expoPushToken', 'expoPushTokens',
-        'pushPlatform', 'pushUpdatedAt'
+        'pushPlatform', 'pushUpdatedAt',
+        // Mobile signup / Apple auth — without these, hasOnly() blocks become-runner.
+        'referralSource', 'authProvider'
       ]);
     }
 
