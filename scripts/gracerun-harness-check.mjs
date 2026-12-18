@@ -485,7 +485,8 @@ if (branch === "test/payment-before-delivery") {
     /Capture after cancel/.test(paidLib) &&
     /alreadyQueuedDup/.test(paidLib) &&
     /currency \$\{currency\} is not HKD/.test(paidLib) &&
-    /Fold duplicate into capture stamp/.test(paidLib)
+    /Fold duplicate into capture stamp/.test(paidLib) &&
+    /assertPrepaidCheckoutIntegrity/.test(paidLib)
   ) {
     ok(
       "airwallex-order-paid refuses underpay/non-HKD + folds duplicate captures into paid amount",
@@ -511,7 +512,8 @@ if (branch === "test/payment-before-delivery") {
     /gracerun-\$\{orderId\}-checkout/.test(intent) &&
     /refundQueued/.test(intent) &&
     /Currency must be HKD/.test(intent) &&
-    /const currency = "HKD"/.test(intent)
+    /const currency = "HKD"/.test(intent) &&
+    /assertPrepaidCheckoutIntegrity/.test(intent)
   ) {
     ok(
       "create-intent: server total + abandon refuse + reuse/idempotent + HKD-only",
@@ -520,6 +522,25 @@ if (branch === "test/payment-before-delivery") {
     fail(
       "create-intent missing server-total / abandon / reuse / HKD gate",
     );
+  }
+
+  const prepaidCheckout = readFileSync(
+    join(root, "packages/shared/src/prepaid-checkout.ts"),
+    "utf8",
+  );
+  const acceptDiscount = readFileSync(
+    join(root, "apps/web/src/lib/canteen-discount.ts"),
+    "utf8",
+  );
+  if (
+    /function assertPrepaidCheckoutIntegrity/.test(prepaidCheckout) &&
+    /Canteen college must be/.test(prepaidCheckout) &&
+    /CANTEEN_DELIVERY_FEE/.test(prepaidCheckout) &&
+    /Always derive from restaurant map/.test(acceptDiscount)
+  ) {
+    ok("prepaid checkout integrity pins canteen college and delivery floors");
+  } else {
+    fail("missing prepaid checkout integrity / accept discount restaurant pin");
   }
 
   const ordersSrc = readFileSync(

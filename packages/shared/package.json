@@ -21,6 +21,7 @@
     "./cityu-email": "./src/cityu-email.ts",
     "./campus": "./src/campus.ts",
     "./canteen-college": "./src/canteen-college.ts",
+    "./prepaid-checkout": "./src/prepaid-checkout.ts",
     "./canteen-hours": "./src/canteen-hours.ts",
     "./canteen-set-options": "./src/canteen-set-options.ts",
     "./canteen-list-order": "./src/canteen-list-order.ts",

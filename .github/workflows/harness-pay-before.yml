@@ -122,6 +122,10 @@ jobs:
           grep -q airwallexDuplicatePaidAmount firestore.rules
           grep -q 'Canteen prepaid: no Fusion till invent' firestore.rules
           grep -q 'Fold duplicate into capture stamp' apps/web/src/lib/airwallex-order-paid.ts
+          grep -q assertPrepaidCheckoutIntegrity apps/web/src/lib/airwallex-order-paid.ts
+          grep -q assertPrepaidCheckoutIntegrity apps/web/src/app/api/payments/create-intent/route.ts
+          grep -q 'Always derive from restaurant map' apps/web/src/lib/canteen-discount.ts
+          grep -q function assertPrepaidCheckoutIntegrity packages/shared/src/prepaid-checkout.ts
           grep -q refundQueued apps/web/src/app/api/payments/confirm/route.ts
           grep -q needsConfirm apps/web/src/app/track/page.tsx
           grep -q needsConfirm apps/mobile/app/track.tsx

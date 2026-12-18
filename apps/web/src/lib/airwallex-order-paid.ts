@@ -1,5 +1,6 @@
 import "server-only";
 import { supermarketPickupLocation } from "@fusion-express/shared/campus";
+import { assertPrepaidCheckoutIntegrity } from "@fusion-express/shared/prepaid-checkout";
 import {
   sendAdminNewOrderNotice,
   sendNonRunnerOrderNudge,
@@ -178,7 +179,7 @@ export async function markOrderPaidFromAirwallex(opts: {
     );
   }
 
-  // Pay-before: HKD only, and never mark paid if capture is below order total.
+  // Pay-before: HKD only, integrity gates, never mark paid under order total.
   if (checkoutPay) {
     const currency = String(opts.currency ?? "").toUpperCase();
     if (currency && currency !== "HKD") {
@@ -186,6 +187,33 @@ export async function markOrderPaidFromAirwallex(opts: {
         `Refusing to mark paid: currency ${currency} is not HKD.`,
       );
     }
+    assertPrepaidCheckoutIntegrity({
+      orderChannel:
+        typeof data.orderChannel === "string" ? data.orderChannel : undefined,
+      canteenRestaurantId:
+        typeof data.canteenRestaurantId === "string"
+          ? data.canteenRestaurantId
+          : undefined,
+      canteenCollege:
+        typeof data.canteenCollege === "string"
+          ? data.canteenCollege
+          : undefined,
+      deliveryFee: Number(data.deliveryFee),
+      subtotal: Number(data.subtotal),
+      total: Number(data.total),
+      tip: Number(data.tip ?? 0),
+      heavyBagSurcharge: Number(data.heavyBagSurcharge ?? 0),
+      college: typeof data.college === "string" ? data.college : undefined,
+      campus: typeof data.campus === "string" ? data.campus : undefined,
+      totalWeight: Number(data.totalWeight ?? 0),
+      items: Array.isArray(data.items)
+        ? (data.items as {
+            itemId?: string;
+            price?: number;
+            quantity?: number;
+          }[])
+        : undefined,
+    });
     const expected = Number(data.total);
     if (
       Number.isFinite(expected) &&

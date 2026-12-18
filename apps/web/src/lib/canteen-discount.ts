@@ -26,9 +26,8 @@ export function buildAcceptDiscount(
 
   const restaurantId =
     order.canteenRestaurantId || restaurantIdFromOrderItems(order.items);
-  const canteenCollege =
-    normalizeCollegeId(order.canteenCollege) ||
-    canteenCollegeForRestaurant(restaurantId);
+  // Always derive from restaurant map — never trust a client-stamped college.
+  const canteenCollege = canteenCollegeForRestaurant(restaurantId);
   const runnerCollege = normalizeCollegeId(runnerCollegeRaw);
 
   const foodSubtotal =

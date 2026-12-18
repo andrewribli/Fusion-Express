@@ -18,6 +18,7 @@ export * from "./cuhk-email";
 export * from "./cityu-email";
 export * from "./campus";
 export * from "./canteen-college";
+export * from "./prepaid-checkout";
 export * from "./canteen-hours";
 export * from "./canteen-set-options";
 export * from "./canteen-list-order";

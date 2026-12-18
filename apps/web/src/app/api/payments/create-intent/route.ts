@@ -11,6 +11,7 @@ import {
   hasConfirmedGroceryTotal,
   isAbandonedUnpaidCheckout,
 } from "@/lib/order-status";
+import { assertPrepaidCheckoutIntegrity } from "@fusion-express/shared/prepaid-checkout";
 import {
   getOrderRest,
   patchOrderRest,
@@ -188,6 +189,47 @@ export async function POST(request: NextRequest) {
 
     let amount: number;
     if (checkoutPay) {
+      try {
+        assertPrepaidCheckoutIntegrity({
+          orderChannel:
+            typeof order.orderChannel === "string"
+              ? order.orderChannel
+              : undefined,
+          canteenRestaurantId:
+            typeof order.canteenRestaurantId === "string"
+              ? order.canteenRestaurantId
+              : undefined,
+          canteenCollege:
+            typeof order.canteenCollege === "string"
+              ? order.canteenCollege
+              : undefined,
+          deliveryFee: num(order.deliveryFee),
+          subtotal: num(order.subtotal),
+          total: num(order.total),
+          tip: num(order.tip),
+          heavyBagSurcharge: num(order.heavyBagSurcharge),
+          college: typeof order.college === "string" ? order.college : undefined,
+          campus: typeof order.campus === "string" ? order.campus : undefined,
+          totalWeight: num(order.totalWeight),
+          items: Array.isArray(order.items)
+            ? (order.items as {
+                itemId?: string;
+                price?: number;
+                quantity?: number;
+              }[])
+            : undefined,
+        });
+      } catch (err) {
+        return NextResponse.json(
+          {
+            error:
+              err instanceof Error
+                ? err.message
+                : "Checkout failed integrity checks.",
+          },
+          { status: 409 },
+        );
+      }
       // Always charge the server-side order total (never trust client amount).
       amount = num(order.total) ?? 0;
       if (!(amount > 0)) {

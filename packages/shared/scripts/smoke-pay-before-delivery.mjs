@@ -33,6 +33,7 @@ import {
   canAdminReimburseRunner,
   refundAmountOnPrepaidCancel,
 } from "../src/orders.ts";
+import { assertPrepaidCheckoutIntegrity } from "../src/prepaid-checkout.ts";
 
 let failed = 0;
 function assert(cond, msg) {
@@ -1012,6 +1013,48 @@ assert(
   }) === true,
   "prepaid reimburse allowed after top-up collected",
 );
+
+try {
+  assertPrepaidCheckoutIntegrity({
+    orderChannel: "canteen",
+    canteenRestaurantId: "uc-canteen",
+    canteenCollege: "Shaw",
+    deliveryFee: 10,
+    subtotal: 50,
+    total: 60,
+  });
+  assert(false, "fake canteenCollege on uc-canteen must refuse checkout");
+} catch (err) {
+  assert(
+    err instanceof Error && /Canteen college must be UC/i.test(err.message),
+    "fake canteenCollege on uc-canteen must refuse checkout",
+  );
+}
+try {
+  assertPrepaidCheckoutIntegrity({
+    orderChannel: "fusion",
+    deliveryFee: 0,
+    subtotal: 50,
+    total: 50,
+    college: "United College",
+    totalWeight: 1,
+  });
+  assert(false, "zero fusion delivery fee must refuse checkout");
+} catch (err) {
+  assert(
+    err instanceof Error && /Delivery fee must be at least/i.test(err.message),
+    "zero fusion delivery fee must refuse checkout",
+  );
+}
+assertPrepaidCheckoutIntegrity({
+  orderChannel: "canteen",
+  canteenRestaurantId: "uc-canteen",
+  canteenCollege: "UC",
+  deliveryFee: 10,
+  subtotal: 50,
+  total: 60,
+});
+assert(true, "honest uc-canteen checkout with UC college passes integrity");
 
 if (failed) {
   console.error(`smoke-pay-before-delivery: ${failed} failed`);
