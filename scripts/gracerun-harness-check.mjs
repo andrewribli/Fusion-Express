@@ -470,8 +470,82 @@ if (branch === "test/payment-before-delivery") {
     } else {
       fail("origin/main firestore.rules no longer look pay-after — investigate before any rules deploy");
     }
+    // Live runner signup hits deployed (main) rules. Missing mobile signup
+    // keys make userKeysAllowed()/hasOnly() deny every profile update —
+    // including become-runner flipping isRunner after /runners create.
+    if (
+      /'referralSource'/.test(mainRules) &&
+      /'authProvider'/.test(mainRules)
+    ) {
+      ok("origin/main userKeysAllowed includes referralSource + authProvider");
+    } else {
+      warn(
+        "origin/main firestore.rules missing referralSource/authProvider — run npm run harness:main-runner-rules for main-only hotfix steps (not pay-before rules)",
+      );
+    }
   } catch {
     warn("could not read origin/main firestore.rules");
+  }
+
+  // Runner signup: create /runners then flip users.isRunner. hasOnly() on the
+  // full merged profile must allow every field mobile/web actually writes.
+  if (
+    /function userKeysAllowed/.test(rules) &&
+    /'referralSource'/.test(rules) &&
+    /'authProvider'/.test(rules) &&
+    /function ownsRunnerDoc/.test(rules) &&
+    /runnerDocOwnedByCaller\('runners'/.test(rules) &&
+    /runnerDocOwnedByCaller\('runners_test'/.test(rules) &&
+    /function runnerFlagsOk/.test(rules) &&
+    /function phoneOkForRole/.test(rules) &&
+    /ownsRunnerDoc\(request\.resource\.data\.runnerId\)/.test(rules)
+  ) {
+    ok(
+      "firestore.rules runner signup: allowlist + ownsRunnerDoc(runners|runners_test)",
+    );
+  } else {
+    fail(
+      "firestore.rules missing runner-signup allowlist / ownsRunnerDoc staging twin",
+    );
+  }
+
+  const becomeRunnerSrc = readFileSync(
+    join(root, "apps/mobile/src/become-runner.ts"),
+    "utf8",
+  );
+  const mobileAuthSrc = readFileSync(
+    join(root, "apps/mobile/src/auth.tsx"),
+    "utf8",
+  );
+  const appleAuthSrc = readFileSync(
+    join(root, "apps/mobile/src/apple-auth.ts"),
+    "utf8",
+  );
+  const webRegisterSrc = readFileSync(
+    join(root, "apps/web/src/lib/runners.ts"),
+    "utf8",
+  );
+  const webTermsSrc = readFileSync(
+    join(root, "apps/web/src/app/runner/terms/page.tsx"),
+    "utf8",
+  );
+  if (
+    /export async function becomeRunner/.test(becomeRunnerSrc) &&
+    /addDoc\(collection\(getDb\(\), collectionName\("runners"\)\)/.test(
+      becomeRunnerSrc,
+    ) &&
+    /isRunner:\s*true/.test(becomeRunnerSrc) &&
+    /runnerId:\s*runnerRef\.id/.test(becomeRunnerSrc) &&
+    /referralSource:\s*profileInput\.referralSource/.test(mobileAuthSrc) &&
+    /authProvider:\s*"apple"/.test(appleAuthSrc) &&
+    /export async function registerRunner/.test(webRegisterSrc) &&
+    /addDoc\(collection\(getDb\(\), RUNNERS_COLLECTION\)/.test(webRegisterSrc) &&
+    /registerRunner\(/.test(webTermsSrc) &&
+    /setRunnerRegistered\(/.test(webTermsSrc)
+  ) {
+    ok("become-runner + web registerRunner create runners then flag users");
+  } else {
+    fail("runner signup client paths drifted (becomeRunner / registerRunner)");
   }
 
   const paidLib = readFileSync(
@@ -1050,6 +1124,7 @@ const eas = spawnSync(
   easSpawnOpts,
 );
 let latestBuildVersion = null;
+let latestBuildId = null;
 if (eas.error || (eas.status !== 0 && !(eas.stdout || "").includes("["))) {
   warn(
     `eas build:list failed: ${
@@ -1066,6 +1141,7 @@ if (eas.error || (eas.status !== 0 && !(eas.stdout || "").includes("["))) {
       else ok(line);
     }
     latestBuildVersion = builds[0]?.appVersion ?? null;
+    if (builds[0]?.id) latestBuildId = String(builds[0].id);
   } catch (err) {
     warn(`could not parse eas json: ${err instanceof Error ? err.message : err}`);
   }
@@ -1107,8 +1183,9 @@ if (submits.error || submits.status !== 0) {
       statuses.length > 0 &&
       statuses.every((s) => s === "canceled" || s === "cancelled");
     if (allCanceled && !hasFinished) {
+      const idHint = latestBuildId ? latestBuildId : "<build-id>";
       warn(
-        `latest EAS iOS ${latestBuildVersion} has only canceled ASC submits — IPA ready but not in App Store Connect train. Do not auto-resubmit; ask Andrew. When he asks: cd apps/mobile && npx eas-cli submit --platform ios --id <build-id> --profile production (ascAppId 6819612841).`,
+        `latest EAS iOS ${latestBuildVersion} has only canceled ASC submits — IPA ready but not in App Store Connect train. Do not auto-resubmit; ask Andrew. When he asks: cd apps/mobile && npx eas-cli submit --platform ios --id ${idHint} --profile production (ascAppId 6819612841).`,
       );
     }
   }

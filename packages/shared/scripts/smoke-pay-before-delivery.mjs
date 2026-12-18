@@ -4,6 +4,9 @@
  *
  * Run: npm run smoke:pay-before
  */
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   canCustomerCancelOrder,
   countsTowardCustomerOrderPlacementCap,
@@ -34,6 +37,8 @@ import {
   refundAmountOnPrepaidCancel,
 } from "../src/orders.ts";
 import { assertPrepaidCheckoutIntegrity } from "../src/prepaid-checkout.ts";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "../../..");
 
 let failed = 0;
 function assert(cond, msg) {
@@ -1055,6 +1060,49 @@ assertPrepaidCheckoutIntegrity({
   total: 60,
 });
 assert(true, "honest uc-canteen checkout with UC college passes integrity");
+
+// Runner signup permissions — hasOnly() on the full merged users doc must
+// allow every field mobile writes, or becomeRunner fails after /runners create.
+{
+  const rules = readFileSync(join(root, "firestore.rules"), "utf8");
+  assert(
+    /'referralSource'/.test(rules) && /'authProvider'/.test(rules),
+    "firestore.rules userKeysAllowed includes referralSource + authProvider",
+  );
+  assert(
+    /runnerDocOwnedByCaller\('runners'/.test(rules) &&
+      /runnerDocOwnedByCaller\('runners_test'/.test(rules),
+    "firestore.rules ownsRunnerDoc accepts runners + runners_test",
+  );
+  const become = readFileSync(
+    join(root, "apps/mobile/src/become-runner.ts"),
+    "utf8",
+  );
+  assert(
+    /addDoc\(collection\(getDb\(\), collectionName\("runners"\)\)/.test(
+      become,
+    ) &&
+      /isRunner:\s*true/.test(become) &&
+      /runnerId:\s*runnerRef\.id/.test(become),
+    "becomeRunner creates runners doc then flips users.isRunner",
+  );
+  const mobileAuth = readFileSync(
+    join(root, "apps/mobile/src/auth.tsx"),
+    "utf8",
+  );
+  const appleAuth = readFileSync(
+    join(root, "apps/mobile/src/apple-auth.ts"),
+    "utf8",
+  );
+  assert(
+    /referralSource:\s*profileInput\.referralSource/.test(mobileAuth),
+    "mobile email signup still persists referralSource (rules must allow it)",
+  );
+  assert(
+    /authProvider:\s*"apple"/.test(appleAuth),
+    "Apple auth still persists authProvider (rules must allow it)",
+  );
+}
 
 if (failed) {
   console.error(`smoke-pay-before-delivery: ${failed} failed`);

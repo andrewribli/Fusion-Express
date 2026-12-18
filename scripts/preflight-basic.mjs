@@ -234,6 +234,27 @@ if (withBuild) {
   ok("skipped web build (pass --with-build to include)");
 }
 
+// —— Prod main rules (informational; does not block test-branch push) ——
+section("Prod main runner rules (informational)");
+{
+  const r = spawnSync("node scripts/check-main-runner-signup-rules.mjs", {
+    cwd: root,
+    shell: true,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  if (r.status === 0) {
+    ok("origin/main userKeysAllowed allows runner signup keys");
+  } else {
+    console.warn(
+      "WARN prod runner signup still blocked on deployed main rules — npm run harness:main-runner-rules",
+    );
+    if (process.env.PREFLIGHT_VERBOSE === "1" && (r.stdout || r.stderr)) {
+      console.warn(String(r.stdout || "") + String(r.stderr || ""));
+    }
+  }
+}
+
 section("Summary");
 if (failed) {
   console.error(`preflight-basic: ${failed} failure(s) — do not push yet`);

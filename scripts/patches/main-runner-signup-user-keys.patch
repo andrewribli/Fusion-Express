@@ -1,0 +1,14 @@
+﻿diff --git a/firestore.rules b/firestore.rules
+index a35894f..d3d864e 100644
+--- a/firestore.rules
++++ b/firestore.rules
+@@ -163,7 +163,8 @@ service cloud.firestore {
+         'runnerPaymentMethod', 'runnerPaymentId',
+         'isRunner', 'runnerId',
+         'pushToken', 'expoPushToken', 'expoPushTokens',
+-        'pushPlatform', 'pushUpdatedAt'
++        'pushPlatform', 'pushUpdatedAt',
++        'referralSource', 'authProvider'
+       ]);
+     }
+ 

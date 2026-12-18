@@ -214,6 +214,25 @@ jobs:
           git show origin/main:firestore.rules | grep -q "status in \['pending', 'paid'\]"
           echo "OK origin/main firestore still allows pending claim — do not deploy test rules"
 
+      - name: Prod main runner signup (informational — does not fail CI)
+        continue-on-error: true
+        run: |
+          npm run harness:main-runner-rules || echo "WARN deploy main-only patch before expecting live become-runner to work"
+
+      - name: Runner signup rules + client path (test branch)
+        run: |
+          set -e
+          grep -q "'referralSource'" firestore.rules
+          grep -q "'authProvider'" firestore.rules
+          grep -q "runnerDocOwnedByCaller('runners'" firestore.rules
+          grep -q "runnerDocOwnedByCaller('runners_test'" firestore.rules
+          grep -q 'export async function becomeRunner' apps/mobile/src/become-runner.ts
+          grep -q 'isRunner: true' apps/mobile/src/become-runner.ts
+          grep -q 'referralSource: profileInput.referralSource' apps/mobile/src/auth.tsx
+          grep -q 'authProvider: "apple"' apps/mobile/src/apple-auth.ts
+          grep -q 'userKeysAllowed includes referralSource' packages/shared/scripts/smoke-pay-before-delivery.mjs
+          echo "OK runner signup allowlist + becomeRunner + smoke gates"
+
       - name: Deploy guard must refuse this tip
         run: |
           set -e

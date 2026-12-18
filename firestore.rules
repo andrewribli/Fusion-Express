@@ -557,17 +557,25 @@ service cloud.firestore {
         'runnerPaymentMethod', 'runnerPaymentId',
         'isRunner', 'runnerId',
         'pushToken', 'expoPushToken', 'expoPushTokens',
-        'pushPlatform', 'pushUpdatedAt'
+        'pushPlatform', 'pushUpdatedAt',
+        // Mobile signup / Apple auth — must stay allowed or any profile
+        // update (including runner registration) fails hasOnly().
+        'referralSource', 'authProvider'
       ]);
     }
 
-    function ownsRunnerDoc(runnerDocId) {
+    function runnerDocOwnedByCaller(collectionName, runnerDocId) {
       return runnerDocId is string
         && runnerDocId.size() > 0
         && runnerDocId.size() < 128
-        && exists(/databases/$(database)/documents/runners/$(runnerDocId))
-        && get(/databases/$(database)/documents/runners/$(runnerDocId))
+        && exists(/databases/$(database)/documents/$(collectionName)/$(runnerDocId))
+        && get(/databases/$(database)/documents/$(collectionName)/$(runnerDocId))
           .data.get('uid', '') == uid();
+    }
+
+    function ownsRunnerDoc(runnerDocId) {
+      return runnerDocOwnedByCaller('runners', runnerDocId)
+        || runnerDocOwnedByCaller('runners_test', runnerDocId);
     }
 
     /** isRunner may only flip to true when runnerId points at the caller's runners doc. */

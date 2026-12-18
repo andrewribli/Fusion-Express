@@ -17,6 +17,7 @@
     "smoke:basic": "tsx packages/shared/scripts/smoke-basic-features.mjs",
     "preflight": "node scripts/preflight-basic.mjs",
     "harness:check": "node scripts/gracerun-harness-check.mjs",
+    "harness:main-runner-rules": "node scripts/check-main-runner-signup-rules.mjs",
     "deploy:firestore-rules": "node scripts/guard-firestore-rules-deploy.mjs"
   },
   "devDependencies": {
