@@ -68,7 +68,7 @@ Open Automations from the **Agents Window** to save the schedule — chat alone 
 | Item | Status | Action |
 | --- | --- | --- |
 | Pay-before branch tip | published at `b5fb1e1` (runner-signup harness gates); not merged | Do not merge to `main` / deploy test `firestore.rules` until promote ask |
-| ASC 1.0.25 (build **166**) | EAS **FINISHED** + **submitted** to ASC (`b2e4b2f1-8a9f-4ca1-b701-41b14ed0e94c`, submission `de43facf-…`). No prepay — safe for prod pay-after. Apple processing → TestFlight | Watch ASC/TestFlight for processing; no further auto-submit unless Andrew asks for a new train |
+| ASC 1.0.25 (build **166**) | EAS submit **finished** (`de43facf-…` → ASC `6819612841`). No prepay. Binary uploaded; Apple/TestFlight processing | Confirm build appears in TestFlight; no further submit unless Andrew asks for a new train |
 | Cloud Automation timer | Not armed from chat | Create hourly Automation in Agents Window (draft above); also run `npm run preflight` before pushes |
 | GitHub Actions smoke | `harness-pay-before` **green** on tip `b5fb1e1` | Keep green on push; `workflow_dispatch` available |
 | Prod pay-after | Intact (`origin/main` claimable = `pending`; main rules still allow pending claim) | Never deploy this branch’s `firestore.rules` |
