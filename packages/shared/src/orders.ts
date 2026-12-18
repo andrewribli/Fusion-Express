@@ -1633,19 +1633,34 @@ export async function fetchActiveOrders(): Promise<Order[]> {
  */
 export function refundAmountOnPrepaidCancel(order: {
   airwallexPaidAmount?: number;
+  airwallexDuplicatePaidAmount?: number;
   total?: number;
   priceAdjustmentStatus?: PriceAdjustmentStatus;
   refundAmount?: number;
   topUpCollectedAmount?: number;
 }): number {
   const captured = Number(order.airwallexPaidAmount);
+  const dup = round2(
+    Math.max(0, Number(order.airwallexDuplicatePaidAmount ?? 0)),
+  );
   const total = Number(order.total);
-  const base =
+  // Capture stamp usually already includes folded duplicates. For legacy docs
+  // that only stamped airwallexDuplicatePaidAmount while capture ≈ total, add dup.
+  const baseRaw =
     Number.isFinite(captured) && captured > 0
       ? round2(captured)
       : Number.isFinite(total) && total > 0
         ? round2(total)
         : 0;
+  const base =
+    dup > 0 &&
+    Number.isFinite(captured) &&
+    captured > 0 &&
+    Number.isFinite(total) &&
+    total > 0 &&
+    captured <= total + 0.02
+      ? round2(captured + dup)
+      : baseRaw;
   const topUp = round2(Math.max(0, Number(order.topUpCollectedAmount ?? 0)));
   if (base <= 0 && topUp <= 0) return 0;
 

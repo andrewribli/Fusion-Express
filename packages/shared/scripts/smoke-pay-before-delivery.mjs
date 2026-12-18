@@ -343,6 +343,22 @@ assert(
 );
 assert(
   refundAmountOnPrepaidCancel({
+    airwallexPaidAmount: 115,
+    total: 115,
+    airwallexDuplicatePaidAmount: 115,
+  }) === 230,
+  "prepaid cancel covers legacy duplicate capture stamped beside first charge",
+);
+assert(
+  refundAmountOnPrepaidCancel({
+    airwallexPaidAmount: 230,
+    total: 115,
+    airwallexDuplicatePaidAmount: 115,
+  }) === 230,
+  "prepaid cancel does not double-count duplicate when capture already folded it",
+);
+assert(
+  refundAmountOnPrepaidCancel({
     airwallexPaidAmount: 110,
     total: 100,
     priceAdjustmentStatus: "refunded",

@@ -110,11 +110,24 @@ service cloud.firestore {
         : (tot is number && tot > 0 ? tot : 0);
     }
 
-    /** Card capture + any admin-collected PayMe/FPS top-up (cancel must cover both). */
+    /**
+     * Card capture + collected PayMe/FPS top-up.
+     * Duplicate Airwallex captures are folded into airwallexPaidAmount by the
+     * webhook; for legacy docs that only stamped airwallexDuplicatePaidAmount
+     * while capture still equals order.total, add that duplicate once.
+     */
     function prepaidCancelRefundCeiling(orderData) {
       let topUp = orderData.get('topUpCollectedAmount', 0);
-      let extra = topUp is number && topUp > 0 ? topUp : 0;
-      return prepaidCaptureAmount(orderData) + extra;
+      let dup = orderData.get('airwallexDuplicatePaidAmount', 0);
+      let tot = orderData.get('total', 0);
+      let capture = prepaidCaptureAmount(orderData);
+      let topExtra = topUp is number && topUp > 0 ? topUp : 0;
+      let dupExtra = dup is number && dup > 0
+        && tot is number && tot > 0
+        && capture <= tot + 0.02
+        ? dup
+        : 0;
+      return capture + topExtra + dupExtra;
     }
 
     function prepaidRefundWithinCapture(orderData) {
@@ -868,6 +881,23 @@ service cloud.firestore {
             'discountAmount', 'discountApplied', 'estimatedSubtotal'
           ])
         )
+        // Duplicate Airwallex capture refund is sticky for runners.
+        && !(
+          resource.data.keys().has('airwallexDuplicatePaidAmount')
+          && resource.data.airwallexDuplicatePaidAmount is number
+          && resource.data.airwallexDuplicatePaidAmount > 0
+          && changedKeys().hasAny(['priceAdjustmentStatus', 'refundAmount'])
+        )
+        // Canteen prepaid: no Fusion till invent — keeps college-discount refund.
+        && !(
+          resource.data.get('paymentReceived', false) == true
+          && resource.data.get('orderChannel', '') == 'canteen'
+          && changedKeys().hasAny([
+            'actualSubtotal', 'amountPaidByRunner', 'finalTotal',
+            'priceDifference', 'priceAdjustmentStatus', 'refundAmount',
+            'estimatedSubtotal', 'heavyBagSurcharge'
+          ])
+        )
         && (
           !changedKeys().has('refundAmount')
           || !request.resource.data.keys().has('refundAmount')
@@ -1284,6 +1314,21 @@ service cloud.firestore {
             'finalTotal', 'subtotal', 'total', 'refundAmount',
             'priceAdjustmentStatus', 'heavyBagSurcharge',
             'discountAmount', 'discountApplied', 'estimatedSubtotal'
+          ])
+        )
+        && !(
+          resource.data.keys().has('airwallexDuplicatePaidAmount')
+          && resource.data.airwallexDuplicatePaidAmount is number
+          && resource.data.airwallexDuplicatePaidAmount > 0
+          && changedKeys().hasAny(['priceAdjustmentStatus', 'refundAmount'])
+        )
+        && !(
+          resource.data.get('paymentReceived', false) == true
+          && resource.data.get('orderChannel', '') == 'canteen'
+          && changedKeys().hasAny([
+            'actualSubtotal', 'amountPaidByRunner', 'finalTotal',
+            'priceDifference', 'priceAdjustmentStatus', 'refundAmount',
+            'estimatedSubtotal', 'heavyBagSurcharge'
           ])
         )
         && (

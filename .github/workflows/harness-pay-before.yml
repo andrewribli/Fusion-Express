@@ -119,6 +119,9 @@ jobs:
           grep -q canteenRestaurantId firestore.rules
           grep -q profileCollege firestore.rules
           grep -q "Freeze college" firestore.rules
+          grep -q airwallexDuplicatePaidAmount firestore.rules
+          grep -q 'Canteen prepaid: no Fusion till invent' firestore.rules
+          grep -q 'Fold duplicate into capture stamp' apps/web/src/lib/airwallex-order-paid.ts
           grep -q refundQueued apps/web/src/app/api/payments/confirm/route.ts
           grep -q needsConfirm apps/web/src/app/track/page.tsx
           grep -q needsConfirm apps/mobile/app/track.tsx

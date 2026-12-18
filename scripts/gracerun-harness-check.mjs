@@ -359,6 +359,8 @@ if (branch === "test/payment-before-delivery") {
     /request\.resource\.data\.runnerCollege == profileCollege/.test(rules) &&
     /Freeze college \/ CUHK identity once set/.test(rules) &&
     /!keys\.has\('cuhkVerifiedAt'\)/.test(rules) &&
+    /airwallexDuplicatePaidAmount/.test(rules) &&
+    /Canteen prepaid: no Fusion till invent/.test(rules) &&
     /request\.resource\.data\.canteenCollege == resource\.data\.canteenCollege/.test(
       rules,
     )
@@ -482,14 +484,15 @@ if (branch === "test/payment-before-delivery") {
     /airwallexDuplicateIntentId/.test(paidLib) &&
     /Capture after cancel/.test(paidLib) &&
     /alreadyQueuedDup/.test(paidLib) &&
-    /currency \$\{currency\} is not HKD/.test(paidLib)
+    /currency \$\{currency\} is not HKD/.test(paidLib) &&
+    /Fold duplicate into capture stamp/.test(paidLib)
   ) {
     ok(
-      "airwallex-order-paid refuses underpay/non-HKD + queues duplicate/cancelled captures",
+      "airwallex-order-paid refuses underpay/non-HKD + folds duplicate captures into paid amount",
     );
   } else {
     fail(
-      "airwallex-order-paid missing underpay/HKD refuse or duplicate/cancelled capture queue",
+      "airwallex-order-paid missing underpay/HKD refuse or duplicate fold into capture",
     );
   }
 

@@ -95,11 +95,22 @@ export async function markOrderPaidFromAirwallex(opts: {
         (Number.isFinite(priorRefund) && priorRefund > 0 ? priorRefund : 0) +
           dupAmount,
       );
+      // Fold duplicate into capture stamp so cancel/ceiling refund the full card total.
+      const priorPaid = Number(data.airwallexPaidAmount ?? 0);
+      const priorDup = Number(data.airwallexDuplicatePaidAmount ?? 0);
+      const capturedTotal = round2(
+        (Number.isFinite(priorPaid) && priorPaid > 0 ? priorPaid : 0) +
+          dupAmount,
+      );
+      const dupTotal = round2(
+        (Number.isFinite(priorDup) && priorDup > 0 ? priorDup : 0) + dupAmount,
+      );
       await patchOrderRest(opts.orderId, {
         priceAdjustmentStatus: "refund_pending",
         refundAmount: queued,
+        airwallexPaidAmount: capturedTotal,
         airwallexDuplicateIntentId: opts.intentId,
-        airwallexDuplicatePaidAmount: dupAmount,
+        airwallexDuplicatePaidAmount: dupTotal,
         updatedAt: now,
       });
       return {
