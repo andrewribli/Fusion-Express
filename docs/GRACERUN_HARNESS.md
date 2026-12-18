@@ -67,13 +67,13 @@ Open Automations from the **Agents Window** to save the schedule — chat alone 
 
 | Item | Status | Action |
 | --- | --- | --- |
-| Pay-before branch tip | published at `9d096e8` (prepaid checkout integrity); local runner-signup tests **uncommitted** | Do not merge to `main` / deploy test `firestore.rules` until promote ask |
-| ASC 1.0.25 (build 164) | EAS submits **canceled**; IPA finished (no prepay — safe for prod pay-after) | Andrew: `cd apps/mobile && npx eas-cli submit --platform ios --id 857d4981-4fab-4919-b584-ba870c180649 --profile production` (ascAppId `6819612841`). Harness prints latest build id on warn. Do not auto-submit. |
+| Pay-before branch tip | published at `b5fb1e1` (runner-signup harness gates); not merged | Do not merge to `main` / deploy test `firestore.rules` until promote ask |
+| ASC 1.0.25 | Build **164** already used on ASC train; new EAS **166** `b2e4b2f1-8a9f-4ca1-b701-41b14ed0e94c` queued (no prepay). Duplicate in-progress 164 canceled when possible | When 166 FINISHED: `cd apps/mobile && npx eas-cli submit --platform ios --id b2e4b2f1-8a9f-4ca1-b701-41b14ed0e94c --profile production` (ascAppId `6819612841`). Do not auto-submit without finish. |
 | Cloud Automation timer | Not armed from chat | Create hourly Automation in Agents Window (draft above); also run `npm run preflight` before pushes |
-| GitHub Actions smoke | `harness-pay-before` green on published tip `9d096e8` (CI missing uncommitted runner-signup gates until push) | Keep green on push; `workflow_dispatch` available |
+| GitHub Actions smoke | `harness-pay-before` **green** on tip `b5fb1e1` | Keep green on push; `workflow_dispatch` available |
 | Prod pay-after | Intact (`origin/main` claimable = `pending`; main rules still allow pending claim) | Never deploy this branch’s `firestore.rules` |
-| **Live runner signup** | `origin/main` `userKeysAllowed()` omits mobile `referralSource` / `authProvider` → `hasOnly()` denies become-runner user update (“Missing or insufficient permissions”) | `npm run harness:main-runner-rules` → apply `scripts/patches/main-runner-signup-user-keys.patch` on **`main`**, then `npm run deploy:firestore-rules` — **not** the pay-before rules bundle |
-| Runner signup regression tests | Local tip: smoke + harness assert allowlist + `becomeRunner` path; **uncommitted** | Commit/push when Andrew asks; CI `harness-pay-before` picks up after push |
+| **Live runner signup** | Fixed on `main` `b2f476f` + **prod rules deployed** (`referralSource` / `authProvider` allowlisted) | Verify become-runner on live; `npm run harness:main-runner-rules` should pass after fetch |
+| Runner signup regression tests | On tip `b5fb1e1` (smoke + harness + CI) | Keep green |
 | Local node_modules | May be incomplete after disk-full installs | If `npm run smoke:pay-before` fails locally with missing modules, free disk + `npm install` |
 
 ## Promote pay-before (only on ask)
